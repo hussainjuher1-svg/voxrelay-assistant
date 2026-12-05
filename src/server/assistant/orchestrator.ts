@@ -1,0 +1,291 @@
+import { and, desc, eq } from "drizzle-orm";
+import { getDb, schema } from "@/db";
+import { assistantConfig } from "./config";
+import { detectLanguage, type Language } from "./understand/language";
+import { redactPii } from "./understand/redact";
+import { SYSTEM_PROMPT, SYSTEM_PROMPT_VERSION } from "./prompts/system.v1";
+import { getLLMProvider, providerStatus } from "./providers";
+import { estimateTokens } from "./providers/llm/mock";
+import { ProviderError, type TokenUsage } from "./providers/types";
+import { log } from "@/server/lib/logger";
+
+/**
+ * runAssistant() — the single orchestrator (§7).
+ * Pure stages compose here; route handlers contain no business logic.
+ *
+ * M1 pipeline: validate -> language -> redact -> conversation -> persist user
+ * message -> LLM stream -> persist assistant message -> done.
+ * M3 adds retrieval; M5 adds router + safety; M6 adds verification.
+ */
+
+export type AssistantEvent =
+  | { type: "meta"; conversationId: string; mode: string; language: string }
+  | { type: "token"; text: string }
+  | {
+      type: "citations";
+      citations: Array<{
+        id: string;
+        title: string;
+        section: string | null;
+        version: number;
+        snippet: string;
+      }>;
+    }
+  | { type: "replace"; text: string }
+  | { type: "done"; usage: TokenUsage; latencyMs: number }
+  | { type: "error"; code: string; message: string; retryable: boolean };
+
+export type RunAssistantInput = {
+  message: string;
+  conversationId?: string;
+  locale?: string;
+  sessionId: string;
+  requestId: string;
+};
+
+const SESSION_COOKIE = "voxrelay_session";
+
+export function readSessionCookie(req: Request): string | null {
+  const cookie = req.headers.get("cookie") ?? "";
+  const match = cookie.match(
+    new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([^;]+)`),
+  );
+  return match?.[1] ?? null;
+}
+
+export function newSessionCookie(): string {
+  return `${SESSION_COOKIE}=${crypto.randomUUID()}; Path=/; Max-Age=2592000; HttpOnly; SameSite=Lax`;
+}
+
+export class AssistantError extends Error {
+  constructor(
+    message: string,
+    readonly code: string,
+    readonly retryable: boolean,
+    readonly status = 400,
+  ) {
+    super(message);
+    this.name = "AssistantError";
+  }
+}
+
+function assertValid(message: string): void {
+  if (!message.trim()) {
+    throw new AssistantError("Message is empty", "empty_message", false, 400);
+  }
+  if (message.length > assistantConfig.maxMessageLength) {
+    throw new AssistantError(
+      `Message exceeds ${assistantConfig.maxMessageLength} characters`,
+      "message_too_long",
+      false,
+      400,
+    );
+  }
+}
+
+async function findOrCreateConversation(
+  conversationId: string | undefined,
+  sessionId: string,
+  locale: string,
+) {
+  const db = getDb();
+  if (conversationId) {
+    const [existing] = await db
+      .select()
+      .from(schema.conversations)
+      .where(eq(schema.conversations.id, conversationId))
+      .limit(1);
+    if (existing) return existing;
+  }
+  // No conversationId yet: continue this session's latest conversation (§15).
+  const [latest] = await db
+    .select()
+    .from(schema.conversations)
+    .where(eq(schema.conversations.sessionId, sessionId))
+    .orderBy(desc(schema.conversations.createdAt))
+    .limit(1);
+  if (latest) return latest;
+  const [created] = await db
+    .insert(schema.conversations)
+    .values({
+      sessionId,
+      locale,
+      topicTrail: [],
+    })
+    .returning();
+  return created!;
+}
+
+/** §15: last 4 turns (8 messages) verbatim, oldest first. */
+async function loadHistory(conversationId: string) {
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(schema.messages)
+    .where(eq(schema.messages.conversationId, conversationId))
+    .orderBy(desc(schema.messages.createdAt))
+    .limit(assistantConfig.memory.historyTurns * 2);
+  return rows.reverse();
+}
+
+export async function* runAssistant(
+  input: RunAssistantInput,
+): AsyncGenerator<AssistantEvent> {
+  const startedAt = Date.now();
+  const { requestId } = input;
+
+  try {
+    assertValid(input.message);
+
+    const language: Language = detectLanguage(input.message);
+    const redacted = redactPii(input.message);
+    const sessionId = input.sessionId;
+    if (!sessionId) {
+      throw new AssistantError("Missing session", "missing_session", false, 400);
+    }
+
+    const conversation = await findOrCreateConversation(
+      input.conversationId,
+      sessionId,
+      input.locale ?? language,
+    );
+    if (!conversation) {
+      throw new AssistantError(
+        "Could not create conversation",
+        "conversation_failed",
+        true,
+        500,
+      );
+    }
+
+    // M5 (router) will classify; until then every turn runs the general
+    // pipeline with no retrieval — no platform facts are asserted.
+    const mode = "general";
+
+    yield {
+      type: "meta",
+      conversationId: conversation.id,
+      mode,
+      language,
+    };
+
+    const db = getDb();
+    await db.insert(schema.messages).values({
+      conversationId: conversation.id,
+      role: "user",
+      content: redacted,
+      mode,
+      language,
+    });
+
+    const history = await loadHistory(conversation.id);
+    const provider = getLLMProvider();
+
+    const llmMessages = [
+      { role: "system" as const, content: SYSTEM_PROMPT },
+      ...history.map((m) => ({
+        role: m.role === "user" ? ("user" as const) : ("assistant" as const),
+        content: m.content,
+      })),
+      { role: "user" as const, content: redacted },
+    ];
+
+    const temperature = assistantConfig.temperature[mode] ?? 0.6;
+    let completion = "";
+    for await (const chunk of provider.stream({
+      messages: llmMessages,
+      temperature,
+    })) {
+      completion += chunk;
+      yield { type: "token", text: chunk };
+    }
+
+    const latencyMs = Date.now() - startedAt;
+    const usage: TokenUsage = {
+      promptTokens: estimateTokens(
+        llmMessages.map((m) => m.content).join("\n"),
+      ),
+      completionTokens: estimateTokens(completion),
+    };
+
+    const [assistantRow] = await db
+      .insert(schema.messages)
+      .values({
+        conversationId: conversation.id,
+        role: "assistant",
+        content: completion,
+        mode,
+        language,
+        model: provider.model,
+        promptTokens: usage.promptTokens,
+        completionTokens: usage.completionTokens,
+        latencyMs,
+        metadata: {
+          systemPromptVersion: SYSTEM_PROMPT_VERSION,
+          verification: null, // groundedness verification arrives at M6
+        },
+      })
+      .returning({ id: schema.messages.id });
+
+    log("assistant.turn", {
+      requestId,
+      conversationId: conversation.id,
+      assistantMessageId: assistantRow?.id,
+      mode,
+      language,
+      provider: provider.name,
+      model: provider.model,
+      latencyMs,
+      promptTokens: usage.promptTokens,
+      completionTokens: usage.completionTokens,
+      redacted: redacted !== input.message,
+    });
+
+    yield { type: "done", usage, latencyMs };
+  } catch (err) {
+    if (err instanceof AssistantError) {
+      log("assistant.error", {
+        requestId,
+        code: err.code,
+        retryable: err.retryable,
+      });
+      yield {
+        type: "error",
+        code: err.code,
+        message: err.message,
+        retryable: err.retryable,
+      };
+      return;
+    }
+    if (err instanceof ProviderError) {
+      log("assistant.error", {
+        requestId,
+        code: err.code,
+        retryable: err.retryable,
+        provider: providerStatus().llm,
+      });
+      yield {
+        type: "error",
+        code: err.code,
+        message: err.retryable
+          ? "The model is temporarily unavailable. Please try again."
+          : "The model is not configured. Set LLM_PROVIDER=mock or add an API key.",
+        retryable: err.retryable,
+      };
+      return;
+    }
+    log("assistant.error", {
+      requestId,
+      code: "internal",
+      retryable: true,
+      name: err instanceof Error ? err.name : "unknown",
+      message: err instanceof Error ? err.message : "unknown error",
+    });
+    yield {
+      type: "error",
+      code: "internal",
+      message: "Something went wrong while generating a reply. Please try again.",
+      retryable: true,
+    };
+  }
+}
