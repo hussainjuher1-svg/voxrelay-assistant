@@ -9,6 +9,14 @@
  *   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
  *   Strict-Transport-Security (production only)
  *
+ * Cookie/CSP scheme rules (R1-HARDEN):
+ *   production → the CSRF cookie is always Secure and the CSP always carries
+ *                upgrade-insecure-requests, whatever scheme the last hop used
+ *                (TLS usually ends at the proxy, so the request looks like http)
+ *   development → both follow the scheme the BROWSER actually used, so an http
+ *                preview keeps working (a Secure cookie on http is dropped and
+ *                every double-submit would fail)
+ *
  * State-changing requests (POST/PUT/PATCH/DELETE):
  *   - Origin, when present, must match the request host (else 403 cross_origin)
  *   - Sec-Fetch-Site: cross-site  → 403 cross_origin
@@ -17,7 +25,12 @@
  *     no Origin) are allowed so server-to-server and curl tooling still work.
  */
 import { NextResponse, type NextRequest } from "next/server";
-import { checkOrigin, requestIsHttps } from "@/server/http/origin";
+import {
+  checkOrigin,
+  isProductionEnv,
+  requestIsHttps,
+  secureTransport,
+} from "@/server/http/origin";
 
 const CSRF_COOKIE = "voxrelay_csrf";
 const CSRF_HEADER = "x-csrf-token";
@@ -54,7 +67,8 @@ function expectedOrigins(req: NextRequest): string[] {
   ].filter(Boolean);
 }
 
-function buildCsp(nonce: string, https = true): string {
+/** `secure` = the response will be treated as a secure context (see above). */
+function buildCsp(nonce: string, secure = true): string {
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
@@ -67,9 +81,9 @@ function buildCsp(nonce: string, https = true): string {
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "object-src 'none'",
-    // on a plain-http preview this directive would rewrite every subresource to
-    // https and break the page
-    ...(https ? ["upgrade-insecure-requests"] : []),
+    // production always sends it; in development a plain-http preview would
+    // otherwise rewrite every subresource to https and break the page
+    ...(secure ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
 }
 
@@ -101,8 +115,10 @@ export function middleware(req: NextRequest) {
   }
 
   const https = isHttpsRequest(req);
+  // production never relaxes: secure cookie + upgrade-insecure-requests always
+  const secure = secureTransport({ https });
   const nonce = crypto.randomUUID().replace(/-/g, "");
-  const csp = buildCsp(nonce, https);
+  const csp = buildCsp(nonce, secure);
 
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set("x-nonce", nonce);
@@ -120,7 +136,7 @@ export function middleware(req: NextRequest) {
     "Permissions-Policy",
     "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
   );
-  if (process.env.NODE_ENV === "production") {
+  if (isProductionEnv()) {
     res.headers.set(
       "Strict-Transport-Security",
       "max-age=31536000; includeSubDomains",
@@ -130,7 +146,7 @@ export function middleware(req: NextRequest) {
   /* ---- CSRF cookie for the browser client (double-submit) ---- */
   if (!req.cookies.get(CSRF_COOKIE)) {
     res.cookies.set(CSRF_COOKIE, crypto.randomUUID().replace(/-/g, ""), {
-      ...csrfCookieOptions(https),
+      ...csrfCookieOptions(secure),
       maxAge: 60 * 60 * 24 * 30,
     });
   }
@@ -174,22 +190,27 @@ function reject(req: NextRequest, code: string, detail: Record<string, unknown>)
   };
   // always visible: a blocked request is a bug or an attack, never routine
   console.warn(JSON.stringify({ ts: new Date().toISOString(), ...line }));
-  const res = forbidden(code);
+  const res = forbidden(code, typeof detail.reason === "string" ? detail.reason : undefined);
   // a rejected browser request must still come back with a usable CSRF cookie,
   // otherwise the client's one retry is guaranteed to fail as well
   if (!req.cookies.get(CSRF_COOKIE)) {
     res.cookies.set(
       CSRF_COOKIE,
       crypto.randomUUID().replace(/-/g, ""),
-      { ...csrfCookieOptions(isHttpsRequest(req)), maxAge: 60 * 60 * 24 * 30 },
+      { ...csrfCookieOptions(secureTransport({ https: isHttpsRequest(req) })), maxAge: 60 * 60 * 24 * 30 },
     );
   }
   return res;
 }
 
-function forbidden(code: string): NextResponse {
+/**
+ * The reason is part of the response on purpose: a blocked request is either an
+ * attack or a misconfiguration, and "cross_origin" alone told the R1-FIX
+ * operator nothing. It names the rule, not the allowlist contents.
+ */
+function forbidden(code: string, reason?: string): NextResponse {
   return NextResponse.json(
-    { error: { code, message: "Request blocked", retryable: false } },
+    { error: { code, message: "Request blocked", retryable: false, ...(reason ? { reason } : {}) } },
     { status: 403 },
   );
 }

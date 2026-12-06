@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx scripts/assert-startup.ts && next dev",
     "build": "next build",
-    "start": "tsx scripts/assert-startup.ts && next start",
+    "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "eval": "tsx scripts/eval.ts",
@@ -23,10 +23,12 @@
     "outbox:send": "tsx scripts/outbox-worker.ts",
     "outbox:watch": "tsx scripts/outbox-worker.ts --watch",
     "admin:create": "tsx scripts/admin-create.ts",
-    "prestart": "tsx scripts/assert-startup.ts",
+    "prestart": "tsx scripts/assert-startup.ts --production",
     "check:startup": "tsx scripts/assert-startup.ts",
     "bookings:rotate-key": "tsx scripts/rotate-contact-key.ts",
-    "test:http": "vitest run tests/r1-http.test.ts"
+    "test:http": "vitest run tests/r1-http.test.ts",
+    "check:startup:prod": "tsx scripts/assert-startup.ts --production",
+    "check:health": "tsx scripts/health-check.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

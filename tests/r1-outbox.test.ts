@@ -160,13 +160,21 @@ describe.skipIf(!hasDb)("R1.3 — outbox worker", () => {
   });
 
   it("does nothing at all when no channel is configured", async () => {
+    /* The state is forced, not inherited: a developer's .env may well have a
+     * working webhook (the R1 live proof does), and this test is about the
+     * no-channel path. */
     const env = process.env as Record<string, string | undefined>;
-    const saved = env.NOTIFY_WEBHOOK_URL;
+    const saved = { webhook: env.NOTIFY_WEBHOOK_URL, smtp: env.SMTP_HOST };
     delete env.NOTIFY_WEBHOOK_URL;
-    const result = await drainOutbox(db, { limit: 50 });
-    expect(result.claimed).toBe(0);
-    expect(result.reason).toBe("notification_channel_not_configured");
-    if (saved !== undefined) env.NOTIFY_WEBHOOK_URL = saved;
+    delete env.SMTP_HOST;
+    try {
+      const result = await drainOutbox(db, { limit: 50 });
+      expect(result.claimed).toBe(0);
+      expect(result.reason).toBe("notification_channel_not_configured");
+    } finally {
+      if (saved.webhook !== undefined) env.NOTIFY_WEBHOOK_URL = saved.webhook;
+      if (saved.smtp !== undefined) env.SMTP_HOST = saved.smtp;
+    }
   });
 
   it("reports queue depth by status", async () => {

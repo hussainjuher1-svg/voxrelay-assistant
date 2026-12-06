@@ -275,8 +275,16 @@ describe("R0.5 — admin token is development-only", () => {
 });
 
 describe("R0 — health tells the truth about security posture", () => {
-  it("reports session signing, admin mode and the missing notification channel", async () => {
+  it("reports session signing, admin mode and the notification channel state", async () => {
+    /* Forced: the assertion below describes the NO-CHANNEL state, which must not
+     * depend on whether this machine's .env happens to configure mail. */
+    const env = process.env as Record<string, string | undefined>;
+    const saved = { webhook: env.NOTIFY_WEBHOOK_URL, smtp: env.SMTP_HOST };
+    delete env.NOTIFY_WEBHOOK_URL;
+    delete env.SMTP_HOST;
     const body = (await (await health()).json()) as Record<string, unknown>;
+    if (saved.webhook !== undefined) env.NOTIFY_WEBHOOK_URL = saved.webhook;
+    if (saved.smtp !== undefined) env.SMTP_HOST = saved.smtp;
     const security = body["security"] as Record<string, unknown>;
     const notifications = body["notifications"] as Record<string, unknown>;
     expect((security["session"] as Record<string, unknown>)["configured"]).toBe(true);

@@ -29,7 +29,14 @@ async function freePort(): Promise<number> {
     });
   });
 }
+/**
+ * R1-HARDEN: this server runs with NODE_ENV=production, where the ONLY origins
+ * a browser may use are the ones listed in APP_ORIGINS. Loopback and *.e2b.app
+ * are development conveniences now, so the allowlist below is passed to the
+ * spawned server explicitly and every accepted request uses exactly it.
+ */
 const PREVIEW_ORIGIN = "https://3000-abcdefghijklmnop.e2b.app";
+const ALLOWED_ORIGIN = PREVIEW_ORIGIN;
 
 let server: ChildProcess | null = null;
 let serverLog = "";
@@ -93,7 +100,18 @@ describe("R1-FIX — chat over HTTP with real browser headers", () => {
       ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", String(PORT)],
       {
         cwd: process.cwd(),
-        env: { ...process.env, NODE_ENV: "production" },
+        env: {
+          ...process.env,
+          NODE_ENV: "production",
+          APP_ORIGINS: ALLOWED_ORIGIN,
+          // this suite is about chat, not mail: force "no channel" even if the
+          // developer's .env has one (an empty value overrides a .env file)
+          NOTIFY_WEBHOOK_URL: "",
+          NOTIFY_WEBHOOK_SECRET: "",
+          SMTP_HOST: "",
+          NOTIFY_EMAIL_FROM: "",
+          NOTIFY_EMAIL_TO: "",
+        },
         stdio: ["ignore", "pipe", "pipe"],
         detached: true, // own process group, so teardown kills the whole tree
       },
@@ -126,16 +144,31 @@ describe("R1-FIX — chat over HTTP with real browser headers", () => {
     expect(out.body).not.toContain("Reply failed");
   });
 
-  it("2. the same message with the browser's Origin header gets a reply", async () => {
-    const out = await chat("hi", { headers: browserHeaders(BASE) });
+  it("2. the same message with an allowlisted browser Origin gets a reply", async () => {
+    const out = await chat("hi", { headers: browserHeaders(ALLOWED_ORIGIN) });
     expect(out.status).toBe(200);
     expect(out.reply?.length ?? 0).toBeGreaterThan(0);
   });
 
-  it("3. a proxy that rewrites Host (preview origin) still gets a reply", async () => {
+  it("2b. production rejects a loopback Origin (dev-only trust)", async () => {
+    const out = await chat("hi", { headers: browserHeaders(BASE) });
+    expect(out.status).toBe(403);
+    expect(out.body).toContain("cross_origin");
+    expect(out.body).toContain("origin-not-in-app-origins");
+  });
+
+  it("2c. production rejects a *.e2b.app Origin that is not in APP_ORIGINS", async () => {
+    const out = await chat("hi", {
+      headers: browserHeaders("https://3000-someoneelse.e2b.app"),
+    });
+    expect(out.status).toBe(403);
+    expect(out.body).toContain("origin-not-in-app-origins");
+  });
+
+  it("3. a proxy that rewrites Host (allowlisted preview origin) still gets a reply", async () => {
     /* This is the R1-FIX regression: the browser's Origin is the public
      * preview host while the app sees 127.0.0.1:PORT. */
-    const out = await chat("hi", { headers: browserHeaders(PREVIEW_ORIGIN) });
+    const out = await chat("hi", { headers: browserHeaders(ALLOWED_ORIGIN) });
     expect(out.status).toBe(200);
     expect(out.reply?.length ?? 0).toBeGreaterThan(0);
   });
@@ -151,7 +184,7 @@ describe("R1-FIX — chat over HTTP with real browser headers", () => {
       notifications: { status: string };
     };
     expect(health.notifications.status).toBe("NOT CONFIGURED");
-    const out = await chat("hi", { headers: browserHeaders(PREVIEW_ORIGIN) });
+    const out = await chat("hi", { headers: browserHeaders(ALLOWED_ORIGIN) });
     expect(out.status).toBe(200);
     expect(out.reply?.length ?? 0).toBeGreaterThan(0);
   });
@@ -188,5 +221,15 @@ describe("R1-FIX — chat over HTTP with real browser headers", () => {
     // the missing mail channel is a warning, not a failure
     expect(byName.get("notifications")?.state).toBe("warn");
     expect(body.reasons.join(" ")).toContain("NOT CONFIGURED");
+  });
+
+  it("9. production responses carry a Secure CSRF cookie and upgrade-insecure-requests", async () => {
+    const res = await fetch(`${BASE}/`);
+    const setCookie = res.headers.get("set-cookie") ?? "";
+    const csp = res.headers.get("content-security-policy") ?? "";
+    expect(setCookie).toContain("voxrelay_csrf=");
+    expect(setCookie.toLowerCase()).toContain("secure");
+    expect(csp).toContain("upgrade-insecure-requests");
+    expect(res.headers.get("strict-transport-security")).toMatch(/max-age=31536000/);
   });
 });

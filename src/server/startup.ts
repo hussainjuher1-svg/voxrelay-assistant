@@ -1,18 +1,32 @@
 /**
  * R1-FIX — configuration is checked at STARTUP, not at the first user message.
  *
- * Two classes of setting:
+ * Two classes of setting, and two severities per class:
  *
  *   required   the app cannot work without it → throw with a message that says
  *              exactly which variable is missing and how to generate it
- *   optional   mail/webhook/analytics → log one warning, stay up, show it in
- *              /api/health. A missing optional setting must NEVER break chat.
+ *   optional   mail/webhook/analytics → a warning in development, FATAL in
+ *              production (R1-HARDEN: a production booking that nobody is told
+ *              about is a lost customer, not a cosmetic issue)
  *
- * `validateConfig()` is called from instrumentation.ts (server start) and from
- * the health self-test, so the same rules are testable.
+ * R1-HARDEN also promotes the browser allowlist and the encryption keys from
+ * "warn" to "fatal" in production:
+ *
+ *   production must set  DATABASE_URL, SESSION_SECRET (≥32 chars),
+ *                        APP_ORIGINS (https only), BOOKING_ENCRYPTION_KEY,
+ *                        BOOKING_HASH_KEY (real keys, not the dev fallback),
+ *                        a notification channel, and have at least one admin
+ *                        account with a password hash (checked in the DB by
+ *                        assertStartupConfigDeep)
+ *   development only     warns about the rest, so `npm run dev` starts on a
+ *                        laptop with nothing but DATABASE_URL
+ *
+ * Everything is still testable: configProblems() is pure env inspection,
+ * assertStartupConfigDeep() adds the DB check.
  */
 import { contactCryptoStatus } from "./crypto/contact";
 import { notificationStatus } from "./notifications";
+import { appOrigins } from "./http/origin";
 
 export type ConfigProblem = { level: "fatal" | "warn"; name: string; message: string };
 
@@ -66,6 +80,41 @@ export function configProblems(): ConfigReport {
     });
   }
 
+  /* ---- browser allowlist: mandatory (and https) in production ---- */
+  const origins = appOrigins();
+  if (origins.length === 0) {
+    const message =
+      "APP_ORIGINS is not set, so no browser origin may call the API in production. Set it to the public origin(s) of this deployment, comma-separated, e.g. APP_ORIGINS=https://app.example.com";
+    if (isProduction()) {
+      // HARDEN: in production the allowlist is the ONLY way a browser request
+      // gets through, so an empty allowlist means a dead app.
+      problems.push({ level: "fatal", name: "APP_ORIGINS", message });
+    } else {
+      warnings.push({
+        level: "warn",
+        name: "APP_ORIGINS",
+        message:
+          "APP_ORIGINS is not set; development allows loopback and *.e2b.app origins automatically. Production requires the explicit list.",
+      });
+    }
+  } else {
+    const invalid = origins.filter((o) => !/^https?:\/\/[^/\s]+$/.test(o));
+    if (invalid.length > 0) {
+      const message = `APP_ORIGINS has entries that are not absolute origins: ${invalid.join(", ")}. Use scheme + host (+ port), no path.`;
+      if (isProduction()) problems.push({ level: "fatal", name: "APP_ORIGINS", message });
+      else warnings.push({ level: "warn", name: "APP_ORIGINS", message });
+    } else if (isProduction()) {
+      const insecure = origins.filter((o) => !o.startsWith("https://"));
+      if (insecure.length > 0) {
+        problems.push({
+          level: "fatal",
+          name: "APP_ORIGINS",
+          message: `APP_ORIGINS contains http origins (${insecure.join(", ")}). Production must be served over https.`,
+        });
+      }
+    }
+  }
+
   const crypto = contactCryptoStatus();
   if (!crypto.canWrite) {
     const missing = [
@@ -89,12 +138,12 @@ export function configProblems(): ConfigReport {
       });
     }
   } else if (crypto.encryption === "dev" || crypto.hash === "dev") {
-    warnings.push({
-      level: "warn",
-      name: "BOOKING_ENCRYPTION_KEY",
-      message:
-        "Contact encryption is using the built-in development key. Set BOOKING_ENCRYPTION_KEY and BOOKING_HASH_KEY before production.",
-    });
+    const message =
+      "Contact encryption is using the built-in development key. Set BOOKING_ENCRYPTION_KEY and BOOKING_HASH_KEY (32 random bytes each) before production — rows written with the dev key cannot be read without it.";
+    // HARDEN: a development key in production is the same as no encryption.
+    const problem = { level: "warn" as const, name: "BOOKING_ENCRYPTION_KEY", message };
+    if (isProduction()) problems.push({ ...problem, level: "fatal" });
+    else warnings.push(problem);
   }
 
   if (!looksLikeKey(process.env.BOOKING_HASH_KEY) && looksLikeKey(process.env.BOOKING_ENCRYPTION_KEY)) {
@@ -108,12 +157,14 @@ export function configProblems(): ConfigReport {
 
   const notify = notificationStatus();
   if (!notify.configured) {
-    warnings.push({
-      level: "warn",
-      name: "NOTIFY_WEBHOOK_URL",
-      message:
-        "No notification channel (NOTIFY_WEBHOOK_URL or SMTP_* + NOTIFY_EMAIL_*). Bookings and tickets are saved and queued; the bot says 'saved for the team'. Chat is unaffected.",
-    });
+    const message =
+      "No notification channel (NOTIFY_WEBHOOK_URL or SMTP_* + NOTIFY_EMAIL_*). Bookings and tickets are saved and queued, but no one is told — the bot says 'saved for the team'. Chat itself is unaffected.";
+    if (isProduction()) {
+      // HARDEN: unstaffed production bookings are silent data loss.
+      problems.push({ level: "fatal", name: "NOTIFY_WEBHOOK_URL", message });
+    } else {
+      warnings.push({ level: "warn", name: "NOTIFY_WEBHOOK_URL", message });
+    }
   }
 
   return {
@@ -139,4 +190,52 @@ export function assertStartupConfig(): void {
       `VoxRelay cannot start — ${report.problems.length} required setting(s) missing or invalid:\n${lines.join("\n")}`,
     );
   }
+}
+
+/**
+ * HARDEN — the admin credential check needs the database, so it lives in an
+ * async companion. A production deployment with no admin account cannot close a
+ * ticket or read a booking request: that is a broken deployment, not a warning.
+ */
+export type AdminCredentialStatus = { ok: boolean; admins: number; message: string };
+
+export async function adminCredentialStatus(
+  countAdmins: () => Promise<number>,
+): Promise<AdminCredentialStatus> {
+  let admins = 0;
+  try {
+    admins = await countAdmins();
+  } catch (err) {
+    return {
+      ok: false,
+      admins: 0,
+      message: `cannot read admin_users (${(err as Error).message}) — run the migrations, then create an admin with npm run admin:create`,
+    };
+  }
+  if (admins > 0) return { ok: true, admins, message: `${admins} admin account(s) with a password hash` };
+  return {
+    ok: false,
+    admins: 0,
+    message:
+      "no admin account exists, so nobody can log in at /admin. Create one with: npm run admin:create -- --email=you@example.com --password='…'",
+  };
+}
+
+/**
+ * Full startup gate: env rules, then (in production) the admin account.
+ * Throws ONE error listing every fatal problem.
+ */
+export async function assertStartupConfigDeep(
+  countAdmins?: () => Promise<number>,
+): Promise<void> {
+  assertStartupConfig();
+  if (!isProduction() || !countAdmins) return;
+  const status = await adminCredentialStatus(countAdmins);
+  if (status.ok) {
+    console.log(JSON.stringify({ event: "config.admin_ready", admins: status.admins }));
+    return;
+  }
+  throw new Error(
+    `VoxRelay cannot start — 1 required setting is missing or invalid:\n  - ADMIN_PASSWORD_HASH: ${status.message}`,
+  );
 }
