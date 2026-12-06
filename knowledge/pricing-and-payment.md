@@ -19,10 +19,10 @@ listing date, duration, language pair, and setting.
 
 ## Current rates
 
-The sample rates are USD 12 per 15-minute block (USD 48 hourly
-equivalent), a USD 15 late-cancellation fee, and a USD 25 no-show fee —
-these are placeholder figures, not confirmed prices.
-[TODO: confirm with owner] — ask a human for current, confirmed pricing.
+The rates shown here are USD 12 per 15-minute block (USD 48 hourly
+equivalent), a USD 15 late-cancellation fee, and a USD 25 no-show fee.
+These figures are not confirmed, so ask a human for current pricing.
+[TODO: confirm with owner] these rates have not been signed off.
 
 - keywords: rates, price list, hourly, usd, late cancellation fee, no-show fee, how much per hour
 - sample questions: what is the hourly rate, how much is a late cancellation, what does a no-show cost, what are your current rates, how much is one block

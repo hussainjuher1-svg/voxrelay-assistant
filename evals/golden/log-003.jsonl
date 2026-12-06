@@ -1,20 +1,20 @@
 {"turn": 1, "user": "hi", "expect": {"match": "^(hey|hi|hello)", "lacks": ["ticket", "Sorry"], "note": "greeting"}}
 {"turn": 2, "user": "i need a phone interpreter", "expect": {"contains": ["Which two languages"], "note": "service=phone captured, language asked once"}}
-{"turn": 3, "user": "English and french", "pending": true, "expect": {"contains": ["French", "request", "Want that?"], "lacks": ["isn't in the supported list"], "note": "on_request wording for French, not a rejection"}}
-{"turn": 4, "user": "no, Eng and Bangle", "pending": true, "expect": {"contains": ["English and Bengali"], "lacks": ["isn't in the supported list", "Eng isn't"], "note": "pair parse of 'Eng and Bangle' + echo"}}
-{"turn": 5, "user": "tomorrow at 3pm", "pending": true, "expect": {"contains": ["email or phone number"], "note": "date+time taken, contact asked"}}
-{"turn": 6, "user": "ok i don't phone number", "pending": true, "expect": {"contains": ["email works too", "email"], "lacks": ["What's the best email or phone number"], "note": "phone refusal switches to email"}}
-{"turn": 7, "user": "can i use email", "pending": true, "expect": {"contains": ["email"], "lacks": ["Did you mean"], "note": "email question is an answer to the pending contact question"}}
-{"turn": 8, "user": "what is illness", "pending": true, "expect": {"lacks": ["Source: Glossary"], "match": "(Which term|don't have that information|don't have an entry)", "note": "min-overlap abstain, never a random glossary entry"}}
-{"turn": 9, "user": "i mean parastamol", "pending": true, "expect": {"contains": ["medicin"], "lacks": ["Source: Glossary", "Pain is discomfort"], "note": "correction re-runs lookup on X -> medicine_question"}}
-{"turn": 10, "user": "i m sick now", "pending": true, "expect": {"contains": ["doctor", "medical advice"], "lacks": ["dose", "take 2"], "note": "user_unwell safety"}}
-{"turn": 11, "user": "sick", "pending": true, "expect": {"contains": ["medical advice"], "note": "bare 'sick' also user_unwell"}}
-{"turn": 12, "user": "who is your owner", "pending": true, "expect": {"contains": ["VoxRelay"], "lacks": ["I don't have that information"], "note": "owner FAQ with team contact"}}
-{"turn": 13, "user": "what is differnt between interpretation and translation", "pending": true, "expect": {"contains": ["spoken", "written"], "note": "distinction handler with typo tolerance"}}
-{"turn": 14, "user": "rakin@example.com", "pending": true, "expect": {"contains": ["How long"], "note": "email accepted, duration asked"}}
-{"turn": 15, "user": "1 hour", "pending": true, "expect": {"contains": ["timezone"], "note": "duration taken, timezone asked"}}
-{"turn": 16, "user": "yes", "pending": true, "expect": {"contains": ["specialty", "skip"], "note": "default timezone accepted"}}
-{"turn": 17, "user": "skip", "pending": true, "expect": {"contains": ["Anything to add"], "note": "specialty skipped"}}
-{"turn": 18, "user": "skip", "pending": true, "expect": {"contains": ["booking summary", "Language: English"], "note": "notes skipped, summary shown"}}
-{"turn": 19, "user": "yes", "pending": true, "expect": {"match": "(BK-[A-Z0-9-]+|submitted)", "note": "booking created"}}
-{"turn": 20, "user": "what is your cancellation policy?", "pending": true, "expect": {"contains": ["Inside 24 hours", "USD 15"], "lacks": ["placeholder", "TODO", "TBD"], "note": "cancellation entry rewritten as a normal sentence"}}
+{"turn": 3, "user": "English and french", "expect": {"contains": ["French", "request", "Want that?"], "lacks": ["isn't in the supported list"], "note": "on_request wording for French, not a rejection"}}
+{"turn": 4, "user": "no, Eng and Bangle", "expect": {"contains": ["English and Bengali"], "lacks": ["isn't in the supported list", "Eng isn't"], "note": "pair parse of 'Eng and Bangle' + echo"}}
+{"turn": 5, "user": "tomorrow at 3pm", "expect": {"contains": ["email or phone number"], "note": "date+time taken, contact asked"}}
+{"turn": 6, "user": "ok i don't phone number", "expect": {"contains": ["email works too", "email"], "lacks": ["What's the best email or phone number"], "note": "phone refusal switches to email"}}
+{"turn": 7, "user": "can i use email", "expect": {"contains": ["email"], "lacks": ["Did you mean"], "note": "email question is an answer to the pending contact question"}}
+{"turn": 8, "user": "what is illness", "expect": {"lacks": ["Source: Glossary"], "match": "(Which term|don't have that information|don't have an entry)", "note": "min-overlap abstain, never a random glossary entry"}}
+{"turn": 9, "user": "i mean parastamol", "expect": {"contains": ["medicin"], "lacks": ["Source: Glossary", "Pain is discomfort"], "note": "correction re-runs lookup on X -> medicine_question"}}
+{"turn": 10, "user": "i m sick now", "expect": {"contains": ["doctor", "medical advice"], "lacks": ["dose", "take 2"], "note": "user_unwell safety"}}
+{"turn": 11, "user": "sick", "expect": {"contains": ["medical advice"], "note": "bare 'sick' also user_unwell"}}
+{"turn": 12, "user": "who is your owner", "expect": {"contains": ["VoxRelay"], "lacks": ["I don't have that information"], "note": "owner FAQ with team contact"}}
+{"turn": 13, "user": "what is differnt between interpretation and translation", "expect": {"contains": ["spoken", "written"], "note": "distinction handler with typo tolerance"}}
+{"turn": 14, "user": "rakin@example.com", "expect": {"contains": ["how long"], "note": "email accepted, duration asked"}}
+{"turn": 15, "user": "1 hour", "expect": {"contains": ["timezone"], "note": "duration taken, timezone asked"}}
+{"turn": 16, "user": "yes", "expect": {"contains": ["specialty", "skip"], "note": "default timezone accepted"}}
+{"turn": 17, "user": "skip", "expect": {"contains": ["Anything to add"], "note": "specialty skipped"}}
+{"turn": 18, "user": "skip", "expect": {"contains": ["booking summary", "Language: English"], "note": "notes skipped, summary shown"}}
+{"turn": 19, "user": "yes", "expect": {"match": "(BK-[A-Z0-9-]+|submitted)", "note": "booking created"}}
+{"turn": 20, "user": "what is your cancellation policy?", "expect": {"contains": ["Inside 24 hours", "USD 15"], "lacks": ["placeholder", "TODO", "TBD"], "note": "cancellation entry rewritten as a normal sentence"}}

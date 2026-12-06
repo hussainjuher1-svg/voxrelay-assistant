@@ -11,6 +11,8 @@
  *             otherwise null (caller falls back to the intent reply).
  */
 import { retrieve, type RetrievalHit } from "./retriever";
+import { tokenizeText } from "./tokenize";
+import { getKnowledge } from "./loader";
 
 export type KnowledgeAnswer = {
   text: string;
@@ -20,6 +22,8 @@ export type KnowledgeAnswer = {
     tier: RetrievalHit["tier"];
     score: number;
     alternatives: string[];
+    /** Phase 3E (F.2): which two entries a contrast came from */
+    distinction?: string;
   };
 };
 
@@ -37,6 +41,34 @@ export function isQuestionLike(text: string): boolean {
 
 const NO_INFO =
   "I don't have that information. If you'd like, use the Talk to a human button and I'll raise a ticket for the team.";
+
+/** Phase 3E (F.1): better than a shrug when the term itself is unknown. */
+const WHICH_TERM =
+  "I don't have an entry for that term yet. Which term do you mean — for example \"interpreting\", \"cancellation\" or \"price\"? I can also book an interpreter, or use Talk to a human for the team.";
+
+/** "what is illness" is a definition question; "do you offer tours" is not. */
+function isDefinitionShape(query: string): boolean {
+  return /^\s*(?:what|which)\s+(?:is|are|does|do)\b|\bdefine\b|\bmeaning\b|\bwhat does\b/i.test(
+    query,
+  );
+}
+
+/** Low hit -> the right kind of abstain. */
+function abstainText(query: string, words: number): string {
+  if (words > 0 && isDefinitionShape(query)) return WHICH_TERM;
+  return NO_INFO;
+}
+
+/** Below this share of the query's content words, an answer is a guess. */
+export const MIN_OVERLAP = 0.5;
+/** …unless the score is very high (a near-exact phrase match). */
+export const VERY_HIGH_SCORE = 0.9;
+
+/** Did the query contain content words that the knowledge base cannot resolve? */
+function hasUnresolvedWords(query: string, hit: RetrievalHit): boolean {
+  const words = tokenizeText(query);
+  return words.length > 0 && hit.overlap < MIN_OVERLAP;
+}
 
 /**
  * Turn a retrieval hit into reply text (exported for threshold tests).
@@ -57,7 +89,15 @@ export function buildKnowledgeReply(
 
   if (hit.tier === "low" || !hit.top) {
     if (!isQuestionLike(query)) return null;
-    return { text: NO_INFO, debug };
+    return { text: abstainText(query, tokenizeText(query).length), debug };
+  }
+
+  /* Phase 3E (F.1): an entry that covers less than half of what was asked is
+   * not an answer, unless the score is very high. "what is illness" must
+   * abstain rather than return whatever shared one word. */
+  if (hit.overlap < MIN_OVERLAP && hit.score < VERY_HIGH_SCORE) {
+    if (!isQuestionLike(query)) return null;
+    return { text: abstainText(query, tokenizeText(query).length), debug };
   }
 
   const answer = hit.top.answer;
@@ -74,11 +114,133 @@ export function buildKnowledgeReply(
   return { text: `${answer}\n\n${source}\n\nIs that what you meant?`, debug };
 }
 
+/* ------------------------------------------------------------------ */
+/* Phase 3E (F.2): "what is the difference between X and Y"            */
+/* ------------------------------------------------------------------ */
+
+const DIFFERENCE_CUE =
+  /\b(?:difference|differences|differnce|differnt|diffrent|different|distinction|compare|comparison)\b/i;
+const VS_CUE = /\b(?:vs\.?|versus|or|and|from)\b/i;
+
+/** Do the two sides of a "difference between X and Y" question. */
+export function distinctionTerms(query: string): [string, string] | null {
+  const text = String(query ?? "").trim();
+  if (!text) return null;
+  if (!DIFFERENCE_CUE.test(text) && !/\bvs\.?\b/i.test(text)) return null;
+
+  // "difference between X and Y" / "how is X different from Y" / "X vs Y"
+  let m = text.match(
+    /\bbetween\s+(.+?)\s+(?:and|or|vs\.?|versus|from)\s+(.+?)\s*[.?!]*$/i,
+  );
+  if (!m) {
+    m = text.match(
+      /\b(?:how\s+is|how\s+are|what'?s)\s+(.+?)\s+(?:different|diffrent|distinct)\s+(?:from|to|than)\s+(.+?)\s*[.?!]*$/i,
+    );
+  }
+  if (!m) {
+    m = text.match(/^(.+?)\s+(?:vs\.?|versus)\s+(.+?)\s*[.?!]*$/i);
+  }
+  if (!m) return null;
+  const clean = (t: string) =>
+    t
+      .replace(/^(?:the|a|an)\s+/i, "")
+      .replace(/[.?!,;:]+$/g, "")
+      .replace(/^["'“”]|["'“”]$/g, "")
+      .trim();
+  const a = clean(m[1] ?? "");
+  const b = clean(m[2] ?? "");
+  if (!a || !b || a.length > 40 || b.length > 40) return null;
+  if (!VS_CUE.test(text) && !text.includes("between")) return null;
+  return [a, b];
+}
+
+/** First sentence of an entry's answer, case-normalised for inline use. */
+function gist(answer: string): string {
+  const first = (answer.match(/^[^.!?\n]*[.!?]/)?.[0] ?? answer).trim();
+  return first.replace(/\s+/g, " ");
+}
+
+/**
+ * Compose a two-line contrast from the two entries we already have. Returns
+ * null unless BOTH sides resolve to a real entry — a half-answer here would
+ * invent a definition.
+ */
+export function distinctionReply(
+  query: string,
+  opts?: { excludeFileIds?: Set<string> },
+): KnowledgeAnswer | null {
+  const terms = distinctionTerms(query);
+  if (!terms) return null;
+  const [first, second] = terms;
+  // the "X compared with Y" entry itself must not be one of the two sides
+  const contrastIds = new Set(
+    getKnowledge()
+      .entries.filter((e) => /compared with|difference between|\bvs\b/i.test(e.title))
+      .map((e) => e.id),
+  );
+  /* If the knowledge base already has an entry that contrasts exactly these
+   * two terms, use it — that is the authored, reviewed wording. */
+  const authored = getKnowledge().entries.find((e) => {
+    const title = e.title.toLowerCase();
+    if (!/compared with|difference|versus| vs /i.test(e.title)) return false;
+    const a = first.toLowerCase().slice(0, 4);
+    const b = second.toLowerCase().slice(0, 4);
+    return title.includes(a) && title.includes(b);
+  });
+  if (authored) {
+    const text = authored.answer.startsWith("[TODO")
+      ? null
+      : `${authored.answer}\n\nSource: ${authored.fileTitle}`;
+    if (text) {
+      return {
+        text,
+        debug: {
+          entryId: authored.id,
+          fileTitle: authored.fileTitle,
+          tier: "high",
+          score: 1,
+          alternatives: [],
+          distinction: authored.title,
+        },
+      };
+    }
+  }
+
+  const pass = { ...(opts ?? {}), excludeEntryIds: contrastIds };
+  const a = retrieve(first, null, pass);
+  const b = retrieve(second, null, pass);
+  if (!a.top || !b.top) return null;
+  if (a.top.entryId === b.top.entryId) return null;
+  if (a.overlap === 0 || b.overlap === 0) return null;
+  if (a.tier === "low" || b.tier === "low") return null;
+
+  const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  const lineA = `${cap(first)}: ${gist(a.top.answer)}`;
+  const lineB = `${cap(second)}: ${gist(b.top.answer)}`;
+  const sources = Array.from(
+    new Set([a.top.fileTitle, b.top.fileTitle]),
+  ).join("; ");
+  return {
+    text: `${lineA}\n${lineB}\n\nSource: ${sources}`,
+    debug: {
+      entryId: a.top.entryId,
+      fileTitle: a.top.fileTitle,
+      tier: "high",
+      score: Math.max(a.score, b.score),
+      alternatives: [b.top.entryId],
+      distinction: `${a.top.title} vs ${b.top.title}`,
+    },
+  };
+}
+
 /** Convenience: retrieve + build in one step (used by the provider). */
 export function knowledgeReply(
   query: string,
   previousUserText?: string | null,
   opts?: { excludeFileIds?: Set<string> },
 ): KnowledgeAnswer | null {
+  // Phase 3E (F.2): a difference question is answered from both entries
+  const contrast = distinctionReply(query, opts);
+  if (contrast) return contrast;
   return buildKnowledgeReply(retrieve(query, previousUserText, opts), query);
 }

@@ -21,6 +21,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { parse } from "yaml";
+import { onRequestCount, supportedLanguageNames } from "../dialog/languages";
 import { canonicalize, tokenizeText } from "./tokenize";
 
 export type KbEntry = {
@@ -87,6 +88,23 @@ type ParsedFile = {
 };
 
 /** Parse one knowledge markdown file into front matter + entries. */
+export /**
+ * Phase 3E (A.4): knowledge text may not hardcode a language list. Markdown
+ * uses these tokens and the values come from data/languages.yaml, so the
+ * registry stays the single source of truth.
+ */
+function fillRegistryTokens(text: string): string {
+  if (!text.includes("{{")) return text;
+  const supported = supportedLanguageNames();
+  const list =
+    supported.length <= 1
+      ? supported.join("")
+      : `${supported.slice(0, -1).join(", ")} and ${supported[supported.length - 1]}`;
+  return text
+    .replace(/\{\{\s*supported_languages\s*\}\}/g, list)
+    .replace(/\{\{\s*on_request_count\s*\}\}/g, String(onRequestCount()));
+}
+
 export function parseKnowledgeFile(filePath: string): ParsedFile {
   const raw = readFileSync(filePath, "utf8");
   const fmMatch = raw.match(/^---\n([\s\S]*?)\n---\n?/);
@@ -121,9 +139,21 @@ export function parseKnowledgeFile(filePath: string): ParsedFile {
         sampleQuestions = sq[1]!.split(",").map((s) => s.trim()).filter(Boolean);
         continue;
       }
-      if (mode === "answer") answerLines.push(line);
+      // Phase 3E (F.4): a line that opens with [TODO is an editorial note,
+      // not something to say to a user — it never reaches a reply.
+      if (mode === "answer" && !/^\s*\[TODO/i.test(line)) answerLines.push(line);
     }
-    const answer = answerLines.join(" ").replace(/\s+/g, " ").trim();
+    // Phase 3E (F.4): [TODO …] editorial notes are stripped from answers —
+    // a placeholder must never reach a user. They stay in the file so the
+    // owner can find them.
+    const answer = fillRegistryTokens(
+      answerLines
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .replace(/\[TODO[^\]]*\][^.]*\.?/g, " ")
+        .replace(/\s+/g, " ")
+        .trim(),
+    );
     if (!answer) throw new Error(`knowledge: entry "${title}" has no answer in ${filePath}`);
     if (keywords.length === 0 || sampleQuestions.length === 0) {
       throw new Error(`knowledge: entry "${title}" needs keywords and sample questions in ${filePath}`);

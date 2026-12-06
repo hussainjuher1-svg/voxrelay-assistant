@@ -18,6 +18,11 @@ export type RetrievalAlternative = {
 
 export type RetrievalHit = {
   tier: "high" | "medium" | "low";
+  /**
+   * Phase 3E (F.1): share of the query's content words that the winning entry
+   * actually contains (0..1). Used to abstain instead of answering sideways.
+   */
+  overlap: number;
   /** normalized confidence 0..1 (raw / (raw + saturationK)) */
   score: number;
   rawScore: number;
@@ -33,7 +38,14 @@ export type RetrievalHit = {
 };
 
 function emptyHit(): RetrievalHit {
-  return { tier: "low", score: 0, rawScore: 0, top: null, alternatives: [] };
+  return {
+    tier: "low",
+    score: 0,
+    rawScore: 0,
+    overlap: 0,
+    top: null,
+    alternatives: [],
+  };
 }
 
 function bm25(
@@ -76,15 +88,19 @@ export function tierForConfidence(
 export function retrieve(
   query: string,
   previousUserText?: string | null,
-  opts?: { excludeFileIds?: Set<string> },
+  opts?: { excludeFileIds?: Set<string>; excludeEntryIds?: Set<string> },
 ): RetrievalHit {
   const data = getKnowledge();
   if (data.entries.length === 0) return emptyHit();
 
   // Phase 3B: topics excluded by negation are never retrieved
-  const entries = opts?.excludeFileIds?.size
+  let entries = opts?.excludeFileIds?.size
     ? data.entries.filter((e) => !opts.excludeFileIds!.has(e.fileId))
     : data.entries;
+  // Phase 3E (F.2): the contrast entry cannot answer its own two sides
+  if (opts?.excludeEntryIds?.size) {
+    entries = entries.filter((e) => !opts.excludeEntryIds!.has(e.id));
+  }
   if (entries.length === 0) return emptyHit();
 
   const qTerms = tokenizeQuery(query, data.rawVocab);
@@ -146,10 +162,18 @@ export function retrieve(
       score: Number((s.raw / (s.raw + cfg.saturationK)).toFixed(3)),
     }));
 
+  // Phase 3E (F.1): how much of the question the winning entry covers
+  let matchedTerms = 0;
+  for (const t of qTerms) {
+    if (best.entry.terms.has(t.canonical)) matchedTerms += 1;
+  }
+  const overlap = qTerms.length === 0 ? 0 : matchedTerms / qTerms.length;
+
   return {
     tier: tierForConfidence(confidence),
     score: Number(confidence.toFixed(3)),
     rawScore: Number(best.raw.toFixed(3)),
+    overlap: Number(overlap.toFixed(3)),
     top,
     alternatives,
   };

@@ -93,7 +93,9 @@ describe("knowledge base files (tasks 1/2)", () => {
       if (matches.length > 0) todos.push(`${file} x${matches.length}`);
     }
     // known unconfirmed items (update this list when TODOs are added/resolved)
-    expect(todos.sort()).toEqual(["faq.md x1", "pricing-and-payment.md x1"]);
+    // Phase 3E: faq.md gained the "who runs VoxRelay" entry, which is also a
+    // [TODO: confirm with owner]
+    expect(todos.sort()).toEqual(["faq.md x2", "pricing-and-payment.md x1"]);
   });
 });
 
@@ -135,7 +137,7 @@ describe("ranking (task 3)", () => {
     ["what is interpretation", "services#what-interpretation-is"],
     ["how to book", "how-to-book#booking-an-interpreter-in-five-steps"],
     ["bookings", "how-to-book#booking-an-interpreter-in-five-steps"],
-    ["what languages do you support", "languages#primary-languages"],
+    ["what languages do you support", "languages#confirmed-languages"],
     ["how much does it cost", "pricing-and-payment#current-rates"],
     ["how do I cancel", "faq#cancelling-and-rescheduling"],
     ["what does consent mean", "glossary#core-visit-terms"],
@@ -187,7 +189,7 @@ describe("thresholds (task 3)", () => {
 
   it("high -> answer + Source only", () => {
     const built = buildKnowledgeReply(
-      { tier: "high", score: 0.9, rawScore: 9, top: fakeTop, alternatives: [] },
+      { tier: "high", score: 0.9, rawScore: 9, overlap: 1, top: fakeTop, alternatives: [] },
       "q",
     );
     expect(built?.text).toBe("The answer text.\n\nSource: Test Topic");
@@ -195,7 +197,7 @@ describe("thresholds (task 3)", () => {
 
   it("medium -> answer + Source + Is that what you meant?", () => {
     const built = buildKnowledgeReply(
-      { tier: "medium", score: 0.35, rawScore: 1.4, top: fakeTop, alternatives: [] },
+      { tier: "medium", score: 0.35, rawScore: 1.4, overlap: 1, top: fakeTop, alternatives: [] },
       "q",
     );
     expect(built?.text).toContain("The answer text.");
@@ -205,7 +207,7 @@ describe("thresholds (task 3)", () => {
 
   it("low + question-like -> no info + human, no Source", () => {
     const built = buildKnowledgeReply(
-      { tier: "low", score: 0.05, rawScore: 0.1, top: null, alternatives: [] },
+      { tier: "low", score: 0.05, rawScore: 0.1, overlap: 0, top: null, alternatives: [] },
       "do you offer helicopter tours",
     );
     expect(built?.text).toMatch(/I don't have that information/i);
@@ -216,7 +218,7 @@ describe("thresholds (task 3)", () => {
   it("low + not question-like -> null (intent reply takes over)", () => {
     expect(
       buildKnowledgeReply(
-        { tier: "low", score: 0, rawScore: 0, top: null, alternatives: [] },
+        { tier: "low", score: 0, rawScore: 0, overlap: 0, top: null, alternatives: [] },
         "bri",
       ),
     ).toBeNull();
@@ -319,11 +321,13 @@ describe("acceptance (Phase 2 list)", () => {
     expect(reply.text).toContain("Source: Supported Languages");
   });
 
-  it("5. how much does it cost -> pricing from file (with honest TODO)", () => {
+  it("5. how much does it cost -> pricing from file (honest, no placeholder)", () => {
     const reply = knowledgeReply("how much does it cost")!;
     expect(reply.text).toMatch(/15-minute/);
     expect(reply.text).toContain("Source: Pricing and Payment");
-    expect(reply.text).toMatch(/\[TODO: confirm with owner\]/);
+    // Phase 3E (F.4): [TODO …] markers are editorial notes, never user-visible
+    expect(reply.text).not.toMatch(/\[TODO/i);
+    expect(reply.text).toMatch(/not confirmed/i);
     expect(reply.text).toMatch(/human/i);
   });
 
@@ -381,7 +385,7 @@ describe("acceptance (Phase 2 list)", () => {
       "what language pairs do you offer",
     ];
     for (const q of languages) {
-      expect(retrieve(q).top?.entryId, q).toBe("languages#primary-languages");
+      expect(retrieve(q).top?.entryId, q).toBe("languages#confirmed-languages");
     }
   });
 });

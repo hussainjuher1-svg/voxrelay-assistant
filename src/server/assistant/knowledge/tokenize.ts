@@ -27,6 +27,17 @@ const STOPWORDS = new Set([
   "offer", "provide", "tell",
 ]);
 
+/**
+ * Phase 3E (F.1): question filler that must not count as a content word when
+ * deciding whether an entry actually answers the question. Query-side only —
+ * the index is built with tokenizeText, so ranking is untouched.
+ */
+const QUERY_FILLER = new Set([
+  "mean", "means", "meaning", "meant", "define", "definition", "word", "term",
+  "terms", "difference", "differences", "differnt", "differnce", "different",
+  "distinction", "explain", "please",
+]);
+
 /** Light stemmer: plurals, -ing, -ed with length guards (deterministic). */
 export function stem(token: string): string {
   let w = token;
@@ -147,6 +158,7 @@ export function tokenizeQuery(
   const out: QueryTerm[] = [];
   const seen = new Set<string>();
   for (const t of raw) {
+    if (QUERY_FILLER.has(t)) continue;
     let resolved: string | null = null;
     if (rawVocab.has(t)) {
       resolved = t;

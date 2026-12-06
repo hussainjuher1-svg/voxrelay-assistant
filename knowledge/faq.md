@@ -10,9 +10,9 @@ last_reviewed: 2026-12-05
 ## Cancelling and rescheduling
 
 Cancellation is free more than 24 hours before the start time, and
-rescheduling more than 24 hours ahead is also free. Inside 24
-hours, treat it as a cancellation plus a new booking, with a placeholder
-late-cancellation fee of USD 15.
+rescheduling more than 24 hours ahead is also free. Inside 24 hours it
+counts as a cancellation plus a new booking, with a late-cancellation fee
+of USD 15.
 
 - keywords: cancel, cancellation, reschedule, change booking, 24 hours, late fee, free cancellation
 - sample questions: how do I cancel, can I cancel for free, how do I reschedule, what is the cancellation policy, is late cancellation free
@@ -20,8 +20,9 @@ late-cancellation fee of USD 15.
 ## No-shows
 
 If nobody joins the session within 15 minutes of the start time, it is
-recorded as a no-show, and a placeholder no-show fee of USD 25 applies. Use the Cancel button on the booking or reply to the confirmation
-email with the booking reference.
+recorded as a no-show, and a no-show fee of USD 25 applies. Use the Cancel
+button on the booking or reply to the confirmation email with the booking
+reference.
 
 - keywords: no-show, nobody joined, missed session, fee, cancel button, confirmation email
 - sample questions: what is a no-show, what happens if I miss my session, how do I cancel a booking, how long until it is a no-show
@@ -37,8 +38,9 @@ a full series at once.
 
 ## Business hours
 
-[TODO: confirm with owner] — opening hours and service windows are not in
-the repository knowledge yet.
+Opening hours and service windows aren't confirmed here yet. Use the Talk to
+a human button and the team will tell you what is open when you need it.
+[TODO: confirm with owner] hours are not in the repository knowledge yet.
 
 - keywords: hours, opening hours, business hours, service hours, when are you open, time zone
 - sample questions: what are your hours, when are you open, what are your business hours, do you work weekends
@@ -52,3 +54,13 @@ fields.
 
 - keywords: confidentiality, privacy, data, patient names, record numbers, secure, code of ethics
 - sample questions: is it confidential, who can hear the session, can you share my data, do you keep records of what is said, is my information private
+
+## Who runs VoxRelay
+
+I'm the VoxRelay chat bot — I handle bookings, terminology questions, and
+the first line of support. A human team looks after interpreter supply,
+scheduling and accounts. [TODO: confirm with owner] who owns and runs
+VoxRelay, so I can answer that properly.
+
+- keywords: owner, owns, runs, company, who made you, who are you, team, behind voxrelay, founded
+- sample questions: who is your owner, who owns voxrelay, who runs voxrelay, who made you, who is behind voxrelay, is voxrelay a company

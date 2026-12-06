@@ -4,24 +4,24 @@ title: Supported Languages
 status: sample
 tags: [languages, english, bengali, bangla, arabic, dialects, direction]
 keywords: [language, languages, supported, english, bengali, bangla, arabic, dialect, language pair, direction]
-last_reviewed: 2026-12-05
+last_reviewed: 2026-12-06
 ---
 
-## Primary languages
+## Confirmed languages
 
-VoxRelay currently focuses on three languages: English, Bengali
-(Bangla), and Arabic. Interpreting is available in both directions for these
-languages, for example English to Bengali and Bengali to English.
+I have {{supported_languages}} interpreters confirmed. Interpreting runs in
+both directions for any pair, for example English to Bengali and Bengali to
+English.
 
-- keywords: languages, supported languages, english, bengali, bangla, arabic, language list, both directions
-- sample questions: what languages do you support, which languages are supported, do you support bengali, is arabic available, what language pairs do you offer
+- keywords: languages, supported languages, confirmed languages, english, bengali, bangla, arabic, language list, both directions, what languages
+- sample questions: what languages do you support, which languages are supported, do you support bengali, is arabic available, what language pairs do you offer, what languages can I book
 
-## Dialects and other languages
+## Other languages and dialects
 
-Standard variants are offered by default, and dialect requests can be noted
-during booking and are confirmed case by case. Additional languages
-are added as interpreter supply allows — if your language is not listed,
-raise a request and the team will tell you what is possible.
+There are also {{on_request_count}} further languages I can request for you;
+the team confirms each one case by case. Just type the language you need and
+I'll check it — dialect requests (Sylheti, Chittagonian, Rohingya, Kurmanji,
+Sorani, Dari and others) are noted on the booking and confirmed the same way.
 
-- keywords: dialect, variants, other languages, not listed, language request, add a language
+- keywords: dialect, variants, other languages, not listed, language request, add a language, on request
 - sample questions: do you support dialects, my language is not listed, can you add a language, do you offer other languages, what if my language is missing

@@ -18,6 +18,18 @@ referral is a request to see another specialist.
 - keywords: intake, triage, consent, discharge, follow-up, referral, definitions, visit terms, history
 - sample questions: what does intake mean, what is triage, what does consent mean, what is a referral, what does discharge mean
 
+## Interpretation compared with translation
+
+Interpretation is spoken and happens in real time, while translation is
+written text that is worked on after the fact. An interpreter renders what
+someone is saying as they say it, in the room, on the phone or on video; a
+translator works from a document and produces a written version. Interpreting
+keeps the register and the intent of the speaker, and translation keeps the
+written form of the source text.
+
+- keywords: interpretation, translation, interpreter, translator, difference, distinction, spoken, written, compared, real time
+- sample questions: what is the difference between interpretation and translation, interpretation vs translation, how is interpreting different from translating, is translation the same as interpretation
+
 ## Symptom words
 
 Pain is discomfort — note location and intensity, fever is elevated body
