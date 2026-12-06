@@ -30,15 +30,19 @@ describe("service type (keywords + synonyms)", () => {
 
 describe("language (list + fuzzy matching)", () => {
   it("supported languages are canonicalized", () => {
-    expect(extractSlots("a Bengali interpreter", NOW).slots.language).toBe("Bengali");
-    expect(extractSlots("bangla please", NOW).slots.language).toBe("Bengali");
-    expect(extractSlots("Arabic phone", NOW).slots.language).toBe("Arabic");
-    expect(extractSlots("english", NOW).slots.language).toBe("English");
+    // Phase 3D (change 2): one language -> pair with the default
+    expect(extractSlots("a Bengali interpreter", NOW).slots.language).toBe("Bengali to English");
+    expect(extractSlots("bangla please", NOW).slots.language).toBe("Bengali to English");
+    expect(extractSlots("Arabic phone", NOW).slots.language).toBe("Arabic to Bengali");
+    expect(extractSlots("english", NOW).slots.language).toBe("English to Bengali");
+    // two languages -> pair as written
+    expect(extractSlots("English to Bengali", NOW).slots.language).toBe("English to Bengali");
+    expect(extractSlots("Bengali-English", NOW).slots.language).toBe("Bengali to English");
   });
 
   it("fuzzy-matches typos in supported languages", () => {
     const r = extractSlots("a bengli interpreter", NOW);
-    expect(r.slots.language).toBe("Bengali");
+    expect(r.slots.language).toBe("Bengali to English");
     expect(r.slots.languageSupported).toBe(true);
   });
 
@@ -134,7 +138,7 @@ describe("every field in one message", () => {
     );
     expect(r.issues).toHaveLength(0);
     expect(r.slots.service).toBe("video");
-    expect(r.slots.language).toBe("Bengali");
+    expect(r.slots.language).toBe("Bengali to English");
     expect(r.slots.date).toBe("2026-12-07");
     expect(r.slots.time).toBe("15:00");
     expect(r.slots.email).toBe("user@example.com");

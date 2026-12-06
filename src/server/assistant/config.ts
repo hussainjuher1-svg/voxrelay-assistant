@@ -102,6 +102,24 @@ export const assistantConfig = {
     maxOutputTokens: 1024,
   },
   /**
+   * Phase 3D booking flow hardening.
+   * All [TODO] values need owner confirmation before launch.
+   */
+  booking: {
+    /** Second language when the user names only one ("English" -> pair). */
+    // [TODO: confirm default language]
+    defaultLanguage: "Bengali",
+    /** ISO 3166-1 alpha-2 region for parsing local phone numbers. */
+    // [TODO: confirm default region]
+    defaultRegion: "BD",
+    /** Offered as the default timezone when the user says "yes". */
+    // [TODO: confirm default timezone]
+    defaultTimezone: "Asia/Dhaka",
+    /** A known-valid number in the default region, shown as an example. */
+    // [TODO: confirm example number]
+    examplePhone: "01712345678",
+  },
+  /**
    * Rules engine (Phase 1) — all thresholds for the no-LLM path.
    * Tuned against tests/rules.test.ts false-positive probes.
    */

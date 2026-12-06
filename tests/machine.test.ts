@@ -73,7 +73,7 @@ describe("one field at a time, natural order (task 4)", () => {
     expect(r.text.match(/\?/g)).toHaveLength(1);
     expect(r.text).toContain("email or phone");
     expect(r.state.fields.service).toBe("phone");
-    expect(r.state.fields.language).toBe("Bengali");
+    expect(r.state.fields.language).toBe("Bengali to English");
     expect(r.state.fields.date).toBe("2026-12-07");
     expect(r.state.fields.time).toBe("15:00");
     expect(r.state.awaiting).toBe("contact");

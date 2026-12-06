@@ -7,7 +7,7 @@ import type { BookingFields } from "./slots";
 
 export const DIALOG_STATE_VERSION = 1;
 
-export type Flow = "none" | "booking" | "cancel_lookup";
+export type Flow = "none" | "booking" | "cancel_lookup" | "lookup";
 
 export type AwaitTarget =
   | "none"
@@ -21,7 +21,17 @@ export type AwaitTarget =
   | "cancel_id"
   | "cancel_contact"
   | "cancel_confirm"
-  | "name";
+  | "name"
+  | "duration"
+  | "setting"
+  | "timezone"
+  | "specialty"
+  | "notes"
+  | "urgent"
+  | "urgent_later"
+  | "lookup_id"
+  | "lookup_contact"
+  | "lookup_change";
 
 export type StepLog = {
   step: "normalize" | "detect_intent" | "update_session_state" | "choose_action" | "execute" | "check_result" | "build_reply";
@@ -90,6 +100,8 @@ export type DialogState = {
   lastGibberishCountedTurn: number | null;
   /** Phase 3C: ISO timestamp of last activity — state expires after TTL */
   lastActiveAt: string | null;
+  /** Phase 3D: timezone asked once, remembered for the whole conversation */
+  timezone: string | null;
 };
 
 export function freshState(): DialogState {
@@ -124,6 +136,7 @@ export function freshState(): DialogState {
     handoffTicket: null,
     lastGibberishCountedTurn: null,
     lastActiveAt: null,
+    timezone: null,
   };
 }
 
@@ -140,7 +153,10 @@ export function normalizeState(raw: unknown): DialogState {
     r.fields && typeof r.fields === "object" ? { ...(r.fields as BookingFields) } : {};
   return {
     ...base,
-    flow: r.flow === "booking" || r.flow === "cancel_lookup" ? r.flow : "none",
+    flow:
+      r.flow === "booking" || r.flow === "cancel_lookup" || r.flow === "lookup"
+        ? r.flow
+        : "none",
     fields,
     lastIntent: typeof r.lastIntent === "string" ? r.lastIntent : base.lastIntent,
     frustrationCount: Number.isFinite(r.frustrationCount) ? Number(r.frustrationCount) : 0,
@@ -211,6 +227,7 @@ export function normalizeState(raw: unknown): DialogState {
       ? Number(r.lastGibberishCountedTurn)
       : null,
     lastActiveAt: typeof r.lastActiveAt === "string" ? r.lastActiveAt : null,
+    timezone: typeof r.timezone === "string" ? r.timezone : null,
   };
 }
 

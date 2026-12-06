@@ -58,6 +58,7 @@ import {
 } from "./state";
 import { callTool, type ToolContext, type ToolResult } from "./tools";
 import { formatSlot, isFuture, parseTime } from "./datetime";
+import { leadTimeHours, firstSlotAfter, insideLeadTime } from "./leadtime";
 import type { BookingStore } from "./store";
 
 /* ------------------------------------------------------------------ */
@@ -171,7 +172,7 @@ function askText(field: string): string {
     case "service":
       return "What do you need — an on-site, phone, or video interpreter?";
     case "language":
-      return "Which language should the interpreter speak?";
+      return "Which two languages? For example English and Bengali.";
     case "date":
       return "What date works for you? (for example: tomorrow, next Monday, or 12 Dec)";
     case "time":
@@ -584,6 +585,11 @@ export async function runDialog(
     } else {
       delete (state.fields as Record<string, unknown>)[field];
     }
+    if (field === "date" || field === "time") {
+      delete state.fields.leadTimeAnswered;
+      delete state.fields.urgent;
+      delete state.fields.leadTimeException;
+    }
   };
 
   const mergeSlots = (slots: BookingFields) => {
@@ -596,6 +602,12 @@ export async function runDialog(
     }
     if (slots.language && slots.languageSupported) {
       delete state.fieldAttempts.language;
+    }
+    // Phase 3D (change 3): a fresh date/time re-evaluates the lead time
+    if (slots.date || slots.time) {
+      delete state.fields.leadTimeAnswered;
+      delete state.fields.urgent;
+      delete state.fields.leadTimeException;
     }
   };
 
@@ -775,6 +787,55 @@ export async function runDialog(
       // otherwise: falls through to extraction (user is changing something)
     }
 
+    /* Phase 3D (change 3): lead-time question + later-slot offer */
+    if (state.awaiting === "urgent") {
+      const hours = leadTimeHours();
+      if (AFFIRM.test(n)) {
+        state.fields.urgent = true;
+        state.fields.leadTimeAnswered = true;
+        state.awaiting = "none";
+        state.pendingQuestion = null;
+        // fall through: keep collecting / confirm
+      } else if (NEG.test(n) && hours !== null) {
+        const later = firstSlotAfter(now, hours);
+        state.awaiting = "urgent_later";
+        const q = `No problem — how about ${formatSlot(later.iso, later.hm)} instead? That keeps the full ${hours} hours' notice.`;
+        state.pendingQuestion = q;
+        return { kind: "reply", text: q, action: "ask_for_field:time" };
+      } else {
+        const q =
+          state.pendingQuestion ??
+          "Your start is inside the standard lead time. Is this urgent?";
+        return { kind: "reply", text: q, action: "lead_time_urgent" };
+      }
+    }
+    if (state.awaiting === "urgent_later") {
+      const hours = leadTimeHours() ?? 0;
+      if (AFFIRM.test(n)) {
+        const later = firstSlotAfter(now, hours);
+        state.fields.date = later.iso;
+        state.fields.time = later.hm;
+        delete state.fields.dateRaw;
+        delete state.fields.timeRaw;
+        state.fields.leadTimeAnswered = true;
+        state.awaiting = "none";
+        state.pendingQuestion = null;
+        // fall through with the new slot
+      } else if (NEG.test(n)) {
+        // keep the original slot, but never silently: summary shows a note
+        state.fields.leadTimeAnswered = true;
+        state.fields.leadTimeException = true;
+        state.awaiting = "none";
+        state.pendingQuestion = null;
+        // fall through
+      } else {
+        const q =
+          state.pendingQuestion ??
+          "Would the later slot work instead, or keep the current time?";
+        return { kind: "reply", text: q, action: "ask_for_field:time" };
+      }
+    }
+
     // 4) alternative slot picking
     if (state.awaiting === "alternative") {
       const t = parseTime(text);
@@ -825,12 +886,30 @@ export async function runDialog(
     const futureIssue = checkFutureOrAsk();
     if (futureIssue) return futureIssue;
     if (!hasContact(state.fields)) return askField("contact");
+    /* Phase 3D (change 3): lead-time gate — never silently accept a start
+     * inside the notice window read from how-to-book.md */
+    const leadIssue = leadTimeGate();
+    if (leadIssue) return leadIssue;
     return {
       kind: "tool",
       tool: "check_availability",
       action: "call_tool",
       args: availabilityArgs(),
     };
+  };
+
+  /** Phase 3D (change 3): ask "Is this urgent?" when inside the lead time. */
+  const leadTimeGate = (): Decision | null => {
+    const f = state.fields;
+    if (!f.date || !f.time) return null;
+    if (f.leadTimeAnswered) return null;
+    const hours = leadTimeHours();
+    if (hours === null) return null;
+    if (!insideLeadTime(f.date, f.time, now, hours)) return null;
+    const q = `Heads up: ${formatSlot(f.date, f.time)} is less than ${hours} hours from now, and standard requests need at least ${hours} hours' notice. Is this urgent?`;
+    state.awaiting = "urgent";
+    state.pendingQuestion = q;
+    return { kind: "reply", text: q, action: "lead_time_urgent" };
   };
 
   /* ---------- cancel flow turn ---------- */
@@ -1535,6 +1614,8 @@ export async function runDialog(
         /\bchange\s+[a-z]+/.test(normalize(clean)) ||
         CONTINUE.test(normalize(clean)) ||
         (state.awaiting === "confirm" && (AFFIRM.test(normalize(clean)) || NEG.test(normalize(clean)))) ||
+        ((state.awaiting === "urgent" || state.awaiting === "urgent_later") &&
+          (AFFIRM.test(normalize(clean)) || NEG.test(normalize(clean)))) ||
         (state.awaiting === "alternative" && parseTime(clean) !== null) ||
         Object.keys(slots).length > 0 ||
         issues.length > 0;

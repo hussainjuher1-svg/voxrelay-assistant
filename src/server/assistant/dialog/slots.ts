@@ -30,6 +30,20 @@ export type BookingFields = {
   email?: string;
   phone?: string;
   name?: string;
+  /** Phase 3D: setting/location (clinic, hospital, telehealth, video, phone) */
+  setting?: string;
+  /** Phase 3D: broad specialty, optional ("" = asked and skipped) */
+  specialty?: string;
+  /** Phase D: free-text notes, optional ("" = asked and skipped) */
+  notes?: string;
+  /** Phase 3D: IANA timezone shown with times in the summary */
+  timezone?: string;
+  /** Phase 3D: user confirmed the start is urgent (inside lead time) */
+  urgent?: boolean;
+  /** Phase 3D: lead-time question answered for this booking */
+  leadTimeAnswered?: boolean;
+  /** Phase 3D: inside lead time, user declined the later slot */
+  leadTimeException?: boolean;
 };
 
 export type SlotIssue = {
@@ -81,31 +95,100 @@ function matchService(text: string): ServiceType | undefined {
   return best?.service;
 }
 
-function matchLanguage(text: string): { value: string; supported: boolean } | undefined {
-  const normalized = normalize(text);
-  // 1) exact alias anywhere
+/** Resolve one word to a supported language (exact alias, then fuzzy typo). */
+function resolveLangWord(word: string): string | null {
+  const w = word.toLowerCase();
   for (const lang of SUPPORTED_LANGUAGES) {
     for (const alias of lang.aliases) {
-      if (new RegExp(`\\b${alias}\\b`).test(normalized)) {
-        return { value: lang.name, supported: true };
-      }
+      if (w === alias) return lang.name;
     }
   }
-  // 2) fuzzy alias (typos: "bengli", "arabc") — fuzzyMatch requires the
-  // shorter string as pattern, so try both directions
   for (const lang of SUPPORTED_LANGUAGES) {
     for (const alias of lang.aliases) {
       if (alias.length < 4) continue;
-      const hit = normalized.split(" ").some(
-        (t) =>
-          fuzzyMatch(t, alias, assistantConfig.rules.fuzzy) ||
-          fuzzyMatch(alias, t, assistantConfig.rules.fuzzy),
-      );
-      if (hit) return { value: lang.name, supported: true };
+      if (
+        fuzzyMatch(w, alias, assistantConfig.rules.fuzzy) ||
+        fuzzyMatch(alias, w, assistantConfig.rules.fuzzy)
+      ) {
+        return lang.name;
+      }
     }
   }
-  // 3) candidate word right before "interpreter(s)/interpreting"
-  //    (skip articles and common non-language words: "an interpreter")
+  return null;
+}
+
+/** Words that look pair-shaped but are not languages ("video to clinic"). */
+const NOT_A_LANGUAGE_PAIR = new Set([
+  "a", "an", "the", "my", "our", "your", "this", "that", "one", "today",
+  "tomorrow", "morning", "afternoon", "evening", "video", "phone", "clinic",
+  "hospital", "telehealth", "onsite", "site", "hour", "hours", "minute",
+  "minutes", "day", "days", "week", "weeks", "yes", "no", "skip", "please",
+]);
+
+/**
+ * Phase 3D (change 2): language PAIR extraction.
+ * Accepts "English to Bengali", "Bengali-English", "English and Bengali",
+ * or a single language — the other side comes from
+ * config.booking.defaultLanguage ([TODO: confirm default language]).
+ * Both sides validate against languages.md (SUPPORTED_LANGUAGES).
+ */
+function matchLanguagePair(text: string): { value: string; supported: boolean } | undefined {
+  const normalized = normalize(text);
+  const tokens = normalized.split(/[^a-z]+/).filter(Boolean);
+
+  // 1) every supported-language mention in order of appearance
+  const distinct: string[] = [];
+  for (const t of tokens) {
+    const name = resolveLangWord(t);
+    if (name && !distinct.includes(name)) distinct.push(name);
+  }
+
+  if (distinct.length >= 2) {
+    return { value: `${distinct[0]} to ${distinct[1]}`, supported: true };
+  }
+
+  // 2) pair shape with one supported side: "Klingon to English" / "English to Klingon"
+  if (distinct.length === 1) {
+    const given = distinct[0]!;
+    const pairShape = normalized.match(
+      /\b([a-z]+)\s+(?:to|and|-|\/|then)\s+([a-z]+)\b/,
+    );
+    if (pairShape) {
+      const resolved = [pairShape[1]!, pairShape[2]!].map((s) => ({
+        s,
+        name: resolveLangWord(s),
+      }));
+      // unsupported partner: a language-ish word that does not resolve
+      const foreign = resolved.find(
+        (x) => x.name === null && !NOT_A_LANGUAGE_PAIR.has(x.s) && x.s.length >= 3,
+      );
+      if (foreign) return { value: cap(foreign.s), supported: false };
+      const otherName = resolved.find((x) => x.name && x.name !== given)?.name;
+      if (otherName) {
+        const first = resolved[0]!.name ?? given;
+        const second = resolved[1]!.name ?? otherName;
+        return { value: `${first} to ${second}`, supported: true };
+      }
+    }
+    // 3) single language -> pair with the default
+    const def = assistantConfig.booking.defaultLanguage;
+    const otherSide =
+      given === def
+        ? SUPPORTED_LANGUAGE_NAMES.find((n) => n !== given) ?? def
+        : def;
+    return { value: `${given} to ${otherSide}`, supported: true };
+  }
+
+  // 4) no supported language: legacy unsupported detection
+  return matchUnsupportedLanguage(normalized);
+}
+
+function cap(s: string): string {
+  return s[0]!.toUpperCase() + s.slice(1);
+}
+
+/** Candidate word before "interpreter" or after "in" — unsupported language. */
+function matchUnsupportedLanguage(normalized: string): { value: string; supported: boolean } | undefined {
   const NOT_A_LANGUAGE = new Set([
     "a", "an", "the", "my", "our", "your", "his", "her", "their", "this",
     "that", "one", "need", "needs", "want", "get", "find", "hire", "request",
@@ -116,15 +199,11 @@ function matchLanguage(text: string): { value: string; supported: boolean } | un
     /\b([a-z]+)\s+(?:(?:on-?site|phone|video)\s+)?interpreters?\b/,
   );
   if (cand && cand[1] && !NOT_A_LANGUAGE.has(cand[1])) {
-    return { value: cand[1][0]!.toUpperCase() + cand[1].slice(1), supported: false };
+    return { value: cap(cand[1]), supported: false };
   }
-  // 4) "in <language>" / "language: <x>"
   const inLang = normalized.match(/\b(?:in|language:)\s+([a-z]+)\b/);
   if (inLang && inLang[1] && inLang[1].length >= 3) {
-    return {
-      value: inLang[1][0]!.toUpperCase() + inLang[1].slice(1),
-      supported: false,
-    };
+    return { value: cap(inLang[1]), supported: false };
   }
   return undefined;
 }
@@ -209,7 +288,7 @@ export function extractSlots(text: string, now: Date): Extraction {
   const service = matchService(lower);
   if (service) slots.service = service;
 
-  const lang = matchLanguage(text);
+  const lang = matchLanguagePair(text);
   if (lang) {
     slots.language = lang.value;
     slots.languageSupported = lang.supported;
