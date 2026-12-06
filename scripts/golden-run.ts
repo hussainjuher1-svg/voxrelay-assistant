@@ -10,7 +10,8 @@ import { MemoryBookingStore } from "../src/server/assistant/dialog/store";
 
 const NOW = new Date(2026, 11, 6, 10, 0, 0); // Sun 2026-12-06 10:00 (fixed)
 const CID = "99999999-9999-4999-8999-999999999999";
-const GOLDEN = "evals/golden/booking-happy-path.jsonl";
+const argFile = process.argv.find((a) => a.startsWith("--file="));
+const GOLDEN = argFile ? argFile.slice("--file=".length) : "evals/golden/booking-happy-path.jsonl";
 
 const deps = (): DialogDeps => ({
   store: new MemoryBookingStore(),
