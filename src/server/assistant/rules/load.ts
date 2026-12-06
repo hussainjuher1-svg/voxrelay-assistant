@@ -13,10 +13,15 @@ export type IntentVariantSets = {
   casual: string[];
   formal: string[];
   escalated?: string[];
+  /** Phase 4 (task 4): translated variants ([TODO: confirm with owner]) */
+  bn?: string[];
+  hi?: string[];
 };
 
 export type IntentDef = {
   id: string;
+  /** Phase 4: human-readable name for clarifying questions ("bookings") */
+  label?: string;
   priority: number;
   patterns: string[];
   examples: string[];
@@ -53,6 +58,7 @@ export function loadIntents(): IntentDef[] {
     }
     intents.push({
       id: doc.id,
+      ...(doc.label ? { label: doc.label } : {}),
       priority: doc.priority ?? 0,
       patterns: doc.patterns,
       examples: doc.examples ?? [],
@@ -60,6 +66,8 @@ export function loadIntents(): IntentDef[] {
         casual: doc.variants.casual ?? [],
         formal: doc.variants.formal ?? [],
         ...(doc.variants.escalated ? { escalated: doc.variants.escalated } : {}),
+        ...(doc.variants.bn ? { bn: doc.variants.bn } : {}),
+        ...(doc.variants.hi ? { hi: doc.variants.hi } : {}),
       },
     });
   }

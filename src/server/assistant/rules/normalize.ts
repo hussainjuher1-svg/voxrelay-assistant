@@ -24,6 +24,8 @@ const EXPANSIONS: Record<string, string> = {
   nite: "night",
   // "what'up" loses its apostrophe and has no s -> whatup
   whatup: "whatsup",
+  sheeesh: "sheesh",
+  ayyy: "ayy",
 };
 
 /** Casual-tone markers used to pick casual vs formal reply variants. */
@@ -86,6 +88,7 @@ export function expandSlang(token: string): string {
 const MISSPELLINGS: Record<string, string> = {
   gud: "good",
   thanx: "thanks",
+  thnx: "thanks",
   tmrw: "tomorrow",
 };
 
@@ -94,12 +97,15 @@ export function normalize(text: string): string {
   const basic = basicNormalize(text);
   if (!basic) return "";
   const tokens = basic.split(" ").map((t) => {
-    const collapsed = collapseRepeatedLetters(t);
-    const expanded = expandSlang(collapsed);
-    // apply misspellings to every resulting word (expansions may be multi-word)
+    // expand FIRST (so elongated keys like "sheeesh" are found), then collapse
+    // runs of 3+ on every resulting word ("heyyy" -> "hey").
+    const expanded = expandSlang(t);
     return expanded
       .split(" ")
-      .map((w) => MISSPELLINGS[w] ?? w)
+      .map((w) => {
+        const c = collapseRepeatedLetters(w);
+        return MISSPELLINGS[c] ?? c;
+      })
       .join(" ");
   });
   return tokens.join(" ").replace(/\s+/g, " ").trim();

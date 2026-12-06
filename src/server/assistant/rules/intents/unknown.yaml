@@ -1,6 +1,7 @@
 # Fallback intent — never matched by patterns; selected when nothing else
 # scores >= config.rules.minScore, or used as the classification result.
 id: unknown
+label: "something else"
 priority: 0
 patterns: []
 examples: []

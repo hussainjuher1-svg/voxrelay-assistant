@@ -1,5 +1,6 @@
 id: greeting
-priority: 50
+label: "a greeting"
+priority: 62
 patterns:
   - hi
   - hello
@@ -10,6 +11,12 @@ patterns:
   - good afternoon
   - good evening
   - greetings
+  - হ্যালো
+  - সুপ্রভাত
+  - নমস্তे
+  - नमस्ते
+  - नमस्कार
+  - নমস্কার
 examples:
   - hi there
   - hello!
@@ -23,3 +30,14 @@ variants:
     - "Hello! How can I help you today?"
     - "Good day! What can I do for you?"
     - "Hi, welcome — what are you looking for?"
+
+  # [TODO: confirm with owner] Bengali replies — owner review required
+  bn:
+    - "হ্যালো! কীভাবে সাহায্য করতে পারি?"
+    - "সালাম! বলুন, কী সাহায্য দরকার?"
+    - "হাই! কী সাহায্য করব?"
+  # [TODO: confirm with owner] Hindi replies — owner review required
+  hi:
+    - "नमस्ते! मैं आपकी क्या मदद कर सकता हूँ?"
+    - "हैलो! बताइए, क्या मदद चाहिए?"
+    - "नमस्कार! कैसे मदद करूँ?"

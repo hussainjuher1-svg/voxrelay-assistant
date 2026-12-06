@@ -1,4 +1,5 @@
 id: goodbye_goodnight
+label: "goodbye"
 priority: 55
 patterns:
   - good night
@@ -8,6 +9,8 @@ patterns:
   - see you
   - take care
   - gn
+  - heading out
+  - im off
 examples:
   - good night!
   - bye for now
@@ -21,3 +24,14 @@ variants:
     - "Good night. Sleep well, and I'll be here whenever you need help."
     - "Goodbye — take care, and don't hesitate to reach out again."
     - "Have a good night. I'll be here when you return."
+
+  # [TODO: confirm with owner] Bengali replies — owner review required
+  bn:
+    - "বিদায়! পরে দেখা হবে।"
+    - "শুভ রাত্রি, ভালো থাকুন।"
+    - "আল্লাহ হাফেজ!"
+  # [TODO: confirm with owner] Hindi replies — owner review required
+  hi:
+    - "अलविदा! फिर मिलते हैं।"
+    - "शुभ रात्रि, अच्छे रहिए।"
+    - "फिर मिलेंगे, अपना ख्याल रखिए।"

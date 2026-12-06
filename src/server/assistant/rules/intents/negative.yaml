@@ -1,4 +1,5 @@
 id: negative
+label: "no"
 priority: 40
 patterns:
   - "no"
@@ -7,6 +8,8 @@ patterns:
   - not really
   - i dont think so
   - do not want
+  - not for me
+  - not this
 examples:
   - no thanks
   - nah I m good

@@ -1,4 +1,5 @@
 id: human_request
+label: "talking to a person"
 priority: 85
 patterns:
   - talk to a human

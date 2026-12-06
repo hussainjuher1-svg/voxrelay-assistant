@@ -1,6 +1,8 @@
 import { assistantConfig } from "../config";
 import { normalize, tokenize } from "./normalize";
 import { subsequenceMatch } from "./fuzzy";
+import { isGibberish } from "./gibberish";
+import { predictIntent } from "../nlu/model";
 import {
   loadComplaintLexicon,
   loadIntents,
@@ -24,6 +26,10 @@ export type Classification = {
   score: number;
   runnerUpScore: number;
   matchedPattern: string | null;
+  /** Phase 4: top-2 intent ids when both are plausible but below threshold */
+  clarify?: [string, string];
+  /** Phase 4: which layer decided — rules (default) or the statistical model */
+  source?: "rules" | "stat";
 };
 
 export type ClassifyOptions = {
@@ -85,15 +91,12 @@ export function classify(
         score: top?.score ?? 0,
         runnerUpScore,
         matchedPattern: "complaint-lexicon",
+        source: "rules" as const,
       };
     }
-    return {
-      intent: "unknown",
-      confidence: 0.45,
-      score: top?.score ?? 0,
-      runnerUpScore,
-      matchedPattern: null,
-    };
+    // Phase 4: rules have no confident answer — consult the local
+    // statistical classifier (second opinion) before giving up.
+    return statFallback(text, top?.score ?? 0, runnerUpScore);
   }
 
   // Confidence: strong unique exact match ~0.95; single fuzzy hit ~0.65.
@@ -120,7 +123,108 @@ export function classify(
   ) {
     return { ...result, intent: "complaint", confidence: 0.9, matchedPattern: "complaint-guard" };
   }
+  // Phase 4: exact high-confidence rules win (spec) — but a FUZZY rule hit
+  // gets the classifier's second opinion: a confident, differing statistical
+  // answer overrides it; otherwise the fuzzy rule result stands.
+  if (!strong) {
+    const promoted = statPromote(text, top.score, runnerUpScore);
+    if (promoted) return promoted;
+  }
   return result;
+}
+
+/* ------------------------------------------------------------------ */
+/* Phase 4: statistical second opinion (rules first, classifier rest)  */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Called only when the rules are below minScore (and no complaint cue).
+ *  - gibberish  -> plain unknown (acceptance: no false-positive intents)
+ *  - top1 >= nluMinProb (and not the unknown class) -> promote
+ *  - top-2 both plausible but below threshold -> unknown + clarify pair
+ *  - otherwise -> plain unknown (retrieval path stays intact)
+ */
+function statFallback(
+  text: string,
+  score: number,
+  runnerUpScore: number,
+): Classification {
+  const base = { score, runnerUpScore, source: "stat" as const };
+  if (isGibberish(text)) {
+    return {
+      ...base,
+      intent: "unknown",
+      confidence: 0.45,
+      matchedPattern: null,
+      source: "rules" as const,
+    };
+  }
+  const pred = predictIntent(text);
+  if (!pred) {
+    return { ...base, intent: "unknown", confidence: 0.45, matchedPattern: null };
+  }
+  const cfg = assistantConfig.rules;
+  const first = pred.top[0]!;
+  const second = pred.top[1];
+  const unknownProb = pred.top.find((p) => p.intent === "unknown")?.prob ?? 0;
+
+  if (first.intent !== "unknown" && first.prob >= cfg.nluMinProb) {
+    return {
+      intent: first.intent,
+      confidence: Math.round(first.prob * 100) / 100,
+      score,
+      runnerUpScore,
+      matchedPattern: "stat-classifier",
+      source: "stat",
+    };
+  }
+  if (
+    first.intent !== "unknown" &&
+    first.prob >= cfg.nluClarifyMinProb &&
+    second &&
+    second.intent !== "unknown" &&
+    second.prob >= cfg.nluClarifyMinProb &&
+    unknownProb <= cfg.nluMaxUnknownProb
+  ) {
+    return {
+      intent: "unknown",
+      confidence: 0.45,
+      score,
+      runnerUpScore,
+      matchedPattern: "stat-clarify",
+      clarify: [first.intent, second.intent],
+      source: "stat",
+    };
+  }
+  return { ...base, intent: "unknown", confidence: 0.45, matchedPattern: null };
+}
+
+/**
+ * Phase 4: second opinion on FUZZY rule hits. Returns a promotion only when
+ * the model is confident (>= nluMinProb) about a non-unknown intent;
+ * gibberish and uncertainty return null so the rules result stands.
+ */
+function statPromote(
+  text: string,
+  score: number,
+  runnerUpScore: number,
+): Classification | null {
+  if (isGibberish(text)) return null;
+  const pred = predictIntent(text);
+  if (!pred) return null;
+  const cfg = assistantConfig.rules;
+  const first = pred.top[0]!;
+  if (first.intent !== "unknown" && first.prob >= cfg.nluMinProb) {
+    return {
+      intent: first.intent,
+      confidence: Math.round(first.prob * 100) / 100,
+      score,
+      runnerUpScore,
+      matchedPattern: "stat-classifier",
+      source: "stat",
+    };
+  }
+  return null;
 }
 
 /* ------------------------------------------------------------------ */

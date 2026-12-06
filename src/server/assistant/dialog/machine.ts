@@ -15,9 +15,11 @@ import { classify } from "../rules/classify";
 import { decideReply, trailingSameIntentCount } from "../rules/reply";
 import { normalize } from "../rules/normalize";
 import { knowledgeReply, type KnowledgeAnswer } from "../knowledge/answer";
-import { canonicalize } from "../knowledge/tokenize";
 import { getKnowledge } from "../knowledge/loader";
-import { loadComplaintLexicon, loadIntents, loadVocab } from "../rules/load";
+import { isGibberish } from "../rules/gibberish";
+import { loadIntents, loadVocab } from "../rules/load";
+import { analyzeSentiment } from "../nlu/sentiment";
+import { detectLanguage, localeName, type Language } from "../understand/language";
 import {
   TOPICS,
   asksForTopic,
@@ -248,6 +250,8 @@ export async function runDialog(
   let intent = "unknown";
   let confidence = 0;
   let matchedPattern: string | null = null;
+  /** Phase 4: top-2 intent pair from the classifier when it's unsure */
+  let clarifyPair: [string, string] | null = null;
   let tone: "casual" | "formal" = "casual";
   let escalated = false;
   let iterations = 0;
@@ -298,6 +302,11 @@ export async function runDialog(
   /* ---------- phase A: normalize ---------- */
   const clean = sanitizeUserText(input.text, 500);
   await timed("normalize", { note: `chars=${clean.length}` }, () => undefined);
+
+  /* Phase 4 (task 4): detect input language for translated variants */
+  const lang: Language = detectLanguage(clean);
+  const locale = lang === "bn" || lang === "hi" ? lang : undefined;
+  let usedTranslatedVariant = false;
 
   /* ---------- rate limit (per session + per IP) ---------- */
   const rlCfg = assistantConfig.dialog.rateLimit;
@@ -356,6 +365,7 @@ export async function runDialog(
   intent = cls.intent;
   confidence = cls.confidence;
   matchedPattern = cls.matchedPattern;
+  clarifyPair = cls.clarify ?? null;
 
   /* ---------- phase C: update session state ---------- */
   await timed(
@@ -445,6 +455,22 @@ export async function runDialog(
           action: "gibberish_nudge",
         };
       }
+      // Phase 4 (task 3): rules and classifier both below threshold ->
+      // ask a clarifying question with the top-2 candidate intents.
+      if (clarifyPair) {
+        const [a, b] = clarifyPair.map((id) => intentLabel(id));
+        push({
+          step: "build_reply",
+          action: "clarify_intent",
+          durationMs: 0,
+          success: true,
+        });
+        return {
+          kind: "reply",
+          text: `Did you mean ${a} or ${b}?`,
+          action: "clarify_intent",
+        };
+      }
       // Phase 3C (fix 1): ALWAYS attempt retrieval first. A message that
       // matches a knowledge entry gets its normal answer — the handoff (if
       // the threshold is met) is decided in consume() only after a miss.
@@ -497,9 +523,11 @@ export async function runDialog(
       historyUserMessages: history,
       lastAssistantReply: input.lastAssistant,
       ...(casualTone ? { tone: "casual" as const } : {}),
+      ...(locale ? { locale } : {}),
     });
     tone = d.tone;
     escalated = d.escalated;
+    if (d.usedLocale) usedTranslatedVariant = true;
 
     /* Phase 3B (fix 6): remember the offer options on capabilities */
     if (intent === "capabilities") state.lastOffers = loadOffers();
@@ -1461,6 +1489,40 @@ export async function runDialog(
       }
     }
 
+    /* Phase 4 (task 6): ellipsis / pronoun follow-ups + repeat requests */
+    if (state.flow === "none") {
+      const eq = ellipsisQuery(clean, state.lastKnowledge?.query ?? null);
+      if (eq) {
+        push({
+          step: "build_reply",
+          action: "ellipsis_query",
+          durationMs: 0,
+          success: true,
+          note: eq,
+        });
+        return {
+          kind: "tool",
+          tool: "search_knowledge",
+          args: { query: eq },
+          action: "ellipsis",
+        };
+      }
+      if (REPEAT_REQUEST.test(normalize(clean)) && state.lastKnowledge) {
+        const shorter = shortenForRepeat(state.lastKnowledge.text);
+        state.lastKnowledge = { ...state.lastKnowledge, text: shorter };
+        intent = "meta_style";
+        confidence = 0.95;
+        matchedPattern = "repeat-request";
+        push({
+          step: "build_reply",
+          action: "repeat_answer",
+          durationMs: 0,
+          success: true,
+        });
+        return { kind: "reply", text: shorter, action: "repeat_answer" };
+      }
+    }
+
     if (state.flow === "booking") {
       // booking turn with no pending tool result: check off-topic first
       const { slots, issues } = extractSlots(clean, now);
@@ -1513,9 +1575,12 @@ export async function runDialog(
         if (dbg) retrieval = dbg;
         let text = r.data.reply as string;
 
-        /* Phase 3B (fix 9): terminology must land on the glossary */
+        /* Phase 3B (fix 9): terminology must land on the glossary — but a
+         * Phase 4 ellipsis answer ("what does that mean?" after a knowledge
+         * turn) answers the context entry directly. */
         if (
           intent === "terminology_request" &&
+          consumed.decision.action !== "ellipsis" &&
           dbg &&
           !String(dbg.entryId ?? "").startsWith("glossary#")
         ) {
@@ -1524,7 +1589,9 @@ export async function runDialog(
             currentMessage: clean,
             historyUserMessages: history,
             lastAssistantReply: input.lastAssistant,
+            ...(locale ? { locale } : {}),
           });
+          if (d0.usedLocale) usedTranslatedVariant = true;
           return { kind: "reply", text: d0.text, action: "ask_for_term" };
         }
 
@@ -1581,9 +1648,11 @@ export async function runDialog(
         currentMessage: clean,
         historyUserMessages: history,
         lastAssistantReply: input.lastAssistant,
+        ...(locale ? { locale } : {}),
       });
       tone = d.tone;
       escalated = d.escalated;
+      if (d.usedLocale) usedTranslatedVariant = true;
       const suffix =
         consumed.decision.kind === "tool" ? (consumed.decision.backSuffix ?? "") : "";
       if (intent === "unknown") {
@@ -1603,9 +1672,12 @@ export async function runDialog(
             action: "handoff_notice",
           };
         }
-        if (
-          state.unansweredUnknowns + 1 >= assistantConfig.rules.handoffAfter
-        ) {
+        // Phase 4 (task 5): strong frustration lowers the handoff threshold
+        // by one (never below 2) — hand the human over sooner.
+        const needed = analyzeSentiment(clean).strong
+          ? Math.max(2, assistantConfig.rules.handoffAfter - 1)
+          : assistantConfig.rules.handoffAfter;
+        if (state.unansweredUnknowns + 1 >= needed) {
           return {
             kind: "handoff",
             reason: "repeated_unrecognized_messages",
@@ -1626,13 +1698,18 @@ export async function runDialog(
   }
 
   /* ---------- build reply ---------- */
-  const outText = terminal ?? "I'm sorry — I couldn't put that together.";
+  let outText = terminal ?? "I'm sorry — I couldn't put that together.";
+  // Phase 4 (task 4): non-English input with no translated variant ->
+  // English reply plus a short note.
+  if (lang !== "en" && !usedTranslatedVariant) {
+    outText += "\n\n(Answering in English for now.)";
+  }
   push({
     step: "build_reply",
     action: "final",
     durationMs: 0,
     success: true,
-    note: `len=${outText.length}`,
+    note: `lang=${lang}${lang !== "en" && !usedTranslatedVariant ? " +en-note" : ""} len=${outText.length}`,
   });
 
   state = appendSteps(state, steps);
@@ -1684,39 +1761,72 @@ const APOLOGY_STICKY =
 const GIBBERISH_NUDGE =
   "I didn't catch that. Try a word or two, like 'book' or 'interpretation'";
 
-/**
- * Phase 3C (fix 4): gibberish = the message contains no real word.
- * "Real" = any token appearing in the intent patterns / variants / knowledge
- * terms / complaint lexicon (normalized), or its canonical stem. Single-token
- * inputs need a real token of length >= 2; long fragments (> 6 chars) are
- * always treated as real words so loop-prone probes still count as unknowns.
- */
-const isGibberish = (text: string): boolean => {
-  const words = normalize(text)
+/** Phase 4: human-readable intent label for "Did you mean X or Y?" replies. */
+function intentLabel(id: string): string {
+  const def = loadIntents().find((i) => i.id === id);
+  return def?.label ?? id.replace(/_/g, " ");
+}
+
+/* ---------- Phase 4 (task 6): ellipsis / pronoun follow-ups ---------- */
+
+/** Knowledge-term tokens of the last query ("what is interpretation" -> ["interpretation"]). */
+function contextTokens(query: string): string {
+  const vocab = loadVocab();
+  const STOP = new Set([
+    "what", "is", "are", "was", "the", "a", "an", "of", "for", "to", "in",
+    "on", "my", "your", "i", "you", "we", "it", "that", "this", "do", "does",
+    "did", "can", "how", "when", "who", "why", "and", "or", "with", "at", "be",
+  ]);
+  return query
     .split(/[^a-z0-9]+/)
-    .filter(Boolean);
-  if (words.length === 0) return true;
-  if (words.some((w) => w.length > 6)) return false;
-  const anchor = new Set<string>();
-  const add = (t: string): void => {
-    for (const w of normalize(t).split(" ").filter(Boolean)) anchor.add(w);
-  };
-  for (const w of loadVocab()) add(w);
-  const lex = loadComplaintLexicon();
-  for (const w of lex.words) add(w);
-  for (const p of lex.phrases) add(p);
-  for (const def of loadIntents()) {
-    for (const v of [
-      ...def.patterns,
-      ...(def.variants.casual ?? []),
-      ...(def.variants.formal ?? []),
-      ...(def.variants.escalated ?? []),
-    ]) {
-      add(v);
-    }
+    .filter((w) => w && vocab.has(w) && !STOP.has(w))
+    .join(" ");
+}
+
+/**
+ * Resolve short follow-ups against the last answer's context:
+ *   "what about video?"      -> "video interpretation"   (modes entry)
+ *   "and phone?"              -> "phone interpretation"
+ *   "how much for that?"      -> "interpretation cost"    (pricing entry)
+ *   "what does that mean?"    -> "meaning of interpretation"
+ * Returns null when the message isn't an ellipsis follow-up.
+ */
+function ellipsisQuery(raw: string, lastQuery: string | null): string | null {
+  const n = normalize(raw);
+  if (!n) return null;
+  const ctx = lastQuery ? contextTokens(lastQuery) : "";
+  let m: RegExpMatchArray | null;
+  if ((m = n.match(/^what about (.+)$/))) {
+    return ctx ? `${m[1]} ${ctx}` : m[1]!;
   }
-  const real = (w: string): boolean =>
-    anchor.has(w) || anchor.has(canonicalize([w])[0]);
-  if (words.length === 1) return !(words[0].length >= 2 && real(words[0]));
-  return !words.some(real);
-};
+  if ((m = n.match(/^and ([a-z0-9 ]{1,30})$/))) {
+    return ctx ? `${m[1]} ${ctx}` : m[1]!;
+  }
+  if (/^how much for (that|this|it)$/.test(n)) {
+    return ctx ? `${ctx} cost` : "pricing";
+  }
+  if (/^what does (that|it) mean$/.test(n)) {
+    return ctx ? `meaning of ${ctx}` : null;
+  }
+  return null;
+}
+
+/** Phase 4 (task 6): "repeat" resends the last answer, shorter. */
+const REPEAT_REQUEST =
+  /\b(repeat|say (that|it) again|what did you say|come again|once more|again please)\b/;
+
+function shortenForRepeat(text: string): string {
+  const srcMatch = text.match(/\n\nSource: [^\n]+/);
+  const source = srcMatch ? srcMatch[0] : "";
+  const body = source ? text.slice(0, text.length - source.length) : text;
+  const sentences = body.split(/(?<=[.!?])\s+/).filter(Boolean);
+  if (sentences.length >= 2) {
+    const short = sentences.slice(0, 2).join(" ");
+    if (short.length < body.length) return short + source;
+  }
+  const paras = body.split(/\n\n+/).filter(Boolean);
+  if (paras.length >= 2 && paras[0]!.length < body.length) {
+    return paras[0]! + source;
+  }
+  return body; // already short — resend as-is
+}

@@ -1,4 +1,5 @@
 id: capabilities
+label: "what you can do"
 priority: 65
 patterns:
   - what can you do
@@ -8,6 +9,8 @@ patterns:
   - what do you know
   - how do you work
   - what are you able to
+  - whats the point
+  - my options
 examples:
   - what can you help me with
   - waht can you help me with

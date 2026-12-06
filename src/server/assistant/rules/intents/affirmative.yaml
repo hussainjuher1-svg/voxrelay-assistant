@@ -1,4 +1,5 @@
 id: affirmative
+label: "yes"
 priority: 40
 patterns:
   - "yes"
@@ -8,9 +9,9 @@ patterns:
   - okay
   - alright
   - ok
-  - right
   - go ahead
   - please do
+  - fine by me
 examples:
   - yes please
   - ok sounds good

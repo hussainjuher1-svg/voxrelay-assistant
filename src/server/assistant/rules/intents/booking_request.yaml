@@ -2,6 +2,7 @@
 # Kept separate from knowledge routing: "how to book" stays on the
 # knowledge path (see the how-shape guard in dialog/machine.ts).
 id: booking_request
+label: "bookings"
 priority: 88
 patterns:
   - book
@@ -15,6 +16,7 @@ patterns:
   - book an interpreter
   - reserve
   - schedule an appointment
+  - need a translator
 variants:
   casual:
     - Sure — let's get that started. What do you need?

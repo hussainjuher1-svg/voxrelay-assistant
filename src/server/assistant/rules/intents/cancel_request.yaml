@@ -2,6 +2,7 @@
 # Bare "cancel" mid-flow is handled as a command by the dialog machine;
 # this intent fires for "cancel my booking" style messages outside a flow.
 id: cancel_request
+label: "cancellations"
 priority: 92
 patterns:
   - cancel
@@ -12,6 +13,8 @@ patterns:
   - cancel appointment
   - cancel my reservation
   - cancel my
+  - get rid of
+  - out of the booking
 variants:
   casual:
     - Sure — I can help cancel that. What's the booking id?

@@ -123,6 +123,17 @@ export const assistantConfig = {
     handoffAfter: 3,
     /** Phase 3C: gibberish inputs count toward unknown_count only every Nth turn. */
     gibberishCountEvery: 3,
+    /**
+     * Phase 4: statistical second opinion (TF-IDF + logistic regression).
+     * The classifier is consulted only when the rules produce `unknown`.
+     * minProb        — promote the classifier's top intent at/above this.
+     * clarifyMinProb — both top-2 at/above this (and unknown-class low)
+     *                  -> clarifying question "Did you mean X or Y?"
+     * maxUnknownProb — unknown-class probability above this -> plain unknown.
+     */
+    nluMinProb: 0.6,
+    nluClarifyMinProb: 0.2,
+    nluMaxUnknownProb: 0.35,
     /** Word-by-word simulated stream delay (ms); env override for tests. */
     streamDelayMs: Number(process.env.RULES_STREAM_DELAY_MS ?? 12),
   },

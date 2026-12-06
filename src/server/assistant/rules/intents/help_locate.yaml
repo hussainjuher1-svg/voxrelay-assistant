@@ -2,7 +2,8 @@
 # Uses UI path info from rules/data/ui-paths.yaml; unknown paths stay
 # [TODO: confirm UI path] there and the reply offers a human honestly.
 id: help_locate
-priority: 86
+label: "finding things"
+priority: 89
 patterns:
   - i can't find it
   - cant find it
@@ -10,6 +11,8 @@ patterns:
   - can't find
   - where is
   - cannot find
+  - where do i
+  - how do i get
 examples:
   - i can't find it
   - where is it

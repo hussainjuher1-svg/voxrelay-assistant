@@ -2,6 +2,7 @@
 # how-to-book. Routes to the glossary entry; if the entry is not a match,
 # asks "Which term or topic?" instead of guessing.
 id: terminology_request
+label: "terminology"
 priority: 87
 patterns:
   - i need terminology
@@ -9,6 +10,8 @@ patterns:
   - terminology
   - glossary
   - what does that mean
+  - how do i say
+  - word for
 examples:
   - i need terminology
   - give me the glossary

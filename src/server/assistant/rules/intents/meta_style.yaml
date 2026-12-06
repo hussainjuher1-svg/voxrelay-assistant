@@ -2,6 +2,7 @@
 # session.style (concise | steps | simple), re-answer the previous
 # question in that style immediately.
 id: meta_style
+label: "changing my reply style"
 priority: 95
 patterns:
   - reply in a better way
@@ -12,6 +13,8 @@ patterns:
   - shorter
   - simpler
   - more natural
+  - make it brief
+  - too wordy
 examples:
   - reply in a better way, natural
   - like claude

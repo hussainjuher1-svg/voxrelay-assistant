@@ -1,4 +1,5 @@
 id: nothing_yet
+label: "nothing yet"
 priority: 45
 patterns:
   - nothing yet
@@ -7,6 +8,7 @@ patterns:
   - just browsing
   - idk yet
   - still deciding
+  - specific thing
 examples:
   - nothing yet
   - just looking around

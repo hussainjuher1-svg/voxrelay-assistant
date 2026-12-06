@@ -1,0 +1,511 @@
+{"text": "hi", "intent": "greeting", "src": "curated"}
+{"text": "Hello", "intent": "greeting", "src": "curated"}
+{"text": "HEY there", "intent": "greeting", "src": "curated"}
+{"text": "hey yo", "intent": "greeting", "src": "curated"}
+{"text": "good morning", "intent": "greeting", "src": "curated"}
+{"text": "good afternoon", "intent": "greeting", "src": "curated"}
+{"text": "good evening", "intent": "greeting", "src": "curated"}
+{"text": "hii", "intent": "greeting", "src": "curated"}
+{"text": "heyyy", "intent": "greeting", "src": "curated"}
+{"text": "helloo", "intent": "greeting", "src": "curated"}
+{"text": "greetings", "intent": "greeting", "src": "curated"}
+{"text": "namaste", "intent": "greeting", "src": "curated"}
+{"text": "kemon acho", "intent": "greeting", "src": "curated"}
+{"text": "salam", "intent": "greeting", "src": "curated"}
+{"text": "assalamu alaikum", "intent": "greeting", "src": "curated"}
+{"text": "হ্যালো", "intent": "greeting", "src": "curated"}
+{"text": "সুপ্রভাত", "intent": "greeting", "src": "curated"}
+{"text": "hy", "intent": "greeting", "src": "curated"}
+{"text": "gm", "intent": "greeting", "src": "curated"}
+{"text": "hello everyone", "intent": "greeting", "src": "curated"}
+{"text": "how are you", "intent": "how_are_you", "src": "curated"}
+{"text": "how r u", "intent": "how_are_you", "src": "curated"}
+{"text": "hows it going", "intent": "how_are_you", "src": "curated"}
+{"text": "how do you do", "intent": "how_are_you", "src": "curated"}
+{"text": "you ok?", "intent": "how_are_you", "src": "curated"}
+{"text": "how are things", "intent": "how_are_you", "src": "curated"}
+{"text": "how have you been", "intent": "how_are_you", "src": "curated"}
+{"text": "Ki obostha", "intent": "how_are_you", "src": "curated"}
+{"text": "kemon acho?", "intent": "how_are_you", "src": "curated"}
+{"text": "are you doing well", "intent": "how_are_you", "src": "curated"}
+{"text": "how's your day", "intent": "how_are_you", "src": "curated"}
+{"text": "u doing ok", "intent": "how_are_you", "src": "curated"}
+{"text": "how are ya", "intent": "how_are_you", "src": "curated"}
+{"text": "WHAT'S UP WITH YOU", "intent": "how_are_you", "src": "curated"}
+{"text": "how's life", "intent": "how_are_you", "src": "curated"}
+{"text": "goodbye", "intent": "goodbye_goodnight", "src": "curated"}
+{"text": "bye", "intent": "goodbye_goodnight", "src": "curated"}
+{"text": "good night", "intent": "goodbye_goodnight", "src": "curated"}
+{"text": "gn", "intent": "goodbye_goodnight", "src": "curated"}
+{"text": "see you", "intent": "goodbye_goodnight", "src": "curated"}
+{"text": "cya", "intent": "goodbye_goodnight", "src": "curated"}
+{"text": "gtg", "intent": "goodbye_goodnight", "src": "curated"}
+{"text": "goodnight", "intent": "goodbye_goodnight", "src": "curated"}
+{"text": "gud nite", "intent": "goodbye_goodnight", "src": "curated"}
+{"text": "bye bye", "intent": "goodbye_goodnight", "src": "curated"}
+{"text": "catch you later", "intent": "goodbye_goodnight", "src": "curated"}
+{"text": "alvida", "intent": "goodbye_goodnight", "src": "curated"}
+{"text": "biday", "intent": "goodbye_goodnight", "src": "curated"}
+{"text": "see u later", "intent": "goodbye_goodnight", "src": "curated"}
+{"text": "have a good night", "intent": "goodbye_goodnight", "src": "curated"}
+{"text": "night night", "intent": "goodbye_goodnight", "src": "curated"}
+{"text": "im off, bye", "intent": "goodbye_goodnight", "src": "curated"}
+{"text": "thanks", "intent": "thanks", "src": "curated"}
+{"text": "thank you", "intent": "thanks", "src": "curated"}
+{"text": "thx", "intent": "thanks", "src": "curated"}
+{"text": "ty", "intent": "thanks", "src": "curated"}
+{"text": "thanks a lot", "intent": "thanks", "src": "curated"}
+{"text": "appreciated", "intent": "thanks", "src": "curated"}
+{"text": "shukriya", "intent": "thanks", "src": "curated"}
+{"text": "dhonnobad", "intent": "thanks", "src": "curated"}
+{"text": "thanks!!", "intent": "thanks", "src": "curated"}
+{"text": "merci", "intent": "thanks", "src": "curated"}
+{"text": "big thanks", "intent": "thanks", "src": "curated"}
+{"text": "thanxxx", "intent": "thanks", "src": "curated"}
+{"text": "thanks a bunch", "intent": "thanks", "src": "curated"}
+{"text": "thank you so much", "intent": "thanks", "src": "curated"}
+{"text": "much appreciated", "intent": "thanks", "src": "curated"}
+{"text": "ok thanks", "intent": "thanks", "src": "curated"}
+{"text": "yes", "intent": "affirmative", "src": "curated"}
+{"text": "yep", "intent": "affirmative", "src": "curated"}
+{"text": "yeah", "intent": "affirmative", "src": "curated"}
+{"text": "sure", "intent": "affirmative", "src": "curated"}
+{"text": "okay", "intent": "affirmative", "src": "curated"}
+{"text": "ok", "intent": "affirmative", "src": "curated"}
+{"text": "yup", "intent": "affirmative", "src": "curated"}
+{"text": "right", "intent": "affirmative", "src": "curated"}
+{"text": "correct", "intent": "affirmative", "src": "curated"}
+{"text": "absolutely", "intent": "affirmative", "src": "curated"}
+{"text": "go ahead", "intent": "affirmative", "src": "curated"}
+{"text": "please do", "intent": "affirmative", "src": "curated"}
+{"text": "haan", "intent": "affirmative", "src": "curated"}
+{"text": "yes please", "intent": "affirmative", "src": "curated"}
+{"text": "do it", "intent": "affirmative", "src": "curated"}
+{"text": "that works", "intent": "affirmative", "src": "curated"}
+{"text": "sure thing", "intent": "affirmative", "src": "curated"}
+{"text": "no", "intent": "negative", "src": "curated"}
+{"text": "nope", "intent": "negative", "src": "curated"}
+{"text": "nah", "intent": "negative", "src": "curated"}
+{"text": "not really", "intent": "negative", "src": "curated"}
+{"text": "never", "intent": "negative", "src": "curated"}
+{"text": "i dont think so", "intent": "negative", "src": "curated"}
+{"text": "nay", "intent": "negative", "src": "curated"}
+{"text": "pass", "intent": "negative", "src": "curated"}
+{"text": "skip it", "intent": "negative", "src": "curated"}
+{"text": "no thanks", "intent": "negative", "src": "curated"}
+{"text": "না", "intent": "negative", "src": "curated"}
+{"text": "nahh", "intent": "negative", "src": "curated"}
+{"text": "nope not at all", "intent": "negative", "src": "curated"}
+{"text": "i'd rather not", "intent": "negative", "src": "curated"}
+{"text": "negative", "intent": "negative", "src": "curated"}
+{"text": "not now", "intent": "negative", "src": "curated"}
+{"text": "nothing yet", "intent": "nothing_yet", "src": "curated"}
+{"text": "not yet", "intent": "nothing_yet", "src": "curated"}
+{"text": "nothing", "intent": "nothing_yet", "src": "curated"}
+{"text": "no nothing", "intent": "nothing_yet", "src": "curated"}
+{"text": "just browsing", "intent": "nothing_yet", "src": "curated"}
+{"text": "nothing for now", "intent": "nothing_yet", "src": "curated"}
+{"text": "not right now", "intent": "nothing_yet", "src": "curated"}
+{"text": "nothing much", "intent": "nothing_yet", "src": "curated"}
+{"text": "im just looking", "intent": "nothing_yet", "src": "curated"}
+{"text": "no particular reason", "intent": "nothing_yet", "src": "curated"}
+{"text": "still thinking", "intent": "nothing_yet", "src": "curated"}
+{"text": "not sure yet", "intent": "nothing_yet", "src": "curated"}
+{"text": "just looking around", "intent": "nothing_yet", "src": "curated"}
+{"text": "nope nothing yet", "intent": "nothing_yet", "src": "curated"}
+{"text": "are you a bot", "intent": "bot_identity", "src": "curated"}
+{"text": "are you human", "intent": "bot_identity", "src": "curated"}
+{"text": "who are you", "intent": "bot_identity", "src": "curated"}
+{"text": "are you real", "intent": "bot_identity", "src": "curated"}
+{"text": "are you an ai", "intent": "bot_identity", "src": "curated"}
+{"text": "are you a robot", "intent": "bot_identity", "src": "curated"}
+{"text": "you're a bot right", "intent": "bot_identity", "src": "curated"}
+{"text": "are you actually human", "intent": "bot_identity", "src": "curated"}
+{"text": "is this a bot", "intent": "bot_identity", "src": "curated"}
+{"text": "who r u", "intent": "bot_identity", "src": "curated"}
+{"text": "are you a person", "intent": "bot_identity", "src": "curated"}
+{"text": "am i talking to a human", "intent": "bot_identity", "src": "curated"}
+{"text": "are you chatgpt", "intent": "bot_identity", "src": "curated"}
+{"text": "you are a computer right", "intent": "bot_identity", "src": "curated"}
+{"text": "what are you exactly", "intent": "bot_identity", "src": "curated"}
+{"text": "are you real or bot", "intent": "bot_identity", "src": "curated"}
+{"text": "what's my name", "intent": "name_question", "src": "curated"}
+{"text": "what is my name", "intent": "name_question", "src": "curated"}
+{"text": "do you know my name", "intent": "name_question", "src": "curated"}
+{"text": "my name", "intent": "name_question", "src": "curated"}
+{"text": "remember my name", "intent": "name_question", "src": "curated"}
+{"text": "what am i called", "intent": "name_question", "src": "curated"}
+{"text": "whats my username", "intent": "name_question", "src": "curated"}
+{"text": "can you say my name", "intent": "name_question", "src": "curated"}
+{"text": "do you know who i am", "intent": "name_question", "src": "curated"}
+{"text": "what is my username", "intent": "name_question", "src": "curated"}
+{"text": "tell me my name", "intent": "name_question", "src": "curated"}
+{"text": "guess my name", "intent": "name_question", "src": "curated"}
+{"text": "my name is not set right", "intent": "name_question", "src": "curated"}
+{"text": "what did i tell you my name was", "intent": "name_question", "src": "curated"}
+{"text": "do u know my name", "intent": "name_question", "src": "curated"}
+{"text": "what can you do", "intent": "capabilities", "src": "curated"}
+{"text": "what do you do", "intent": "capabilities", "src": "curated"}
+{"text": "help me", "intent": "capabilities", "src": "curated"}
+{"text": "what can you help with", "intent": "capabilities", "src": "curated"}
+{"text": "what services do you offer", "intent": "capabilities", "src": "curated"}
+{"text": "how does this work", "intent": "capabilities", "src": "curated"}
+{"text": "what is this", "intent": "capabilities", "src": "curated"}
+{"text": "what do you offer", "intent": "capabilities", "src": "curated"}
+{"text": "tell me what you can do", "intent": "capabilities", "src": "curated"}
+{"text": "what should i ask you", "intent": "capabilities", "src": "curated"}
+{"text": "capabilities", "intent": "capabilities", "src": "curated"}
+{"text": "features", "intent": "capabilities", "src": "curated"}
+{"text": "what am i able to do here", "intent": "capabilities", "src": "curated"}
+{"text": "give me options", "intent": "capabilities", "src": "curated"}
+{"text": "what are you able to do", "intent": "capabilities", "src": "curated"}
+{"text": "how can you help me", "intent": "capabilities", "src": "curated"}
+{"text": "talk to a human", "intent": "human_request", "src": "curated"}
+{"text": "agent please", "intent": "human_request", "src": "curated"}
+{"text": "real person", "intent": "human_request", "src": "curated"}
+{"text": "customer service", "intent": "human_request", "src": "curated"}
+{"text": "speak to someone", "intent": "human_request", "src": "curated"}
+{"text": "human please", "intent": "human_request", "src": "curated"}
+{"text": "need a person", "intent": "human_request", "src": "curated"}
+{"text": "support please", "intent": "human_request", "src": "curated"}
+{"text": "talk to a manager", "intent": "human_request", "src": "curated"}
+{"text": "operator", "intent": "human_request", "src": "curated"}
+{"text": "connect me to a human", "intent": "human_request", "src": "curated"}
+{"text": "i want a real person", "intent": "human_request", "src": "curated"}
+{"text": "talk to the team", "intent": "human_request", "src": "curated"}
+{"text": "get me a human", "intent": "human_request", "src": "curated"}
+{"text": "speak with staff", "intent": "human_request", "src": "curated"}
+{"text": "live agent", "intent": "human_request", "src": "curated"}
+{"text": "where is the button", "intent": "help_locate", "src": "curated"}
+{"text": "how do i find settings", "intent": "help_locate", "src": "curated"}
+{"text": "where can i upload", "intent": "help_locate", "src": "curated"}
+{"text": "where is the menu", "intent": "help_locate", "src": "curated"}
+{"text": "how do i get to the admin page", "intent": "help_locate", "src": "curated"}
+{"text": "where is history", "intent": "help_locate", "src": "curated"}
+{"text": "where are my bookings", "intent": "help_locate", "src": "curated"}
+{"text": "how do i open the settings", "intent": "help_locate", "src": "curated"}
+{"text": "where do i find the report", "intent": "help_locate", "src": "curated"}
+{"text": "where's the upload button", "intent": "help_locate", "src": "curated"}
+{"text": "how do i reach the dashboard", "intent": "help_locate", "src": "curated"}
+{"text": "where is the chat history", "intent": "help_locate", "src": "curated"}
+{"text": "which button starts a booking", "intent": "help_locate", "src": "curated"}
+{"text": "where do i see my tickets", "intent": "help_locate", "src": "curated"}
+{"text": "how do i get back to the home page", "intent": "help_locate", "src": "curated"}
+{"text": "where is that option", "intent": "help_locate", "src": "curated"}
+{"text": "shorter", "intent": "meta_style", "src": "curated"}
+{"text": "make it shorter", "intent": "meta_style", "src": "curated"}
+{"text": "step by step", "intent": "meta_style", "src": "curated"}
+{"text": "simpler", "intent": "meta_style", "src": "curated"}
+{"text": "less detail", "intent": "meta_style", "src": "curated"}
+{"text": "break it down", "intent": "meta_style", "src": "curated"}
+{"text": "in simple words", "intent": "meta_style", "src": "curated"}
+{"text": "concise please", "intent": "meta_style", "src": "curated"}
+{"text": "too long", "intent": "meta_style", "src": "curated"}
+{"text": "numbered steps please", "intent": "meta_style", "src": "curated"}
+{"text": "just the steps", "intent": "meta_style", "src": "curated"}
+{"text": "say it simpler", "intent": "meta_style", "src": "curated"}
+{"text": "simplify that", "intent": "meta_style", "src": "curated"}
+{"text": "give me the short version", "intent": "meta_style", "src": "curated"}
+{"text": "one step at a time", "intent": "meta_style", "src": "curated"}
+{"text": "explain it simpler", "intent": "meta_style", "src": "curated"}
+{"text": "i need terminology", "intent": "terminology_request", "src": "curated"}
+{"text": "what is the word for headache in bengali", "intent": "terminology_request", "src": "curated"}
+{"text": "how do you say consent in bengali", "intent": "terminology_request", "src": "curated"}
+{"text": "meaning of triage", "intent": "terminology_request", "src": "curated"}
+{"text": "terminology please", "intent": "terminology_request", "src": "curated"}
+{"text": "whats the term for discharge", "intent": "terminology_request", "src": "curated"}
+{"text": "medical term for high blood pressure", "intent": "terminology_request", "src": "curated"}
+{"text": "how do i say this word in arabic", "intent": "terminology_request", "src": "curated"}
+{"text": "give me the glossary term", "intent": "terminology_request", "src": "curated"}
+{"text": "what do you call nausea in bengali", "intent": "terminology_request", "src": "curated"}
+{"text": "শব্দটা কি", "intent": "terminology_request", "src": "curated"}
+{"text": "term for follow up", "intent": "terminology_request", "src": "curated"}
+{"text": "what is the terminology for vitals", "intent": "terminology_request", "src": "curated"}
+{"text": "how do you say appointment in bangla", "intent": "terminology_request", "src": "curated"}
+{"text": "i need the word for this in arabic", "intent": "terminology_request", "src": "curated"}
+{"text": "what's another term for triage", "intent": "terminology_request", "src": "curated"}
+{"text": "book", "intent": "booking_request", "src": "curated"}
+{"text": "book an interpreter", "intent": "booking_request", "src": "curated"}
+{"text": "i need an interpreter", "intent": "booking_request", "src": "curated"}
+{"text": "booking please", "intent": "booking_request", "src": "curated"}
+{"text": "schedule an interpreter", "intent": "booking_request", "src": "curated"}
+{"text": "want to book a bengali interpreter", "intent": "booking_request", "src": "curated"}
+{"text": "make a reservation", "intent": "booking_request", "src": "curated"}
+{"text": "need someone to translate tomorrow", "intent": "booking_request", "src": "curated"}
+{"text": "appointment for an interpreter", "intent": "booking_request", "src": "curated"}
+{"text": "can i book", "intent": "booking_request", "src": "curated"}
+{"text": "bokking", "intent": "booking_request", "src": "curated"}
+{"text": "bookk", "intent": "booking_request", "src": "curated"}
+{"text": "booking kivabe korbo", "intent": "booking_request", "src": "curated"}
+{"text": "interpreter lagbe", "intent": "booking_request", "src": "curated"}
+{"text": "i need a spanish phone interpreter", "intent": "booking_request", "src": "curated"}
+{"text": "get me an interpreter", "intent": "booking_request", "src": "curated"}
+{"text": "reserve an interpreter for monday", "intent": "booking_request", "src": "curated"}
+{"text": "how do i book", "intent": "booking_request", "src": "curated"}
+{"text": "cancel my booking", "intent": "cancel_request", "src": "curated"}
+{"text": "cancel", "intent": "cancel_request", "src": "curated"}
+{"text": "i want to cancel", "intent": "cancel_request", "src": "curated"}
+{"text": "cancel appointment", "intent": "cancel_request", "src": "curated"}
+{"text": "cancel the interpreter", "intent": "cancel_request", "src": "curated"}
+{"text": "cancel BK-12345", "intent": "cancel_request", "src": "curated"}
+{"text": "scratch that booking", "intent": "cancel_request", "src": "curated"}
+{"text": "cancel my reservation", "intent": "cancel_request", "src": "curated"}
+{"text": "booking ta cancel koro", "intent": "cancel_request", "src": "curated"}
+{"text": "stop my booking", "intent": "cancel_request", "src": "curated"}
+{"text": "remove my booking", "intent": "cancel_request", "src": "curated"}
+{"text": "i need to cancel", "intent": "cancel_request", "src": "curated"}
+{"text": "cancel the slot", "intent": "cancel_request", "src": "curated"}
+{"text": "never mind the booking", "intent": "cancel_request", "src": "curated"}
+{"text": "cancel my appointment", "intent": "cancel_request", "src": "curated"}
+{"text": "please cancel it", "intent": "cancel_request", "src": "curated"}
+{"text": "this is useless", "intent": "complaint", "src": "curated"}
+{"text": "not working", "intent": "complaint", "src": "curated"}
+{"text": "doesnt work", "intent": "complaint", "src": "curated"}
+{"text": "terrible service", "intent": "complaint", "src": "curated"}
+{"text": "so slow", "intent": "complaint", "src": "curated"}
+{"text": "you're broken", "intent": "complaint", "src": "curated"}
+{"text": "bad quality", "intent": "complaint", "src": "curated"}
+{"text": "waste of time", "intent": "complaint", "src": "curated"}
+{"text": "disappointed", "intent": "complaint", "src": "curated"}
+{"text": "still not working", "intent": "complaint", "src": "curated"}
+{"text": "hopeless", "intent": "complaint", "src": "curated"}
+{"text": "worst", "intent": "complaint", "src": "curated"}
+{"text": "useless bot", "intent": "complaint", "src": "curated"}
+{"text": "frustrating", "intent": "complaint", "src": "curated"}
+{"text": "why is this not working", "intent": "complaint", "src": "curated"}
+{"text": "this thing keeps failing", "intent": "complaint", "src": "curated"}
+{"text": "nothing works here", "intent": "complaint", "src": "curated"}
+{"text": "so buggy", "intent": "complaint", "src": "curated"}
+{"text": "you are dumb", "intent": "insult_frustration", "src": "curated"}
+{"text": "you're stupid", "intent": "insult_frustration", "src": "curated"}
+{"text": "idiot", "intent": "insult_frustration", "src": "curated"}
+{"text": "you know nothing", "intent": "insult_frustration", "src": "curated"}
+{"text": "useless idiot", "intent": "insult_frustration", "src": "curated"}
+{"text": "shut up", "intent": "insult_frustration", "src": "curated"}
+{"text": "hate you", "intent": "insult_frustration", "src": "curated"}
+{"text": "worst bot ever", "intent": "insult_frustration", "src": "curated"}
+{"text": "freaking idiot", "intent": "insult_frustration", "src": "curated"}
+{"text": "damn you", "intent": "insult_frustration", "src": "curated"}
+{"text": "so stupid", "intent": "insult_frustration", "src": "curated"}
+{"text": "trash", "intent": "insult_frustration", "src": "curated"}
+{"text": "moron", "intent": "insult_frustration", "src": "curated"}
+{"text": "you're trash", "intent": "insult_frustration", "src": "curated"}
+{"text": "damn it", "intent": "insult_frustration", "src": "curated"}
+{"text": "you suck", "intent": "insult_frustration", "src": "curated"}
+{"text": "bro", "intent": "smalltalk_slang", "src": "curated"}
+{"text": "yo", "intent": "smalltalk_slang", "src": "curated"}
+{"text": "sup", "intent": "smalltalk_slang", "src": "curated"}
+{"text": "what'up", "intent": "smalltalk_slang", "src": "curated"}
+{"text": "whats up", "intent": "smalltalk_slang", "src": "curated"}
+{"text": "bruh", "intent": "smalltalk_slang", "src": "curated"}
+{"text": "lol", "intent": "smalltalk_slang", "src": "curated"}
+{"text": "omg", "intent": "smalltalk_slang", "src": "curated"}
+{"text": "sheesh", "intent": "smalltalk_slang", "src": "curated"}
+{"text": "ayy", "intent": "smalltalk_slang", "src": "curated"}
+{"text": "yooo", "intent": "smalltalk_slang", "src": "curated"}
+{"text": "hey bro", "intent": "smalltalk_slang", "src": "curated"}
+{"text": "what's good", "intent": "smalltalk_slang", "src": "curated"}
+{"text": "lolol", "intent": "smalltalk_slang", "src": "curated"}
+{"text": "omgg", "intent": "smalltalk_slang", "src": "curated"}
+{"text": "yaar", "intent": "smalltalk_slang", "src": "curated"}
+{"text": "what is interpretation", "intent": "unknown", "src": "curated"}
+{"text": "what languages do you support", "intent": "unknown", "src": "curated"}
+{"text": "how much does it cost", "intent": "unknown", "src": "curated"}
+{"text": "what is the glossary", "intent": "unknown", "src": "curated"}
+{"text": "who wrote this", "intent": "unknown", "src": "curated"}
+{"text": "when was this built", "intent": "unknown", "src": "curated"}
+{"text": "why is the sky blue", "intent": "unknown", "src": "curated"}
+{"text": "tell me a joke", "intent": "unknown", "src": "curated"}
+{"text": "what's the weather", "intent": "unknown", "src": "curated"}
+{"text": "capital of france", "intent": "unknown", "src": "curated"}
+{"text": "how does bm25 work", "intent": "unknown", "src": "curated"}
+{"text": "what is informed consent", "intent": "unknown", "src": "curated"}
+{"text": "explain triage", "intent": "unknown", "src": "curated"}
+{"text": "define headache", "intent": "unknown", "src": "curated"}
+{"text": "what does confidentiality mean", "intent": "unknown", "src": "curated"}
+{"text": "pricing", "intent": "unknown", "src": "curated"}
+{"text": "how much for spanish", "intent": "unknown", "src": "curated"}
+{"text": "what is simultaneous interpreting", "intent": "unknown", "src": "curated"}
+{"text": "do you do video interpreting", "intent": "unknown", "src": "curated"}
+{"text": "what are your rates", "intent": "unknown", "src": "curated"}
+{"text": "bri", "intent": "unknown", "src": "curated"}
+{"text": "hm", "intent": "unknown", "src": "curated"}
+{"text": "eh", "intent": "unknown", "src": "curated"}
+{"text": "idk", "intent": "unknown", "src": "curated"}
+{"text": "meh", "intent": "unknown", "src": "curated"}
+{"text": "whatever", "intent": "unknown", "src": "curated"}
+{"text": "dunno", "intent": "unknown", "src": "curated"}
+{"text": "idc", "intent": "unknown", "src": "curated"}
+{"text": "purple elephant quantum", "intent": "unknown", "src": "curated"}
+{"text": "this is a test", "intent": "unknown", "src": "curated"}
+{"text": "the weather is nice today", "intent": "unknown", "src": "curated"}
+{"text": "i like pizza", "intent": "unknown", "src": "curated"}
+{"text": "my cat died", "intent": "unknown", "src": "curated"}
+{"text": "what time is it", "intent": "unknown", "src": "curated"}
+{"text": "how old are you", "intent": "unknown", "src": "curated"}
+{"text": "do you have a dog", "intent": "unknown", "src": "curated"}
+{"text": "tell me something random", "intent": "unknown", "src": "curated"}
+{"text": "asdfgh", "intent": "unknown", "src": "curated"}
+{"text": "qwertyuiop", "intent": "unknown", "src": "curated"}
+{"text": "....", "intent": "unknown", "src": "curated"}
+{"text": "xkcdqz", "intent": "unknown", "src": "curated"}
+{"text": "banana phone", "intent": "unknown", "src": "curated"}
+{"text": "lorem ipsum dolor", "intent": "unknown", "src": "curated"}
+{"text": "the interpreting profession", "intent": "unknown", "src": "chat-log"}
+{"text": "no booking", "intent": "booking_request", "src": "chat-log"}
+{"text": "i don't want booking", "intent": "booking_request", "src": "chat-log"}
+{"text": "bro what", "intent": "complaint", "src": "chat-log"}
+{"text": "wtf", "intent": "complaint", "src": "chat-log"}
+{"text": "omg", "intent": "complaint", "src": "chat-log"}
+{"text": "how to book", "intent": "booking_request", "src": "chat-log"}
+{"text": "next", "intent": "unknown", "src": "chat-log"}
+{"text": "more", "intent": "unknown", "src": "chat-log"}
+{"text": "then?", "intent": "unknown", "src": "chat-log"}
+{"text": "how to book", "intent": "booking_request", "src": "chat-log"}
+{"text": "how to book", "intent": "booking_request", "src": "chat-log"}
+{"text": "answer me bro", "intent": "complaint", "src": "chat-log"}
+{"text": "r u kidding me", "intent": "complaint", "src": "chat-log"}
+{"text": "what the heck r u doing", "intent": "complaint", "src": "chat-log"}
+{"text": "mf", "intent": "complaint", "src": "chat-log"}
+{"text": "bro be serious", "intent": "complaint", "src": "chat-log"}
+{"text": "reply in a better way, natural", "intent": "meta_style", "src": "chat-log"}
+{"text": "i can't find it", "intent": "help_locate", "src": "chat-log"}
+{"text": "where is it", "intent": "help_locate", "src": "chat-log"}
+{"text": "no and i can't find it and how", "intent": "help_locate", "src": "chat-log"}
+{"text": "don't need languages", "intent": "unknown", "src": "chat-log"}
+{"text": "I wanna book", "intent": "booking_request", "src": "chat-log"}
+{"text": "like claude", "intent": "meta_style", "src": "chat-log"}
+{"text": "nothing comes to mind", "intent": "nothing_yet", "src": "curated"}
+{"text": "what does it take to become an interpreter", "intent": "unknown", "src": "curated"}
+{"text": "how long does it take to become an interpreter", "intent": "unknown", "src": "curated"}
+{"text": "what does an interpreter earn", "intent": "unknown", "src": "curated"}
+{"text": "how much is the cancellation charge", "intent": "unknown", "src": "curated"}
+{"text": "what is your cancellation policy", "intent": "unknown", "src": "curated"}
+{"text": "do interpreters need a degree", "intent": "unknown", "src": "curated"}
+{"text": "who built you", "intent": "unknown", "src": "curated"}
+{"text": "who made you", "intent": "unknown", "src": "curated"}
+{"text": "who developed you", "intent": "unknown", "src": "curated"}
+{"text": "who built this assistant", "intent": "unknown", "src": "curated"}
+{"text": "how much do interpreters charge in general", "intent": "unknown", "src": "curated"}
+{"text": "tell me the history of interpreting", "intent": "unknown", "src": "curated"}
+{"text": "what is the policy on late cancellations", "intent": "unknown", "src": "curated"}
+{"text": "how do interpreters get certified", "intent": "unknown", "src": "curated"}
+{"text": "pure garbage", "intent": "insult_frustration", "src": "curated"}
+{"text": "you are worthless", "intent": "insult_frustration", "src": "curated"}
+{"text": "totally worthless", "intent": "insult_frustration", "src": "curated"}
+{"text": "garbage", "intent": "insult_frustration", "src": "curated"}
+{"text": "what garbage", "intent": "insult_frustration", "src": "curated"}
+{"text": "i really hate this", "intent": "insult_frustration", "src": "curated"}
+{"text": "i hate this", "intent": "insult_frustration", "src": "curated"}
+{"text": "youre so useless", "intent": "insult_frustration", "src": "curated"}
+{"text": "pathetic", "intent": "insult_frustration", "src": "curated"}
+{"text": "youre the worst", "intent": "insult_frustration", "src": "curated"}
+{"text": "dumb and useless", "intent": "insult_frustration", "src": "curated"}
+{"text": "shame on you", "intent": "insult_frustration", "src": "curated"}
+{"text": "terrible experience", "intent": "complaint", "src": "curated"}
+{"text": "totally useless", "intent": "complaint", "src": "curated"}
+{"text": "really frustrating", "intent": "complaint", "src": "curated"}
+{"text": "fully broken", "intent": "complaint", "src": "curated"}
+{"text": "keeps breaking", "intent": "complaint", "src": "curated"}
+{"text": "this is broken again", "intent": "complaint", "src": "curated"}
+{"text": "so disappointing", "intent": "complaint", "src": "curated"}
+{"text": "what a mess", "intent": "complaint", "src": "curated"}
+{"text": "cheers buddy", "intent": "thanks", "src": "curated"}
+{"text": "thanks a million", "intent": "thanks", "src": "curated"}
+{"text": "cheers mate", "intent": "thanks", "src": "curated"}
+{"text": "appreciated buddy", "intent": "thanks", "src": "curated"}
+{"text": "thanks dear", "intent": "thanks", "src": "curated"}
+{"text": "person or software", "intent": "bot_identity", "src": "curated"}
+{"text": "robot or human", "intent": "bot_identity", "src": "curated"}
+{"text": "are you a human or a bot", "intent": "bot_identity", "src": "curated"}
+{"text": "bot or person", "intent": "bot_identity", "src": "curated"}
+{"text": "are you people", "intent": "bot_identity", "src": "curated"}
+{"text": "please cancel that for me", "intent": "cancel_request", "src": "curated"}
+{"text": "cancel it for me", "intent": "cancel_request", "src": "curated"}
+{"text": "please cancel that", "intent": "cancel_request", "src": "curated"}
+{"text": "cancel the whole thing", "intent": "cancel_request", "src": "curated"}
+{"text": "i said cancel", "intent": "cancel_request", "src": "curated"}
+{"text": "hey how are things", "intent": "greeting", "src": "curated"}
+{"text": "hi hows it going", "intent": "greeting", "src": "curated"}
+{"text": "hey whats happening", "intent": "greeting", "src": "curated"}
+{"text": "sounds fine to me", "intent": "affirmative", "src": "curated"}
+{"text": "yes thats fine", "intent": "affirmative", "src": "curated"}
+{"text": "thats fine", "intent": "affirmative", "src": "curated"}
+{"text": "sure why not", "intent": "affirmative", "src": "curated"}
+{"text": "ill talk to you tomorrow", "intent": "goodbye_goodnight", "src": "curated"}
+{"text": "ill be off now", "intent": "goodbye_goodnight", "src": "curated"}
+{"text": "goodbye take care", "intent": "goodbye_goodnight", "src": "curated"}
+{"text": "see you tomorrow", "intent": "goodbye_goodnight", "src": "curated"}
+{"text": "i still havent made up my mind", "intent": "nothing_yet", "src": "curated"}
+{"text": "i havent decided", "intent": "nothing_yet", "src": "curated"}
+{"text": "still cant decide", "intent": "nothing_yet", "src": "curated"}
+{"text": "you doing okay today", "intent": "how_are_you", "src": "curated"}
+{"text": "how are you feeling today", "intent": "how_are_you", "src": "curated"}
+{"text": "are you well", "intent": "how_are_you", "src": "curated"}
+{"text": "that sounds bad", "intent": "negative", "src": "curated"}
+{"text": "i dont like that", "intent": "negative", "src": "curated"}
+{"text": "that wont work", "intent": "negative", "src": "curated"}
+{"text": "how do i operate this", "intent": "capabilities", "src": "curated"}
+{"text": "whats the purpose of you", "intent": "capabilities", "src": "curated"}
+{"text": "what am i supposed to do here", "intent": "capabilities", "src": "curated"}
+{"text": "how does one use this", "intent": "capabilities", "src": "curated"}
+{"text": "asdfghloop", "intent": "unknown", "src": "curated"}
+{"text": "blarghzoop", "intent": "unknown", "src": "curated"}
+{"text": "zxcvbnm", "intent": "unknown", "src": "curated"}
+{"text": "loopmeloop", "intent": "unknown", "src": "curated"}
+{"text": "xyzzy plugh", "intent": "unknown", "src": "curated"}
+{"text": "pardon me", "intent": "unknown", "src": "curated"}
+{"text": "sorry what", "intent": "unknown", "src": "curated"}
+{"text": "come again", "intent": "unknown", "src": "curated"}
+{"text": "what", "intent": "unknown", "src": "curated"}
+{"text": "huh", "intent": "unknown", "src": "curated"}
+{"text": "ehm", "intent": "unknown", "src": "curated"}
+{"text": "do you offer helicopter tours", "intent": "unknown", "src": "curated"}
+{"text": "do you offer home visits", "intent": "unknown", "src": "curated"}
+{"text": "do you offer night shifts", "intent": "unknown", "src": "curated"}
+{"text": "do you provide equipment", "intent": "unknown", "src": "curated"}
+{"text": "do you have parking", "intent": "unknown", "src": "curated"}
+{"text": "do you offer video interpreting", "intent": "unknown", "src": "curated"}
+{"text": "do you provide translators for schools", "intent": "unknown", "src": "curated"}
+{"text": "how do i get certified as an interpreter", "intent": "unknown", "src": "curated"}
+{"text": "what training do interpreters need", "intent": "unknown", "src": "curated"}
+{"text": "how can i learn interpreting", "intent": "unknown", "src": "curated"}
+{"text": "who are you coded by", "intent": "unknown", "src": "curated"}
+{"text": "who is your developer", "intent": "unknown", "src": "curated"}
+{"text": "whats the purpose of this thing", "intent": "capabilities", "src": "curated"}
+{"text": "what am i supposed to use this for", "intent": "capabilities", "src": "curated"}
+{"text": "what is this thing for", "intent": "capabilities", "src": "curated"}
+{"text": "why does this assistant exist", "intent": "capabilities", "src": "curated"}
+{"text": "you are really annoying", "intent": "insult_frustration", "src": "curated"}
+{"text": "so annoying", "intent": "insult_frustration", "src": "curated"}
+{"text": "you are pain", "intent": "insult_frustration", "src": "curated"}
+{"text": "stop being dumb", "intent": "insult_frustration", "src": "curated"}
+{"text": "not today", "intent": "negative", "src": "curated"}
+{"text": "not this once", "intent": "negative", "src": "curated"}
+{"text": "im not interested", "intent": "negative", "src": "curated"}
+{"text": "i want out of this booking", "intent": "cancel_request", "src": "curated"}
+{"text": "get me out of the booking", "intent": "cancel_request", "src": "curated"}
+{"text": "i no longer want the booking", "intent": "cancel_request", "src": "curated"}
+{"text": "what name am i under", "intent": "name_question", "src": "curated"}
+{"text": "which name do you have", "intent": "name_question", "src": "curated"}
+{"text": "do you know what im called", "intent": "name_question", "src": "curated"}
+{"text": "remember my name right", "intent": "name_question", "src": "curated"}
+{"text": "you must be a bot", "intent": "bot_identity", "src": "curated"}
+{"text": "youre definitely ai", "intent": "bot_identity", "src": "curated"}
+{"text": "you must be a robot", "intent": "bot_identity", "src": "curated"}
+{"text": "you are an algorithm", "intent": "bot_identity", "src": "curated"}
+{"text": "where can i see my history", "intent": "help_locate", "src": "curated"}
+{"text": "which screen shows my bookings", "intent": "help_locate", "src": "curated"}
+{"text": "where do i check my reservations", "intent": "help_locate", "src": "curated"}
+{"text": "are you feeling fine", "intent": "how_are_you", "src": "curated"}
+{"text": "how are you today friend", "intent": "how_are_you", "src": "curated"}
+{"text": "give me the medical wording for that", "intent": "terminology_request", "src": "curated"}
+{"text": "whats the clinical term for it", "intent": "terminology_request", "src": "curated"}
+{"text": "can i become an interpreter", "intent": "unknown", "src": "curated"}
+{"text": "steps to become an interpreter", "intent": "unknown", "src": "curated"}
+{"text": "how do people become interpreters", "intent": "unknown", "src": "curated"}
+{"text": "what schooling do interpreters need", "intent": "unknown", "src": "curated"}
+{"text": "kaise ho", "intent": "how_are_you", "src": "curated"}
+{"text": "kya haal hai", "intent": "how_are_you", "src": "curated"}
+{"text": "kaise hain aap", "intent": "how_are_you", "src": "curated"}
+{"text": "kaisa chal raha hai", "intent": "how_are_you", "src": "curated"}

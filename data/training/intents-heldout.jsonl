@@ -1,0 +1,172 @@
+{"text": "hi there", "intent": "greeting", "src": "heldout"}
+{"text": "hello stranger", "intent": "greeting", "src": "heldout"}
+{"text": "hey friend", "intent": "greeting", "src": "heldout"}
+{"text": "good morning everyone", "intent": "greeting", "src": "heldout"}
+{"text": "hi!", "intent": "greeting", "src": "heldout"}
+{"text": "hello again", "intent": "greeting", "src": "heldout"}
+{"text": "salam alaikum", "intent": "greeting", "src": "heldout"}
+{"text": "hey there hows it going", "intent": "greeting", "src": "heldout"}
+{"text": "how are you doing today", "intent": "how_are_you", "src": "heldout"}
+{"text": "r u ok", "intent": "how_are_you", "src": "heldout"}
+{"text": "how have you been keeping", "intent": "how_are_you", "src": "heldout"}
+{"text": "how's everything", "intent": "how_are_you", "src": "heldout"}
+{"text": "you doing alright", "intent": "how_are_you", "src": "heldout"}
+{"text": "how are you feeling", "intent": "how_are_you", "src": "heldout"}
+{"text": "ki khobor", "intent": "how_are_you", "src": "heldout"}
+{"text": "how do you feel today", "intent": "how_are_you", "src": "heldout"}
+{"text": "see ya", "intent": "goodbye_goodnight", "src": "heldout"}
+{"text": "goodbye for now", "intent": "goodbye_goodnight", "src": "heldout"}
+{"text": "take care bye", "intent": "goodbye_goodnight", "src": "heldout"}
+{"text": "good night everyone", "intent": "goodbye_goodnight", "src": "heldout"}
+{"text": "im heading out", "intent": "goodbye_goodnight", "src": "heldout"}
+{"text": "bye for now", "intent": "goodbye_goodnight", "src": "heldout"}
+{"text": "talk tomorrow", "intent": "goodbye_goodnight", "src": "heldout"}
+{"text": "cya later", "intent": "goodbye_goodnight", "src": "heldout"}
+{"text": "thank u", "intent": "thanks", "src": "heldout"}
+{"text": "thanks so much", "intent": "thanks", "src": "heldout"}
+{"text": "appreciate it", "intent": "thanks", "src": "heldout"}
+{"text": "thanks a ton", "intent": "thanks", "src": "heldout"}
+{"text": "thnx", "intent": "thanks", "src": "heldout"}
+{"text": "many thanks", "intent": "thanks", "src": "heldout"}
+{"text": "thanks for your help", "intent": "thanks", "src": "heldout"}
+{"text": "cheers", "intent": "thanks", "src": "heldout"}
+{"text": "yes that's right", "intent": "affirmative", "src": "heldout"}
+{"text": "yep sounds good", "intent": "affirmative", "src": "heldout"}
+{"text": "yep that works", "intent": "affirmative", "src": "heldout"}
+{"text": "okay sure", "intent": "affirmative", "src": "heldout"}
+{"text": "yeah go on", "intent": "affirmative", "src": "heldout"}
+{"text": "absolutely yes", "intent": "affirmative", "src": "heldout"}
+{"text": "yes please do", "intent": "affirmative", "src": "heldout"}
+{"text": "fine by me", "intent": "affirmative", "src": "heldout"}
+{"text": "no dont", "intent": "negative", "src": "heldout"}
+{"text": "nah im good", "intent": "negative", "src": "heldout"}
+{"text": "no i dont", "intent": "negative", "src": "heldout"}
+{"text": "not this time", "intent": "negative", "src": "heldout"}
+{"text": "i dont want that", "intent": "negative", "src": "heldout"}
+{"text": "nope never mind", "intent": "negative", "src": "heldout"}
+{"text": "not a good idea", "intent": "negative", "src": "heldout"}
+{"text": "not for me", "intent": "negative", "src": "heldout"}
+{"text": "not decided yet", "intent": "nothing_yet", "src": "heldout"}
+{"text": "still nothing", "intent": "nothing_yet", "src": "heldout"}
+{"text": "maybe later nothing now", "intent": "nothing_yet", "src": "heldout"}
+{"text": "nope just looking", "intent": "nothing_yet", "src": "heldout"}
+{"text": "havent decided", "intent": "nothing_yet", "src": "heldout"}
+{"text": "nothing at the moment", "intent": "nothing_yet", "src": "heldout"}
+{"text": "just window shopping", "intent": "nothing_yet", "src": "heldout"}
+{"text": "no specific thing", "intent": "nothing_yet", "src": "heldout"}
+{"text": "so are you a bot", "intent": "bot_identity", "src": "heldout"}
+{"text": "are you automated", "intent": "bot_identity", "src": "heldout"}
+{"text": "youre a robot arent you", "intent": "bot_identity", "src": "heldout"}
+{"text": "human or machine", "intent": "bot_identity", "src": "heldout"}
+{"text": "are you a real assistant", "intent": "bot_identity", "src": "heldout"}
+{"text": "you must be ai", "intent": "bot_identity", "src": "heldout"}
+{"text": "are you a program", "intent": "bot_identity", "src": "heldout"}
+{"text": "am i speaking to a bot", "intent": "bot_identity", "src": "heldout"}
+{"text": "what did i say my name was", "intent": "name_question", "src": "heldout"}
+{"text": "do you have my name", "intent": "name_question", "src": "heldout"}
+{"text": "whats my name again", "intent": "name_question", "src": "heldout"}
+{"text": "you know my name?", "intent": "name_question", "src": "heldout"}
+{"text": "what name do you have for me", "intent": "name_question", "src": "heldout"}
+{"text": "did i tell you my name", "intent": "name_question", "src": "heldout"}
+{"text": "remember what im called", "intent": "name_question", "src": "heldout"}
+{"text": "my name if you know it", "intent": "name_question", "src": "heldout"}
+{"text": "what all can you do for me", "intent": "capabilities", "src": "heldout"}
+{"text": "any features here", "intent": "capabilities", "src": "heldout"}
+{"text": "what am i supposed to ask", "intent": "capabilities", "src": "heldout"}
+{"text": "how do i use this thing", "intent": "capabilities", "src": "heldout"}
+{"text": "what kinds of things can you help with", "intent": "capabilities", "src": "heldout"}
+{"text": "whats the point of this bot", "intent": "capabilities", "src": "heldout"}
+{"text": "what are my options", "intent": "capabilities", "src": "heldout"}
+{"text": "can you list what you do", "intent": "capabilities", "src": "heldout"}
+{"text": "id like to speak to a person", "intent": "human_request", "src": "heldout"}
+{"text": "give me an agent", "intent": "human_request", "src": "heldout"}
+{"text": "real human now", "intent": "human_request", "src": "heldout"}
+{"text": "id prefer a person", "intent": "human_request", "src": "heldout"}
+{"text": "customer support please", "intent": "human_request", "src": "heldout"}
+{"text": "talk to staff", "intent": "human_request", "src": "heldout"}
+{"text": "escalate to human", "intent": "human_request", "src": "heldout"}
+{"text": "i need human help", "intent": "human_request", "src": "heldout"}
+{"text": "wheres the settings button", "intent": "help_locate", "src": "heldout"}
+{"text": "how do i open uploads", "intent": "help_locate", "src": "heldout"}
+{"text": "where do i start a booking", "intent": "help_locate", "src": "heldout"}
+{"text": "which page has my history", "intent": "help_locate", "src": "heldout"}
+{"text": "how do i find the admin link", "intent": "help_locate", "src": "heldout"}
+{"text": "wheres the report button", "intent": "help_locate", "src": "heldout"}
+{"text": "where do i click for help", "intent": "help_locate", "src": "heldout"}
+{"text": "how do i get to my bookings", "intent": "help_locate", "src": "heldout"}
+{"text": "make it brief", "intent": "meta_style", "src": "heldout"}
+{"text": "cut it down", "intent": "meta_style", "src": "heldout"}
+{"text": "give me steps", "intent": "meta_style", "src": "heldout"}
+{"text": "too wordy", "intent": "meta_style", "src": "heldout"}
+{"text": "simplify it for me", "intent": "meta_style", "src": "heldout"}
+{"text": "just bullet the steps", "intent": "meta_style", "src": "heldout"}
+{"text": "shorten your answer", "intent": "meta_style", "src": "heldout"}
+{"text": "say it more simply", "intent": "meta_style", "src": "heldout"}
+{"text": "whats the word for swelling in bengali", "intent": "terminology_request", "src": "heldout"}
+{"text": "how do i say fever in hindi", "intent": "terminology_request", "src": "heldout"}
+{"text": "term for a broken bone", "intent": "terminology_request", "src": "heldout"}
+{"text": "i need the terminology for discharge", "intent": "terminology_request", "src": "heldout"}
+{"text": "how do you say pain in bangla", "intent": "terminology_request", "src": "heldout"}
+{"text": "word for shortness of breath", "intent": "terminology_request", "src": "heldout"}
+{"text": "medical wording for low bp", "intent": "terminology_request", "src": "heldout"}
+{"text": "give me the term for isolation", "intent": "terminology_request", "src": "heldout"}
+{"text": "id like to book an interpreter", "intent": "booking_request", "src": "heldout"}
+{"text": "need a translator for tuesday", "intent": "booking_request", "src": "heldout"}
+{"text": "can you set up an interpreter", "intent": "booking_request", "src": "heldout"}
+{"text": "get an interpreter for me", "intent": "booking_request", "src": "heldout"}
+{"text": "i want a hindi interpreter", "intent": "booking_request", "src": "heldout"}
+{"text": "book someone for 3pm", "intent": "booking_request", "src": "heldout"}
+{"text": "need translation help tomorrow", "intent": "booking_request", "src": "heldout"}
+{"text": "reserve an interpreter", "intent": "booking_request", "src": "heldout"}
+{"text": "cancel it for me please", "intent": "cancel_request", "src": "heldout"}
+{"text": "i need to cancel my appointment", "intent": "cancel_request", "src": "heldout"}
+{"text": "cancel that slot", "intent": "cancel_request", "src": "heldout"}
+{"text": "cancel the translator", "intent": "cancel_request", "src": "heldout"}
+{"text": "get rid of my booking", "intent": "cancel_request", "src": "heldout"}
+{"text": "i want out of the booking", "intent": "cancel_request", "src": "heldout"}
+{"text": "cancel the request i made", "intent": "cancel_request", "src": "heldout"}
+{"text": "cancel my slot please", "intent": "cancel_request", "src": "heldout"}
+{"text": "this is broken", "intent": "complaint", "src": "heldout"}
+{"text": "completely useless", "intent": "complaint", "src": "heldout"}
+{"text": "nothing is working", "intent": "complaint", "src": "heldout"}
+{"text": "so frustrating", "intent": "complaint", "src": "heldout"}
+{"text": "awful experience", "intent": "complaint", "src": "heldout"}
+{"text": "this keeps crashing", "intent": "complaint", "src": "heldout"}
+{"text": "totally broken", "intent": "complaint", "src": "heldout"}
+{"text": "unacceptable", "intent": "complaint", "src": "heldout"}
+{"text": "stupid bot", "intent": "insult_frustration", "src": "heldout"}
+{"text": "youre an idiot", "intent": "insult_frustration", "src": "heldout"}
+{"text": "dumbest thing ever", "intent": "insult_frustration", "src": "heldout"}
+{"text": "shut it", "intent": "insult_frustration", "src": "heldout"}
+{"text": "hate this", "intent": "insult_frustration", "src": "heldout"}
+{"text": "absolute garbage", "intent": "insult_frustration", "src": "heldout"}
+{"text": "youre worthless", "intent": "insult_frustration", "src": "heldout"}
+{"text": "annoying as hell", "intent": "insult_frustration", "src": "heldout"}
+{"text": "sup bro", "intent": "smalltalk_slang", "src": "heldout"}
+{"text": "yo yo", "intent": "smalltalk_slang", "src": "heldout"}
+{"text": "whassup", "intent": "smalltalk_slang", "src": "heldout"}
+{"text": "bruhhh", "intent": "smalltalk_slang", "src": "heldout"}
+{"text": "haha lol", "intent": "smalltalk_slang", "src": "heldout"}
+{"text": "omggg", "intent": "complaint", "src": "heldout"}
+{"text": "sheeesh", "intent": "smalltalk_slang", "src": "heldout"}
+{"text": "ayyy", "intent": "smalltalk_slang", "src": "heldout"}
+{"text": "what is consecutive interpreting", "intent": "unknown", "src": "heldout"}
+{"text": "how do i become an interpreter", "intent": "unknown", "src": "heldout"}
+{"text": "whats the cancellation fee", "intent": "unknown", "src": "heldout"}
+{"text": "which languages are supported", "intent": "unknown", "src": "heldout"}
+{"text": "who are you built by", "intent": "unknown", "src": "heldout"}
+{"text": "what is the hospital workflow", "intent": "unknown", "src": "heldout"}
+{"text": "tell me about confidentiality", "intent": "unknown", "src": "heldout"}
+{"text": "why do interpreters need consent", "intent": "unknown", "src": "heldout"}
+{"text": "xqzvpt", "intent": "unknown", "src": "heldout"}
+{"text": ".....", "intent": "unknown", "src": "heldout"}
+{"text": "im bored", "intent": "unknown", "src": "heldout"}
+{"text": "what's for lunch", "intent": "unknown", "src": "heldout"}
+{"text": "my printer is jammed", "intent": "unknown", "src": "heldout"}
+{"text": "quantum entanglement explained", "intent": "unknown", "src": "heldout"}
+{"text": "2 + 2", "intent": "unknown", "src": "heldout"}
+{"text": "color of the wind", "intent": "unknown", "src": "heldout"}
+{"text": "asdfghjkl", "intent": "unknown", "src": "heldout"}
+{"text": "zzz", "intent": "unknown", "src": "heldout"}
+{"text": ". . . . .", "intent": "unknown", "src": "heldout"}
+{"text": "hmhm", "intent": "unknown", "src": "heldout"}

@@ -1,0 +1,33 @@
+PHASE 4 — NLU classifier accuracy (held-out set)
+train=511 held-out=172 features=8744
+accuracy: 97.1%  (167/172)
+threshold: 0.6
+
+Per-class held-out results (correct / total, with misroutes):
+  affirmative            7/8   misrouted: unknown×1
+  booking_request        8/8
+  bot_identity           8/8
+  cancel_request         8/8
+  capabilities           7/8   misrouted: complaint×1
+  complaint              7/9   misrouted: unknown×1, smalltalk_slang×1
+  goodbye_goodnight      7/8   misrouted: unknown×1
+  greeting               8/8
+  help_locate            8/8
+  how_are_you            8/8
+  human_request          8/8
+  insult_frustration     8/8
+  meta_style             8/8
+  name_question          8/8
+  negative               8/8
+  nothing_yet            8/8
+  smalltalk_slang        7/7
+  terminology_request    8/8
+  thanks                 8/8
+  unknown                20/20
+
+10 most confused examples (highest-confidence mistakes first):
+   1. "omggg"  expected=complaint  got=smalltalk_slang  p=0.53
+   2. "fine by me"  expected=affirmative  got=unknown  p=0.45
+   3. "whats the point of this bot"  expected=capabilities  got=complaint  p=0.42
+   4. "unacceptable"  expected=complaint  got=unknown  p=0.31
+   5. "im heading out"  expected=goodbye_goodnight  got=unknown  p=0.28

@@ -1,9 +1,9 @@
 id: insult_frustration
+label: "frustration"
 priority: 90
 patterns:
   - dumb
   - stupid
-  - useless
   - idiot
   - you are bad
   - you suck
@@ -15,6 +15,7 @@ patterns:
   - not helpful
   - worst
   - waste of time
+  - annoying
 examples:
   - you are dumb
   - you know nothing about this

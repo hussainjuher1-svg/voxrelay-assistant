@@ -1,6 +1,7 @@
 import { assistantConfig } from "../config";
 import { detectTone, normalize } from "./normalize";
 import { classify } from "./classify";
+import { analyzeSentiment } from "../nlu/sentiment";
 import { loadIntents, type IntentDef } from "./load";
 
 /**
@@ -17,6 +18,8 @@ export type ReplyDecision = {
   tone: "casual" | "formal";
   escalated: boolean;
   trailingSame: number;
+  /** Phase 4 (task 4): true when a translated (bn/hi) variant was used */
+  usedLocale?: boolean;
 };
 
 export function pickVariant(
@@ -63,6 +66,8 @@ export function decideReply(opts: {
   rng?: () => number;
   /** Phase 3B: force a tone (e.g. lowercase casual messages) */
   tone?: "casual" | "formal";
+  /** Phase 4 (task 4): prefer translated variants for this locale */
+  locale?: "bn" | "hi";
 }): ReplyDecision {
   const intents = opts.intents ?? loadIntents();
   const normalized = normalize(opts.currentMessage);
@@ -71,14 +76,26 @@ export function decideReply(opts: {
 
   const tone = opts.tone ?? detectTone(normalized);
   const trailing = trailingSameIntentCount(opts.historyUserMessages, cls.intent);
+  const sent = analyzeSentiment(opts.currentMessage);
   const escalateable =
     cls.intent === "insult_frustration" || cls.intent === "unknown";
   const escalated =
-    escalateable && trailing >= assistantConfig.rules.escalateAfter;
+    escalateable &&
+    (trailing >= assistantConfig.rules.escalateAfter || sent.strong);
 
   let candidates: string[];
+  let usedLocale = false;
+  const localeSet =
+    opts.locale === "bn"
+      ? intentDef.variants.bn
+      : opts.locale === "hi"
+        ? intentDef.variants.hi
+        : undefined;
   if (escalated && intentDef.variants.escalated?.length) {
     candidates = intentDef.variants.escalated;
+  } else if (opts.locale && localeSet && localeSet.length > 0) {
+    candidates = localeSet;
+    usedLocale = true;
   } else {
     const toneSet =
       tone === "casual" ? intentDef.variants.casual : intentDef.variants.formal;
@@ -93,5 +110,6 @@ export function decideReply(opts: {
     tone,
     escalated,
     trailingSame: trailing,
+    ...(usedLocale ? { usedLocale: true } : {}),
   };
 }

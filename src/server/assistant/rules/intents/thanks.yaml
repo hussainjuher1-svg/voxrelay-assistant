@@ -1,10 +1,12 @@
 id: thanks
+label: "thanks"
 priority: 55
 patterns:
   - thank you
   - thanks
   - much appreciated
   - appreciate it
+  - cheers
 examples:
   - thanks a lot
   - thank you so much
@@ -17,3 +19,14 @@ variants:
     - "You're welcome. Is there anything else I can help you with?"
     - "My pleasure. Anything else you'd like to know?"
     - "You're very welcome — let me know if you need anything further."
+
+  # [TODO: confirm with owner] Bengali replies — owner review required
+  bn:
+    - "আপনাকে ধন্যবাদ!"
+    - "খুব ধন্যবাদ!"
+    - "ধন্যবাদ, আপনি অনেক সাহায্য করেছেন।"
+  # [TODO: confirm with owner] Hindi replies — owner review required
+  hi:
+    - "आपका धन्यवाद!"
+    - "बहुत बहुत धन्यवाद!"
+    - "शुक्रिया, आपने बहुत मदद की।"

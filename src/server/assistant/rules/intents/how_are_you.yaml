@@ -1,4 +1,5 @@
 id: how_are_you
+label: "asking how I am"
 priority: 60
 patterns:
   - how are you
@@ -7,6 +8,14 @@ patterns:
   - how is it going
   - how's it going
   - how do you do
+  - কেমন আছেন
+  - কেমন আছো
+  - कैसे हो
+  - कैसे हैं
+  - u ok
+  - you alright
+  - ki khobor
+  - ki obostha
 examples:
   - how are you?
   - how are you doing today
@@ -19,3 +28,14 @@ variants:
     - "I'm doing well, thank you. What can I help you with?"
     - "Very well, thanks for asking. How can I assist you?"
     - "I'm good, thank you — what can I do for you today?"
+
+  # [TODO: confirm with owner] Bengali replies — owner review required
+  bn:
+    - "আমি ভালো আছি, ধন্যবাদ! আপনি কেমন আছেন?"
+    - "ভালো আছি! আপনার খবর কেমন?"
+    - "আলহামদুলিল্লাহ, ভালো! আপনি কেমন আছেন?"
+  # [TODO: confirm with owner] Hindi replies — owner review required
+  hi:
+    - "मैं ठीक हूँ, धन्यवाद! आप कैसे हैं?"
+    - "बढ़िया, शुक्रिया! आपका क्या हाल है?"
+    - "सब ठीक है! आप कैसे हैं?"

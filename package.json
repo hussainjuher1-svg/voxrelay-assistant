@@ -14,7 +14,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx src/db/seed.ts",
     "knowledge:index": "tsx scripts/reindex-knowledge.ts",
-    "session:reset": "tsx scripts/reset-session.ts"
+    "session:reset": "tsx scripts/reset-session.ts",
+    "train:nlu": "tsx scripts/train-nlu.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.44.0",

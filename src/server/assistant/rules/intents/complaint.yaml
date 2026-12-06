@@ -2,6 +2,7 @@
 # Fires on the complaint lexicon (profanity, "answer me", "be serious",
 # "kidding", "heck", repeated punctuation) and blocks greeting/smalltalk.
 id: complaint
+label: "a complaint"
 priority: 93
 patterns:
   - answer me
