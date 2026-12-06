@@ -41,12 +41,12 @@ jobs:
         run: npm run db:migrate
       - name: Startup configuration gate
         run: npm run check:startup
-      - name: Unit and acceptance tests
-        run: npm test
       - name: Production build
         run: npm run build
+      - name: Unit and acceptance tests
+        run: npm test
       - name: HTTP regression tests (real server, real fetch)
-        run: npx vitest run tests/r1-http.test.ts
+        run: npm run test:http
       - name: Evaluation suite (deterministic, no LLM judge)
         run: npm run eval -- --self-test
       - name: Keep the evaluation report

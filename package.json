@@ -24,7 +24,9 @@
     "outbox:watch": "tsx scripts/outbox-worker.ts --watch",
     "admin:create": "tsx scripts/admin-create.ts",
     "prestart": "tsx scripts/assert-startup.ts",
-    "check:startup": "tsx scripts/assert-startup.ts"
+    "check:startup": "tsx scripts/assert-startup.ts",
+    "bookings:rotate-key": "tsx scripts/rotate-contact-key.ts",
+    "test:http": "vitest run tests/r1-http.test.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

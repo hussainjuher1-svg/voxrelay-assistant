@@ -158,6 +158,100 @@ exits non-zero below a 90 % pass rate or on any must-never failure. CI
 (`.github/workflows/ci.yml`) runs typecheck, tests and the eval on every push.
 See `docs/agent-upgrade/07-phase5-eval.md` for the before/after record.
 
+
+## Bookings, notifications and admin (Phase R1)
+
+Bookings are rows in Postgres (`bookings`), not a JSON file. `data/bookings.json`
+was imported once and deleted:
+
+```bash
+npm run bookings:import            # dry run, prints what would happen
+npm run bookings:import -- --apply # writes; re-running is safe (skips known references)
+```
+
+### Contacts are encrypted at rest
+
+A booking or ticket stores a contact as three columns:
+
+| column | content |
+|---|---|
+| `contact_encrypted` | `v1:<iv>:<tag>:<ciphertext>` — AES-256-GCM |
+| `contact_hash` | HMAC-SHA256 of the normalised contact (lookup only) |
+| `contact_masked` | `u•••@example.com` / `+880 17•• ••• 5678` — what lists and logs show |
+
+The API and the admin page only ever see the masked value; the plaintext exists
+in memory for the length of a request.
+
+### Rotating the contact keys
+
+`BOOKING_ENCRYPTION_KEY` can be rotated without downtime; `BOOKING_HASH_KEY`
+cannot be rotated without breaking lookups (a lookup is a hash comparison), so
+treat it as permanent — changing it means nobody can find an existing booking by
+contact until the rows are re-hashed.
+
+```bash
+# 1. keep the old key as the decrypt fallback and add a new one
+BOOKING_ENCRYPTION_KEY=<new 32 bytes>
+BOOKING_ENCRYPTION_KEY_PREVIOUS=<old key>
+# 2. restart, then re-encrypt every row with the new key
+npm run bookings:rotate-key -- --apply     # script rewrites contact_encrypted
+# 3. verify (dry run prints unmigrated rows), then drop the previous key
+```
+
+The `v1:` prefix is the algorithm version, so a future change can add `v2:` and
+read both.
+
+### Notifications (optional)
+
+The assistant never promises a message it cannot send. With no channel
+configured, a booking is saved, an `outbox` row is queued, `/api/health` says
+`"status": "NOT CONFIGURED"`, and the bot says the request is “saved for the
+team”.
+
+Set either channel and the outbox worker delivers it:
+
+```bash
+# webhook
+NOTIFY_WEBHOOK_URL=https://example.com/hooks/voxrelay
+NOTIFY_WEBHOOK_SECRET=...            # optional, adds x-voxrelay-signature
+# email
+SMTP_HOST=smtp.example.com SMTP_PORT=587 SMTP_USER=... SMTP_PASS=...
+NOTIFY_EMAIL_FROM=assistant@example.com NOTIFY_EMAIL_TO=team@example.com
+
+npm run outbox:send     # one drain pass
+npm run outbox:watch    # loop (cron/daemon)
+```
+
+The payload contains the **masked** contact only. Failures retry with
+exponential backoff (30 s, 60 s, … max 1 h), then stay `failed` with the error
+visible in the queue depth.
+
+### Admin
+
+```bash
+npm run admin:create -- --email=you@example.com --password='a long passphrase'
+```
+
+`/admin` = login (email + password, scrypt, 8-hour HttpOnly session, rate
+limited) → tickets, bookings, unknown queue, feedback and the audit log.
+`/admin/documents` is the Phase 2 document manager behind the same session.
+Every admin action writes an `audit_log` row with the actor’s email.
+Production answers `404` to unauthenticated admin routes instead of `401`.
+
+### Retention and “delete my data”
+
+```bash
+npm run db:purge             # dry run: per-table counts
+npm run db:purge -- --apply  # delete
+```
+
+One job covers `conversations` (messages, feedback, handoffs, unknown queue and
+retrieval logs cascade), `bookings`, `outbox` and `audit_log` (kept 4× longer,
+`AUDIT_RETENTION_DAYS`).
+
+A visitor can delete their own booking and chat at `/delete-my-data` with the
+booking reference plus the contact they booked with — no account needed.
+
 ## Layout
 
 See §18 of the Master Engineering Specification: `src/app` (thin routes),
