@@ -1,0 +1,53 @@
+# Knowledge vocabulary (Phase 1, task 3).
+# Fuzzy-matching dictionary built from knowledge + intent files so typos
+# like "bokking" / "interpertation" resolve to canonical terms.
+# Business facts are NOT defined here — only vocabulary.
+terms:
+  - interpretation
+  - interpreting
+  - interpreter
+  - translation
+  - translating
+  - translator
+  - booking
+  - book
+  - appointment
+  - schedule
+  - cancel
+  - cancellation
+  - reschedule
+  - price
+  - pricing
+  - cost
+  - fee
+  - fees
+  - language
+  - languages
+  - english
+  - bengali
+  - bangla
+  - arabic
+  - consecutive
+  - simultaneous
+  - sight
+  - translation
+  - glossary
+  - ethics
+  - confidential
+  - confidentiality
+  - hospital
+  - clinic
+  - patient
+  - medical
+  - legal
+  - community
+  - video
+  - phone
+  - remote
+  - session
+  - support
+  - human
+  - ticket
+  - help
+  - capability
+  - capabilities

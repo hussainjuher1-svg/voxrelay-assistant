@@ -24,17 +24,19 @@ Everything lives in `.env` — never hardcode keys:
 
 | Variable | Meaning |
 |---|---|
-| `LLM_PROVIDER` | `auto` (default), `mock`, `openai-compatible`, `anthropic` |
-| `LLM_API_KEY` | required for real providers; absence + `auto` ⇒ mock |
+| `LLM_PROVIDER` | `auto` (default → **rules**), `rules`, `mock` (tests only), `openai-compatible`, `anthropic` |
+| `LLM_API_KEY` | only for the explicit real adapters; the default `rules` provider never needs a key |
 | `LLM_MODEL` | e.g. `gpt-4o-mini`, `claude-sonnet-4-5`, `llama3.1` (Ollama) |
 | `LLM_BASE_URL` | OpenAI-compatible endpoint (OpenRouter/Groq/vLLM/Ollama) |
 
 Rules enforced in code (`src/server/assistant/providers/index.ts`):
 
-- With a key configured the **mock is never chosen silently**.
-- A failed real call (401/429/5xx/timeout) surfaces as a **visible chat
-  error with Retry** — no silent fallback to the mock.
-- `LLM_PROVIDER=mock` is an explicit, logged choice even if a key exists.
+- **Default = `rules`**: a local deterministic engine (YAML intents, fuzzy
+  matching, template replies). No LLM, no API key, no network calls.
+- `LLM_PROVIDER=mock` is the legacy canned mock, kept for tests.
+- The real adapters (`openai-compatible`, `anthropic`) require an explicit
+  `LLM_PROVIDER` value + `LLM_API_KEY`; a failed call surfaces as a visible
+  chat error with Retry — never a silent fallback.
 
 Test the adapter without paying for a model:
 

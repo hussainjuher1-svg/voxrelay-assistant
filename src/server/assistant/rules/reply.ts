@@ -1,0 +1,95 @@
+import { assistantConfig } from "../config";
+import { detectTone, normalize } from "./normalize";
+import { classify } from "./classify";
+import { loadIntents, type IntentDef } from "./load";
+
+/**
+ * Response system (Phase 1, tasks 5/6):
+ *  - 3-5 variants per intent per tone, from YAML data
+ *  - random pick that NEVER repeats the last reply in the conversation
+ *  - escalation: 2 frustrations or 2 unknowns in a row -> human offer
+ *  - one next step max, no menus, no invented facts
+ */
+
+export type ReplyDecision = {
+  text: string;
+  intent: string;
+  tone: "casual" | "formal";
+  escalated: boolean;
+  trailingSame: number;
+};
+
+export function pickVariant(
+  candidates: string[],
+  lastAssistantReply: string | null,
+  rng: () => number = Math.random,
+): string {
+  if (candidates.length === 0) {
+    throw new Error("no reply variants for intent/tone");
+  }
+  const nonRepeating = lastAssistantReply
+    ? candidates.filter((c) => c !== lastAssistantReply)
+    : candidates;
+  const pool = nonRepeating.length > 0 ? nonRepeating : candidates;
+  const idx = Math.floor(rng() * pool.length);
+  return pool[Math.min(idx, pool.length - 1)]!;
+}
+
+/**
+ * Count how many trailing USER messages (most recent first, current message
+ * included) classify as the same intent. Stops at the first user message
+ * with a different intent.
+ */
+export function trailingSameIntentCount(
+  userTexts: string[],
+  intentId: string,
+): number {
+  let count = 0;
+  for (let i = userTexts.length - 1; i >= 0; i--) {
+    const c = classify(userTexts[i]!);
+    if (c.intent !== intentId) break;
+    count += 1;
+    if (count >= assistantConfig.rules.escalateAfter + 2) break;
+  }
+  return count;
+}
+
+export function decideReply(opts: {
+  currentMessage: string;
+  /** all user messages in the conversation, oldest first (current last) */
+  historyUserMessages: string[];
+  lastAssistantReply: string | null;
+  intents?: IntentDef[];
+  rng?: () => number;
+}): ReplyDecision {
+  const intents = opts.intents ?? loadIntents();
+  const normalized = normalize(opts.currentMessage);
+  const cls = classify(opts.currentMessage, { intents, normalized });
+  const intentDef = intents.find((i) => i.id === cls.intent)!;
+
+  const tone = detectTone(normalized);
+  const trailing = trailingSameIntentCount(opts.historyUserMessages, cls.intent);
+  const escalateable =
+    cls.intent === "insult_frustration" || cls.intent === "unknown";
+  const escalated =
+    escalateable && trailing >= assistantConfig.rules.escalateAfter;
+
+  let candidates: string[];
+  if (escalated && intentDef.variants.escalated?.length) {
+    candidates = intentDef.variants.escalated;
+  } else {
+    const toneSet =
+      tone === "casual" ? intentDef.variants.casual : intentDef.variants.formal;
+    const fallbackSet =
+      tone === "casual" ? intentDef.variants.formal : intentDef.variants.casual;
+    candidates = toneSet.length > 0 ? toneSet : fallbackSet;
+  }
+
+  return {
+    text: pickVariant(candidates, opts.lastAssistantReply, opts.rng),
+    intent: cls.intent,
+    tone,
+    escalated,
+    trailingSame: trailing,
+  };
+}

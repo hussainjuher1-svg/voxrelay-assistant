@@ -1,0 +1,100 @@
+import { readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
+import { parse } from "yaml";
+
+/**
+ * Loads intent + knowledge YAML data files (Phase 1, task 4/5).
+ * Data lives in rules/intents/*.yaml — the logic in classify.ts/reply.ts
+ * contains no hardcoded intents or reply strings.
+ * Loaded once per process, then cached.
+ */
+
+export type IntentVariantSets = {
+  casual: string[];
+  formal: string[];
+  escalated?: string[];
+};
+
+export type IntentDef = {
+  id: string;
+  priority: number;
+  patterns: string[];
+  examples: string[];
+  variants: IntentVariantSets;
+};
+
+export type KnowledgeDef = {
+  terms: string[];
+};
+
+let cachedIntents: IntentDef[] | null = null;
+let cachedVocab: Set<string> | null = null;
+
+function intentsDir(): string {
+  return path.join(process.cwd(), "src", "server", "assistant", "rules", "intents");
+}
+
+export function loadIntents(): IntentDef[] {
+  if (cachedIntents) return cachedIntents;
+  const dir = intentsDir();
+  const files = readdirSync(dir)
+    .filter((f) => f.endsWith(".yaml") && f !== "knowledge.yaml")
+    .sort();
+  const intents: IntentDef[] = [];
+  for (const file of files) {
+    const raw = readFileSync(path.join(dir, file), "utf8");
+    const doc = parse(raw) as IntentDef;
+    if (!doc?.id || !Array.isArray(doc.patterns) || !doc.variants) {
+      throw new Error(`Invalid intent file: ${file}`);
+    }
+    intents.push({
+      id: doc.id,
+      priority: doc.priority ?? 0,
+      patterns: doc.patterns,
+      examples: doc.examples ?? [],
+      variants: {
+        casual: doc.variants.casual ?? [],
+        formal: doc.variants.formal ?? [],
+        ...(doc.variants.escalated ? { escalated: doc.variants.escalated } : {}),
+      },
+    });
+  }
+  if (!intents.some((i) => i.id === "unknown")) {
+    throw new Error("missing unknown intent");
+  }
+  cachedIntents = intents;
+  return intents;
+}
+
+export function loadKnowledge(): KnowledgeDef {
+  const raw = readFileSync(
+    path.join(intentsDir(), "knowledge.yaml"),
+    "utf8",
+  );
+  return parse(raw) as KnowledgeDef;
+}
+
+/**
+ * Vocabulary for fuzzy matching: canonical pattern tokens + knowledge
+ * terms (Phase 1, task 3). Examples are deliberately excluded — they may
+ * contain raw typos ("waht") which would otherwise become exact vocab
+ * entries and shadow the canonical term they should resolve to.
+ */
+export function loadVocab(): Set<string> {
+  if (cachedVocab) return cachedVocab;
+  const vocab = new Set<string>();
+  for (const intent of loadIntents()) {
+    for (const p of intent.patterns) {
+      for (const t of p.split(/\s+/)) if (t) vocab.add(t);
+    }
+  }
+  for (const t of loadKnowledge().terms) vocab.add(t);
+  cachedVocab = vocab;
+  return vocab;
+}
+
+/** Test hook: clear caches so env/data changes are picked up. */
+export function resetRulesCache(): void {
+  cachedIntents = null;
+  cachedVocab = null;
+}

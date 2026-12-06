@@ -1,0 +1,25 @@
+id: smalltalk_slang
+priority: 50
+patterns:
+  - bro
+  - whatsup
+  - what up
+  - sup
+  - dude
+  - yo
+  - howdy
+  - what you up to
+  - what are you up to
+examples:
+  - bro
+  - what'up
+  - yo dude
+variants:
+  casual:
+    - "Hey! Not much going on here — what's on your mind?"
+    - "Yo! What can I help you with?"
+    - "Hey hey — what do you need?"
+  formal:
+    - "Hello there. What can I help you with today?"
+    - "Hi — what's on your mind?"
+    - "Welcome. What can I do for you?"

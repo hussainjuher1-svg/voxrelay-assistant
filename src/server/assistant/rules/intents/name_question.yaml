@@ -1,0 +1,20 @@
+id: name_question
+priority: 60
+patterns:
+  - what is your name
+  - what's your name
+  - who are you
+  - your name
+  - introduce yourself
+examples:
+  - what is your name
+  - who are you?
+variants:
+  casual:
+    - "I'm the VoxRelay Assistant — a chat bot built to help with bookings and interpreting questions. What do you need?"
+    - "Call me the VoxRelay Assistant. I'm a chat bot — what can I help with?"
+    - "I'm the VoxRelay Assistant, a chat bot. What can I do for you?"
+  formal:
+    - "I'm the VoxRelay Assistant, a chat bot here to help you. What can I do for you?"
+    - "My name is the VoxRelay Assistant — I'm a chat bot. How may I help?"
+    - "I am the VoxRelay Assistant, an automated chat bot. How can I assist?"

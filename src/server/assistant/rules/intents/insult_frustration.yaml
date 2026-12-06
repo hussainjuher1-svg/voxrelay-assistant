@@ -1,0 +1,34 @@
+id: insult_frustration
+priority: 90
+patterns:
+  - dumb
+  - stupid
+  - useless
+  - idiot
+  - you are bad
+  - you suck
+  - hate you
+  - trash
+  - garbage
+  - know nothing
+  - you know nothing
+  - not helpful
+  - worst
+  - waste of time
+examples:
+  - you are dumb
+  - you know nothing about this
+  - this is useless
+variants:
+  casual:
+    - "Sorry I missed the mark — what were you trying to do? Let's fix it."
+    - "My bad, that's on me — tell me what you actually need and I'll take another run at it."
+    - "Fair enough, sorry for the frustration — what were you hoping to get done?"
+  formal:
+    - "I apologize for the frustration — could you tell me what you were trying to accomplish?"
+    - "I'm sorry I wasn't more helpful. What were you trying to do? Let's try again."
+    - "Apologies — please tell me what you were looking for so I can help properly."
+  escalated:
+    - "Sorry about that — I may not be the right help here. Use the Talk to a human button and I'll raise a ticket for you."
+    - "I hear you, and I'm sorry. If I can't help, the Talk to a human button will get you to the team."
+    - "That's fair — I'm sorry. Would you like to raise a ticket with the Talk to a human button?"

@@ -1,0 +1,19 @@
+# Fallback intent — never matched by patterns; selected when nothing else
+# scores >= config.rules.minScore, or used as the classification result.
+id: unknown
+priority: 0
+patterns: []
+examples: []
+variants:
+  casual:
+    - "I'm not sure I got that — are you asking about bookings, interpreting, or something else?"
+    - "Hmm, I didn't quite catch that. Did you mean bookings, interpreting, or something else?"
+    - "Not sure I follow — want to try rephrasing, or ask about bookings or interpreting?"
+  formal:
+    - "I'm not sure I understood. Are you asking about bookings, interpreting, or something else?"
+    - "I didn't quite catch that. Could you rephrase, or let me know if it's about bookings or interpreting?"
+    - "I'm afraid I didn't follow. Were you asking about bookings, interpreting, or something else?"
+  escalated:
+    - "I'm still not getting it — sorry about that. If you'd rather talk to the team, use the Talk to a human button."
+    - "Sorry, I keep missing this — the Talk to a human button will get you a person if you prefer."
+    - "I may not be able to help with this one — want to raise a ticket with the Talk to a human button?"

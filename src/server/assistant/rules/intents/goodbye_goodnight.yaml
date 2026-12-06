@@ -1,0 +1,23 @@
+id: goodbye_goodnight
+priority: 55
+patterns:
+  - good night
+  - goodnight
+  - goodbye
+  - bye
+  - see you
+  - take care
+  - gn
+examples:
+  - good night!
+  - bye for now
+  - see you later
+variants:
+  casual:
+    - "Good night! Sleep well — I'll be here when you're back."
+    - "Night night! Take care."
+    - "Bye! Catch you later."
+  formal:
+    - "Good night. Sleep well, and I'll be here whenever you need help."
+    - "Goodbye — take care, and don't hesitate to reach out again."
+    - "Have a good night. I'll be here when you return."

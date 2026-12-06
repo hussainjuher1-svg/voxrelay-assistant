@@ -1,0 +1,25 @@
+id: human_request
+priority: 85
+patterns:
+  - talk to a human
+  - human please
+  - real person
+  - real human
+  - speak to someone
+  - talk to someone
+  - agent
+  - customer service
+  - support please
+  - a person
+examples:
+  - can I talk to a human
+  - I want a real person
+variants:
+  casual:
+    - "Sure — hit the Talk to a human button and I'll raise a ticket for the team."
+    - "No problem — use the Talk to a human button and someone from the team will pick it up."
+    - "You got it — tap Talk to a human and I'll log a ticket."
+  formal:
+    - "Of course — please use the Talk to a human button to raise a ticket with the team."
+    - "Certainly — the Talk to a human button will create a ticket for our team."
+    - "Yes — select Talk to a human and a ticket will be raised for you."

@@ -35,7 +35,7 @@ describe("MockLLMProvider (§11: deterministic, offline)", () => {
     expect(chunks.join("")).toBe(chunks.join(""));
   });
 
-  it("never emits a VoxRelay platform fact (mock replies are canned)", async () => {
+  it("never emits a VoxRelay platform fact or stale wording", async () => {
     const reply = await collect(
       provider.stream({
         messages: [{ role: "user", content: "what do you charge?" }],
@@ -43,7 +43,10 @@ describe("MockLLMProvider (§11: deterministic, offline)", () => {
       }),
     );
     expect(reply).not.toMatch(/\$\d/);
-    expect(reply.toLowerCase()).toMatch(/mock (provider|mode)/);
+    // no user-visible references to mocks, keys, or milestones
+    expect(reply.toLowerCase()).not.toMatch(/mock (provider|mode)/);
+    expect(reply.toLowerCase()).not.toMatch(/api key/);
+    expect(reply.toLowerCase()).not.toMatch(/milestone/);
   });
 
   it("estimates tokens as a positive integer", () => {

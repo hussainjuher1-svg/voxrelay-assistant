@@ -35,9 +35,14 @@ export interface LLMProvider {
   /**
    * Usage reported by the provider for the most recent stream()
    * (null when the provider did not report usage — caller falls back
-   * to estimates). Optional so the mock can omit it.
+   * to estimates). Optional so the mock/rules providers can omit it.
    */
   getLastUsage?(): TokenUsage | null;
+  /**
+   * Optional debug info from the most recent stream() (e.g. rules provider:
+   * { provider, intent, confidence }). Persisted to message metadata.
+   */
+  getDebugInfo?(): Record<string, unknown> | null;
 }
 
 /**

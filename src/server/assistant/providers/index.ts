@@ -1,5 +1,6 @@
 import { ProviderError } from "./types";
 import type { EmbeddingProvider, LLMProvider } from "./types";
+import { RulesProvider } from "./llm/rules";
 import { MockLLMProvider } from "./llm/mock";
 import { OpenAICompatibleProvider } from "./llm/openai-compatible";
 import { AnthropicProvider } from "./llm/anthropic";
@@ -7,73 +8,70 @@ import { MockEmbeddingProvider } from "./embedding/mock";
 import { log } from "@/server/lib/logger";
 
 /**
- * Provider factories (§11).
+ * Provider factories (§11 + Phase 1 rules).
  *
  * Selection (LLM_PROVIDER):
- *   mock              -> offline mock (explicit choice)
- *   openai-compatible -> real; requires LLM_API_KEY (else typed error, NO mock fallback)
- *   anthropic         -> real; requires LLM_API_KEY (else typed error, NO mock fallback)
- *   auto (default)    -> LLM_API_KEY set? real (anthropic if LLM_MODEL starts
- *                        with "claude", else openai-compatible) : mock
+ *   rules             -> DEFAULT. Local deterministic rules engine, no LLM,
+ *                        no network, no keys (Phase 1).
+ *   mock              -> legacy canned mock; kept for tests only.
+ *   openai-compatible -> real adapter (explicit opt-in; requires LLM_API_KEY,
+ *                        else typed error — never a silent fallback)
+ *   anthropic         -> same, explicit opt-in
+ *   auto (default)    -> rules
  *
- * RULE: when a key is configured the mock is never chosen silently; a failed
- * real call surfaces a visible error instead of falling back.
+ * RULE: this program answers with no LLM. The real adapters exist from an
+ * earlier workstream but are never chosen implicitly.
  * No network calls at import time.
  */
 
 let llmInstance: LLMProvider | null = null;
 let embeddingInstance: EmbeddingProvider | null = null;
-let mockAnnounced = false;
+let rulesAnnounced = false;
 
 export function resetProviderCache(): void {
   llmInstance = null;
   embeddingInstance = null;
-  mockAnnounced = false;
+  rulesAnnounced = false;
 }
 
-function resolveLLMKind(): "mock" | "openai-compatible" | "anthropic" {
+function resolveLLMKind(): "rules" | "mock" | "openai-compatible" | "anthropic" {
   const explicit = (process.env.LLM_PROVIDER ?? "auto").toLowerCase();
-  const apiKey = process.env.LLM_API_KEY;
 
-  if (explicit === "mock") return "mock";
-  if (explicit === "openai-compatible" || explicit === "anthropic") {
+  if (explicit === "auto") return "rules";
+  if (
+    explicit === "rules" ||
+    explicit === "mock" ||
+    explicit === "openai-compatible" ||
+    explicit === "anthropic"
+  ) {
     return explicit;
   }
-  if (explicit !== "auto") {
-    throw new ProviderError(
-      `Unknown LLM_PROVIDER "${explicit}". Use mock, openai-compatible, anthropic, or auto.`,
-      "provider_not_configured",
-      false,
-    );
-  }
-  // auto
-  if (!apiKey) {
-    return "mock";
-  }
-  const model = (process.env.LLM_MODEL ?? "").toLowerCase();
-  return model.startsWith("claude") ? "anthropic" : "openai-compatible";
+  throw new ProviderError(
+    `Unknown LLM_PROVIDER "${explicit}". Use rules, mock, openai-compatible, anthropic, or auto.`,
+    "provider_not_configured",
+    false,
+  );
 }
 
 export function getLLMProvider(): LLMProvider {
   if (llmInstance) return llmInstance;
   const kind = resolveLLMKind();
 
-  if (kind === "mock") {
-    llmInstance = new MockLLMProvider();
-    if (!mockAnnounced) {
-      mockAnnounced = true;
-      const hasKey = Boolean(process.env.LLM_API_KEY);
-      log("provider.mock_active", {
-        reason: hasKey
-          ? "LLM_PROVIDER=mock explicitly set"
-          : "no LLM_API_KEY configured",
-        offline: true,
-      });
+  if (kind === "rules") {
+    llmInstance = new RulesProvider();
+    if (!rulesAnnounced) {
+      rulesAnnounced = true;
+      log("provider.rules_active", { default: true, offline: true });
     }
     return llmInstance;
   }
-  // Real providers: construction throws if the key is missing — the chat
-  // surfaces this as a visible error. We never fall back to the mock here.
+  if (kind === "mock") {
+    // legacy path — tests and explicit offline debugging only
+    llmInstance = new MockLLMProvider();
+    log("provider.mock_active", { explicit: true, legacy: true });
+    return llmInstance;
+  }
+  // Explicit real adapters only — construction throws without a key.
   llmInstance =
     kind === "anthropic" ? new AnthropicProvider() : new OpenAICompatibleProvider();
   log("provider.real_active", { kind, model: llmInstance.model });

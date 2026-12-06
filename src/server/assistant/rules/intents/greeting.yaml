@@ -1,0 +1,25 @@
+id: greeting
+priority: 50
+patterns:
+  - hi
+  - hello
+  - hey
+  - salam
+  - assalamu
+  - good morning
+  - good afternoon
+  - good evening
+  - greetings
+examples:
+  - hi there
+  - hello!
+  - hey you
+variants:
+  casual:
+    - "Hey! What can I help you with?"
+    - "Hi there! What's on your mind?"
+    - "Hey — what can I do for you today?"
+  formal:
+    - "Hello! How can I help you today?"
+    - "Good day! What can I do for you?"
+    - "Hi, welcome — what are you looking for?"

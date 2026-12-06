@@ -51,11 +51,11 @@ const BANK: Record<Category, readonly string[]> = {
     "Fair enough, and sorry for the frustration. Give me one more try with what you're after — or I can raise a ticket for a human. Your call.",
   ],
   general: [
-    "I'm the VoxRelay Assistant running offline on the mock provider — my replies are canned until a model key is added. What would you like to explore?",
-    "Got it! I'm in mock mode right now, so this reply is canned. Add an LLM API key and I'll answer properly. What can I help with meanwhile?",
-    "Thanks for your message! This comes from the built-in mock provider — deterministic and offline by design. What would you like to try next?",
-    "Hello! You've reached the VoxRelay Assistant in mock mode. Real answering power switches on with an API key. Anything you'd like to test?",
-    "Hi! Mock provider here — canned but friendly. Once a key is configured I'll be much more useful. What can I help with?",
+    "I'm the VoxRelay Assistant. What would you like to explore — bookings, interpreting, or something else?",
+    "Got it — what can I help you with today?",
+    "Thanks for your message! What would you like to try next?",
+    "Hello! You've reached the VoxRelay Assistant. What can I help you with?",
+    "Hi! What can I do for you today?",
   ],
 };
 
@@ -148,7 +148,7 @@ export class MockLLMProvider implements LLMProvider {
     const parsed = schema.safeParse(candidate);
     if (!parsed.success) {
       throw new ProviderError(
-        "Mock provider has no canned response for this schema yet",
+        "No canned response for this schema yet",
         "provider_bad_response",
         false,
       );

@@ -1,0 +1,109 @@
+PHASE 1 ACCEPTANCE — actual replies
+new run 2026-12-06T03:47:29.755Z
+========================================================================
+
+[1] short inputs
+> "hi"
+  intent=greeting conf=0.95 tone=formal
+  reply: Good day! What can I do for you?
+  [ok] hi -> greeting intent
+  [ok] hi -> short, no menu
+> "How are you?"
+  intent=how_are_you conf=0.95 tone=formal
+  reply: I'm good, thank you — what can I do for you today?
+  [ok] How are you? -> how_are_you
+  [ok] How are you? -> ends with an offer (question)
+> "what is your name"
+  intent=name_question conf=0.95 tone=formal
+  reply: My name is the VoxRelay Assistant — I'm a chat bot. How may I help?
+  [ok] what is your name -> name_question
+  [ok] says it is the VoxRelay Assistant, a chat bot
+> "bro"
+  intent=smalltalk_slang conf=0.95 tone=casual
+  reply: Hey hey — what do you need?
+  [ok] bro -> smalltalk_slang (casual)
+> "bro" (again, same conversation)
+  reply: Hey! Not much going on here — what's on your mind?
+  [ok] bro -> casual tone
+  [ok] bro -> different wording each time
+> "what'up"
+  intent=smalltalk_slang conf=0.95 tone=casual
+  reply: Hey hey — what do you need?
+  [ok] what'up -> smalltalk_slang
+> "good night"
+  intent=goodbye_goodnight conf=0.95 tone=formal
+  reply: Goodbye — take care, and don't hesitate to reach out again.
+  [ok] good night -> goodbye_goodnight
+  [ok] good night -> a goodnight reply
+
+[2] capability summary + relaxed + clarifying
+> "waht can you help me with"
+  intent=capabilities conf=0.95 tone=formal
+  reply: I assist with booking questions, interpreting terminology, and platform information. How can I help?
+  [ok] waht can you help me with -> capabilities
+  [ok] short summary of bookings + interpreting
+> "nothing yet"
+  intent=nothing_yet conf=0.95 tone=formal
+  reply: Understood — I'm here whenever you have a question.
+  [ok] nothing yet -> nothing_yet
+  [ok] nothing yet -> relaxed reply
+> "bri"
+  intent=unknown conf=0.45 tone=formal
+  reply: I'm afraid I didn't follow. Were you asking about bookings, interpreting, or something else?
+  [ok] bri -> unknown (clarifying question)
+  [ok] bri -> short clarifying question
+
+[3] frustration + unknown escalation (2 in a row -> human)
+> "you are dumb"
+  intent=insult_frustration conf=0.95 tone=formal
+  reply: Apologies — please tell me what you were looking for so I can help properly.
+  [ok] you are dumb -> insult_frustration
+  [ok] first frustration -> base reply (no human offer yet)
+  [ok] acknowledgment + apology + one concrete next step
+> "you know nothing about this" (2nd frustration in a row)
+  intent=insult_frustration conf=0.95 tone=formal ESCALATED
+  reply: I hear you, and I'm sorry. If I can't help, the Talk to a human button will get you to the team.
+  [ok] same intent
+  [ok] 2 frustrations -> offers human directly
+> "zxy qqq?"
+  intent=unknown conf=0.45 tone=formal
+  reply: I'm afraid I didn't follow. Were you asking about bookings, interpreting, or something else?
+  [ok] unknown input -> unknown
+> "blorp fizz" (2nd unknown in a row)
+  reply: Sorry, I keep missing this — the Talk to a human button will get you a person if you prefer.
+  [ok] 2 unknowns -> offers human directly
+
+[4] no-repeat: same message 5 times in one conversation
+  1. I'm doing well, thank you. What can I help you with?
+  2. Very well, thanks for asking. How can I assist you?
+  3. I'm doing well, thank you. What can I help you with?
+  4. Very well, thanks for asking. How can I assist you?
+  5. I'm doing well, thank you. What can I help you with?
+  [ok] 5 in a row -> no two identical consecutive replies
+
+[5] typo set
+> "hii"
+  intent=greeting conf=0.65 tone=formal
+  reply: Good day! What can I do for you?
+  [ok] "hii" understood (not unknown)
+> "heyyy"
+  intent=greeting conf=0.95 tone=casual
+  reply: Hey! What can I help you with?
+  [ok] "heyyy" understood (not unknown)
+> "gud nite"
+  intent=goodbye_goodnight conf=0.95 tone=formal
+  reply: Goodbye — take care, and don't hesitate to reach out again.
+  [ok] "gud nite" understood (not unknown)
+> "wat is ur name"
+  intent=name_question conf=0.95 tone=formal
+  reply: I am the VoxRelay Assistant, an automated chat bot. How can I assist?
+  [ok] "wat is ur name" understood (not unknown)
+
+[6] RulesProvider streaming + metadata (task 7/8)
+  chunks: ["Good ","day! ","What ","can ","I ","do ","for ","you?"]
+  [ok] reply streamed in multiple word chunks
+  metadata: {"provider":"rules","intent":"greeting","confidence":0.95,"tone":"formal","escalated":false,"matchedPattern":"hi"}
+  [ok] provider indicator: provider=rules, intent, confidence present
+
+========================================================================
+ALL ACCEPTANCE CHECKS PASSED

@@ -1,0 +1,21 @@
+id: nothing_yet
+priority: 45
+patterns:
+  - nothing yet
+  - not sure yet
+  - just looking
+  - just browsing
+  - idk yet
+  - still deciding
+examples:
+  - nothing yet
+  - just looking around
+variants:
+  casual:
+    - "No rush — take your time. I'm here whenever you're ready."
+    - "All good, browse away — I'll be here if a question pops up."
+    - "Sure, no pressure — shout if you need anything."
+  formal:
+    - "Of course — take your time. I'll be here when you're ready."
+    - "No problem at all — feel free to look around first."
+    - "Understood — I'm here whenever you have a question."

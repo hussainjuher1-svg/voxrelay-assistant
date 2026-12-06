@@ -1,0 +1,22 @@
+id: bot_identity
+priority: 70
+patterns:
+  - are you a bot
+  - are you human
+  - are you real
+  - are you ai
+  - you a robot
+  - is this a bot
+  - human or bot
+examples:
+  - are you a bot?
+  - are you human or ai
+variants:
+  casual:
+    - "Yep — I'm a chat bot, not a human. Still happy to help though. What do you need?"
+    - "I'm a bot, fair and square. What can I help you with?"
+    - "Bot, through and through! What are you looking for?"
+  formal:
+    - "Yes — I'm an automated chat bot. How can I help you today?"
+    - "I'm a chat bot, not a human representative. What can I do for you?"
+    - "Correct, I'm a bot. How may I assist?"

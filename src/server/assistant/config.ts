@@ -101,6 +101,27 @@ export const assistantConfig = {
   llm: {
     maxOutputTokens: 1024,
   },
+  /**
+   * Rules engine (Phase 1) — all thresholds for the no-LLM path.
+   * Tuned against tests/rules.test.ts false-positive probes.
+   */
+  rules: {
+    /** Minimum pattern score for an intent to win (fuzzy-only = 0.6). */
+    minScore: 0.6,
+    exactPatternScore: 1.0,
+    fuzzyPatternScore: 0.6,
+    /** Fuzzy matching tiers (see rules/fuzzy.ts). */
+    fuzzy: {
+      minWordLength: 3,
+      maxDistanceShort: 1,
+      maxDistanceLong: 2,
+      maxRatio: 0.3,
+    },
+    /** After N frustrations/unknowns in a row, offer the human handoff. */
+    escalateAfter: 2,
+    /** Word-by-word simulated stream delay (ms); env override for tests. */
+    streamDelayMs: Number(process.env.RULES_STREAM_DELAY_MS ?? 12),
+  },
 } as const;
 
 export type AssistantConfig = typeof assistantConfig;

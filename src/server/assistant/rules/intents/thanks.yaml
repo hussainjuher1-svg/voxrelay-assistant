@@ -1,0 +1,19 @@
+id: thanks
+priority: 55
+patterns:
+  - thank you
+  - thanks
+  - much appreciated
+  - appreciate it
+examples:
+  - thanks a lot
+  - thank you so much
+variants:
+  casual:
+    - "You're welcome! Anything else?"
+    - "Happy to help — anything else you need?"
+    - "Anytime! What else can I do?"
+  formal:
+    - "You're welcome. Is there anything else I can help you with?"
+    - "My pleasure. Anything else you'd like to know?"
+    - "You're very welcome — let me know if you need anything further."

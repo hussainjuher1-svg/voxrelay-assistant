@@ -1,0 +1,21 @@
+id: how_are_you
+priority: 60
+patterns:
+  - how are you
+  - how r u
+  - how are you doing
+  - how is it going
+  - how's it going
+  - how do you do
+examples:
+  - how are you?
+  - how are you doing today
+variants:
+  casual:
+    - "Doing well, thanks! What can I help you with?"
+    - "All good here — what do you need?"
+    - "Pretty good, thanks for asking! What's up?"
+  formal:
+    - "I'm doing well, thank you. What can I help you with?"
+    - "Very well, thanks for asking. How can I assist you?"
+    - "I'm good, thank you — what can I do for you today?"

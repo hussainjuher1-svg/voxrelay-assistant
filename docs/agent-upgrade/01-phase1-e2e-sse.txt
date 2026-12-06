@@ -1,0 +1,166 @@
+health ok after 1s
+=== REQ 1: hi ===
+event: meta
+data: {"type":"meta","conversationId":"aa779db3-f8b0-40dc-986b-5c744a98d67e","mode":"general","language":"en"}
+
+event: token
+data: {"type":"token","text":"Good "}
+
+event: token
+data: {"type":"token","text":"day! "}
+
+event: token
+data: {"type":"token","text":"What "}
+
+event: token
+data: {"type":"token","text":"can "}
+
+event: token
+data: {"type":"token","text":"I "}
+
+event: token
+data: {"type":"token","text":"do "}
+
+event: token
+data: {"type":"token","text":"for "}
+
+event: token
+data: {"type":"token","text":"you?"}
+
+event: done
+data: {"type":"done","usage":{"promptTokens":416,"completionTokens":8},"latencyMs":155,"provider":"rules","debug":{"provider":"rules","intent":"greeting","confidence":0.95,"tone":"formal","escalated":false,"matchedPattern":"hi"}}
+
+
+conversationId=aa779db3-f8b0-40dc-986b-5c744a98d67e
+=== REQ 2: you are dumb (1st frustration) ===
+event: meta
+data: {"type":"meta","conversationId":"aa779db3-f8b0-40dc-986b-5c744a98d67e","mode":"general","language":"en"}
+
+event: token
+data: {"type":"token","text":"I "}
+
+event: token
+data: {"type":"token","text":"apologize "}
+
+event: token
+data: {"type":"token","text":"for "}
+
+event: token
+data: {"type":"token","text":"the "}
+
+event: token
+data: {"type":"token","text":"frustration "}
+
+event: token
+data: {"type":"token","text":"— "}
+
+event: token
+data: {"type":"token","text":"could "}
+
+event: token
+data: {"type":"token","text":"you "}
+
+event: token
+data: {"type":"token","text":"tell "}
+
+event: token
+data: {"type":"token","text":"me "}
+
+event: token
+data: {"type":"token","text":"what "}
+
+event: token
+data: {"type":"token","text":"you "}
+
+event: token
+data: {"type":"token","text":"were "}
+
+event: token
+data: {"type":"token","text":"trying "}
+
+event: token
+data: {"type":"token","text":"to "}
+
+event: token
+data: {"type":"token","text":"accomplish?"}
+
+event: done
+data: {"type":"done","usage":{"promptTokens":427,"completionTokens":22},"latencyMs":207,"provider":"rules","debug":{"provider":"rules","intent":"insult_frustration","confidence":0.95,"tone":"formal","escalated":false,"matchedPattern":"dumb"}}
+
+=== REQ 3: you know nothing about this (2nd in a row) ===
+event: meta
+data: {"type":"meta","conversationId":"aa779db3-f8b0-40dc-986b-5c744a98d67e","mode":"general","language":"en"}
+
+event: token
+data: {"type":"token","text":"I "}
+
+event: token
+data: {"type":"token","text":"hear "}
+
+event: token
+data: {"type":"token","text":"you, "}
+
+event: token
+data: {"type":"token","text":"and "}
+
+event: token
+data: {"type":"token","text":"I'm "}
+
+event: token
+data: {"type":"token","text":"sorry. "}
+
+event: token
+data: {"type":"token","text":"If "}
+
+event: token
+data: {"type":"token","text":"I "}
+
+event: token
+data: {"type":"token","text":"can't "}
+
+event: token
+data: {"type":"token","text":"help, "}
+
+event: token
+data: {"type":"token","text":"the "}
+
+event: token
+data: {"type":"token","text":"Talk "}
+
+event: token
+data: {"type":"token","text":"to "}
+
+event: token
+data: {"type":"token","text":"a "}
+
+event: token
+data: {"type":"token","text":"human "}
+
+event: token
+data: {"type":"token","text":"button "}
+
+event: token
+data: {"type":"token","text":"will "}
+
+event: token
+data: {"type":"token","text":"get "}
+
+event: token
+data: {"type":"token","text":"you "}
+
+event: token
+data: {"type":"token","text":"to "}
+
+event: token
+data: {"type":"token","text":"the "}
+
+event: token
+data: {"type":"token","text":"team."}
+
+event: done
+data: {"type":"done","usage":{"promptTokens":456,"completionTokens":24},"latencyMs":286,"provider":"rules","debug":{"provider":"rules","intent":"insult_frustration","confidence":0.95,"tone":"formal","escalated":true,"matchedPattern":"you know nothing"}}
+
+=== DONE events (response metadata) ===
+{"type":"done","usage":{"promptTokens":416,"completionTokens":8},"latencyMs":155,"provider":"rules","debug":{"provider":"rules","intent":"greeting","confidence":0.95,"tone":"formal","escalated":false,"matchedPattern":"hi"}}
+{"type":"done","usage":{"promptTokens":427,"completionTokens":22},"latencyMs":207,"provider":"rules","debug":{"provider":"rules","intent":"insult_frustration","confidence":0.95,"tone":"formal","escalated":false,"matchedPattern":"dumb"}}
+{"type":"done","usage":{"promptTokens":456,"completionTokens":24},"latencyMs":286,"provider":"rules","debug":{"provider":"rules","intent":"insult_frustration","confidence":0.95,"tone":"formal","escalated":true,"matchedPattern":"you know nothing"}}

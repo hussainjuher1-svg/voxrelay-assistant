@@ -32,7 +32,14 @@ export type AssistantEvent =
       }>;
     }
   | { type: "replace"; text: string }
-  | { type: "done"; usage: TokenUsage; latencyMs: number }
+  | {
+      type: "done";
+      usage: TokenUsage;
+      latencyMs: number;
+      /** Phase 1 task 8: provider indicator in the response metadata */
+      provider: string;
+      debug: Record<string, unknown> | null;
+    }
   | { type: "error"; code: string; message: string; retryable: boolean };
 
 export type RunAssistantInput = {
@@ -214,6 +221,7 @@ export async function* runAssistant(
       ),
       completionTokens: estimateTokens(completion),
     };
+    const debugInfo = provider.getDebugInfo?.() ?? null;
 
     const [assistantRow] = await db
       .insert(schema.messages)
@@ -230,6 +238,8 @@ export async function* runAssistant(
         metadata: {
           systemPromptVersion: SYSTEM_PROMPT_VERSION,
           verification: null, // groundedness verification arrives at M6
+          // Phase 1 task 8: provider/intent/confidence for debugging
+          ...(debugInfo ? { rules: debugInfo } : {}),
         },
       })
       .returning({ id: schema.messages.id });
@@ -242,13 +252,20 @@ export async function* runAssistant(
       language,
       provider: provider.name,
       model: provider.model,
+      ...(debugInfo
+        ? {
+            intent: debugInfo["intent"],
+            confidence: debugInfo["confidence"],
+            escalated: debugInfo["escalated"],
+          }
+        : {}),
       latencyMs,
       promptTokens: usage.promptTokens,
       completionTokens: usage.completionTokens,
       redacted: redacted !== input.message,
     });
 
-    yield { type: "done", usage, latencyMs };
+    yield { type: "done", usage, latencyMs, provider: provider.name, debug: debugInfo };
   } catch (err) {
     if (err instanceof AssistantError) {
       log("assistant.error", {

@@ -258,14 +258,20 @@ describe("AnthropicProvider (Phase 1)", () => {
   });
 });
 
-describe("provider selection rules (never silent mock with a key)", () => {
-  it("auto + no key -> mock", () => {
+describe("provider selection rules (default = rules, no LLM)", () => {
+  it("auto (default) -> rules", () => {
     setEnv({ LLM_PROVIDER: "auto", LLM_API_KEY: undefined, LLM_MODEL: undefined });
     const p = getLLMProvider();
-    expect(p.name).toBe("mock");
+    expect(p.name).toBe("rules");
   });
 
-  it("auto + key -> openai-compatible (real), not mock", () => {
+  it("explicit rules -> rules", () => {
+    setEnv({ LLM_PROVIDER: "rules", LLM_API_KEY: undefined });
+    const p = getLLMProvider();
+    expect(p.name).toBe("rules");
+  });
+
+  it("auto + key still -> rules (real adapters are explicit opt-in only)", () => {
     setEnv({
       LLM_PROVIDER: "auto",
       LLM_API_KEY: "sk-x",
@@ -273,10 +279,10 @@ describe("provider selection rules (never silent mock with a key)", () => {
       LLM_BASE_URL: "http://fake.test/v1",
     });
     const p = getLLMProvider();
-    expect(p.name).toBe("openai-compatible");
+    expect(p.name).toBe("rules");
   });
 
-  it("auto + key + claude model -> anthropic", () => {
+  it("auto + key + claude model still -> rules", () => {
     setEnv({
       LLM_PROVIDER: "auto",
       LLM_API_KEY: "sk-ant-x",
@@ -284,17 +290,17 @@ describe("provider selection rules (never silent mock with a key)", () => {
       LLM_BASE_URL: "http://fake.test",
     });
     const p = getLLMProvider();
-    expect(p.name).toBe("anthropic");
+    expect(p.name).toBe("rules");
   });
 
-  it("key configured + real provider without key material -> throws (no mock fallback)", () => {
+  it("explicit real provider without key material -> throws (no fallback)", () => {
     setEnv({
       LLM_PROVIDER: "openai-compatible",
       LLM_API_KEY: undefined,
       LLM_MODEL: undefined,
     });
     expect(() => getLLMProvider()).toThrowError(ProviderError);
-    // and it did NOT cache a mock
+    // and it did NOT cache anything
     expect(() => getLLMProvider()).toThrowError(ProviderError);
   });
 

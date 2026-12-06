@@ -1,0 +1,23 @@
+id: capabilities
+priority: 65
+patterns:
+  - what can you do
+  - what do you do
+  - can you help
+  - help me with
+  - what do you know
+  - how do you work
+  - what are you able to
+examples:
+  - what can you help me with
+  - waht can you help me with
+  - can you help me book something
+variants:
+  casual:
+    - "I can help with booking questions, interpreting terms, and how VoxRelay works. What are you after?"
+    - "Mostly bookings, interpreting concepts, and questions about the platform. What do you need?"
+    - "I help with bookings, interpreting topics, and VoxRelay questions — what would you like to start with?"
+  formal:
+    - "I can help with questions about bookings, the interpreting profession, and how VoxRelay works. Where shall we start?"
+    - "I assist with booking questions, interpreting terminology, and platform information. How can I help?"
+    - "My focus is bookings, interpreting concepts, and questions about VoxRelay. What would you like to know?"

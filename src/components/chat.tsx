@@ -301,7 +301,7 @@ export default function Chat() {
         <div>
           <h1>VoxRelay Assistant</h1>
           <p className="chat-sub">
-            Sample assistant — answers may be simulated in mock mode
+            Sample assistant — replies come from the local rules engine
           </p>
         </div>
         <div className="chat-header-actions">

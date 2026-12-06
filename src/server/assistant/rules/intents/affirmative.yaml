@@ -1,0 +1,25 @@
+id: affirmative
+priority: 40
+patterns:
+  - "yes"
+  - yeah
+  - yep
+  - sure
+  - okay
+  - alright
+  - ok
+  - right
+  - go ahead
+  - please do
+examples:
+  - yes please
+  - ok sounds good
+variants:
+  casual:
+    - "Great — what would you like to do next?"
+    - "Awesome, sounds good. What's next?"
+    - "Perfect — where do we go from here?"
+  formal:
+    - "Thank you. What would you like to do next?"
+    - "Very well. How would you like to proceed?"
+    - "Understood. What would you like to do next?"
