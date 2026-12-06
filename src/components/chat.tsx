@@ -8,6 +8,10 @@ type UiMessage = {
   content: string;
   done: boolean;
   failed?: boolean;
+  /** R1-FIX: what went wrong, in the user's words */
+  failText?: string;
+  /** session_expired needs a fresh conversation, not a retry */
+  canRetry?: boolean;
 };
 
 type SseEvent = {
@@ -52,6 +56,56 @@ function csrfHeaders(): Record<string, string> {
   if (typeof document === "undefined") return {};
   const match = document.cookie.match(/(?:^|;\s*)voxrelay_csrf=([^;]+)/);
   return match?.[1] ? { "x-csrf-token": match[1] } : {};
+}
+
+/**
+ * R1-FIX: turn a failure into something a person can act on.
+ * Every branch says what happened and what to do next — never just "failed".
+ */
+type Failure = { text: string; canRetry: boolean; code: string };
+
+function describeFailure(status: number, code: string | undefined, fallback?: string): Failure {
+  const c = (code ?? "").toLowerCase();
+  if (c === "rate_limited" || status === 429) {
+    return {
+      text: "You're sending messages faster than I can answer. Wait about a minute, then send it again.",
+      canRetry: true,
+      code: "rate_limited",
+    };
+  }
+  if (c === "csrf_token_invalid" || c === "cross_origin") {
+    return {
+      text: "That message was blocked by a security check. Sending it again should work.",
+      canRetry: true,
+      code: c,
+    };
+  }
+  if (c === "session_unavailable" || c === "session_expired" || status === 401) {
+    return {
+      text: "This chat session has ended. Start a new chat and your next message will work.",
+      canRetry: false,
+      code: "session_expired",
+    };
+  }
+  if (c === "message_too_long" || status === 400) {
+    return {
+      text: fallback ?? "That message is too long. Shorten it and send again.",
+      canRetry: true,
+      code: "invalid_request",
+    };
+  }
+  if (status >= 500 || c === "internal") {
+    return {
+      text: "Something went wrong on our side. Retry in a moment — or use Talk to a human and the team will pick it up.",
+      canRetry: true,
+      code: "server_error",
+    };
+  }
+  return {
+    text: fallback ?? "That message didn't go through. Retry, or use Talk to a human.",
+    canRetry: true,
+    code: c || "unknown",
+  };
 }
 
 function parseSseBlock(block: string): SseEvent | null {
@@ -494,10 +548,19 @@ export default function Chat() {
       const ac = new AbortController();
       abortRef.current = ac;
 
-      try {
-        const res = await fetch("/api/chat", {
+      // One fresh request id per attempt; a retry gets its own.
+      const postOnce = async (attempt: number) => {
+        const requestId =
+          typeof crypto !== "undefined" && "randomUUID" in crypto
+            ? crypto.randomUUID()
+            : `${Date.now()}-${attempt}`;
+        return fetch("/api/chat", {
           method: "POST",
-          headers: { "Content-Type": "application/json", ...csrfHeaders() },
+          headers: {
+            "Content-Type": "application/json",
+            ...csrfHeaders(),
+            "x-request-id": requestId,
+          },
           body: JSON.stringify({
             message: trimmed,
             conversationId: conversationId ?? undefined,
@@ -505,15 +568,49 @@ export default function Chat() {
           }),
           signal: ac.signal,
         });
-        if (!res.ok || !res.body) {
-          let serverMsg = `Request failed (${res.status})`;
+      };
+
+      try {
+        let res = await postOnce(0);
+        if (!res.ok) {
+          let code: string | undefined;
+          let serverMsg: string | undefined;
           try {
-            const j = (await res.json()) as { error?: { message?: string } };
-            if (j.error?.message) serverMsg = j.error.message;
+            const j = (await res.json()) as { error?: { code?: string; message?: string } };
+            code = j.error?.code;
+            serverMsg = j.error?.message;
           } catch {
-            /* keep default */
+            /* keep defaults */
           }
-          throw new Error(serverMsg);
+          // A security check can fail once for a stale token — the rejected
+          // response carries a fresh cookie, so exactly one silent retry.
+          if (code === "csrf_token_invalid" || code === "cross_origin") {
+            await new Promise((r) => setTimeout(r, 120));
+            res = await postOnce(1);
+          }
+          if (!res.ok) {
+            let finalCode = code;
+            let finalMsg = serverMsg;
+            try {
+              const j = (await res.json()) as { error?: { code?: string; message?: string } };
+              finalCode = j.error?.code ?? code;
+              finalMsg = j.error?.message ?? serverMsg;
+            } catch {
+              /* keep */
+            }
+            const failure = describeFailure(res.status, finalCode, finalMsg);
+            const err = new Error(failure.text) as Error & {
+              failure?: Failure;
+            };
+            err.failure = failure;
+            throw err;
+          }
+        }
+        if (!res.body) {
+          const failure = describeFailure(503, "internal");
+          const err = new Error(failure.text) as Error & { failure?: Failure };
+          err.failure = failure;
+          throw err;
         }
 
         const reader = res.body.getReader();
@@ -580,19 +677,25 @@ export default function Chat() {
         // never block the composer on a history refetch
         if (cid) void loadHistory(cid);
       } catch (e) {
-        const msg =
-          e instanceof Error && e.name === "AbortError"
+        const aborted = e instanceof Error && e.name === "AbortError";
+        const failure =
+          (e as Error & { failure?: Failure }).failure ??
+          (aborted
             ? null
-            : e instanceof Error
-              ? e.message
-              : "Something went wrong";
-        if (msg) {
-          setError(msg);
+            : describeFailure(0, undefined, e instanceof Error ? e.message : undefined));
+        if (failure) {
+          setError(failure.text);
           setMessages((prev) => {
             const copy = [...prev];
             const last = copy[copy.length - 1];
             if (last && last.role === "assistant" && !last.done) {
-              copy[copy.length - 1] = { ...last, done: true, failed: true };
+              copy[copy.length - 1] = {
+                ...last,
+                done: true,
+                failed: true,
+                failText: failure.text,
+                canRetry: failure.canRetry,
+              };
             }
             return copy;
           });
@@ -622,6 +725,14 @@ export default function Chat() {
     });
     void send(text);
   }, [send]);
+
+  /** R1-FIX: a dead session is fixed by a fresh chat, not by retrying. */
+  const startNewChat = useCallback(() => {
+    window.localStorage.removeItem("voxrelay_conversation");
+    setConversationId(null);
+    setMessages([]);
+    setError(null);
+  }, []);
 
   const stop = useCallback(() => {
     abortRef.current?.abort();
@@ -880,11 +991,17 @@ export default function Chat() {
                 )}
 
                 {m.failed && (
-                  <div className="msg-failed">
-                    <span>Reply failed.</span>
-                    <button type="button" className="btn" onClick={retry}>
-                      Retry
-                    </button>
+                  <div className="msg-failed" role="alert">
+                    <span>{m.failText ?? "That message didn't go through. Retry, or use Talk to a human."}</span>
+                    {m.canRetry === false ? (
+                      <button type="button" className="btn" onClick={startNewChat}>
+                        Start a new chat
+                      </button>
+                    ) : (
+                      <button type="button" className="btn" onClick={retry}>
+                        Retry
+                      </button>
+                    )}
                   </div>
                 )}
 
@@ -913,6 +1030,9 @@ export default function Chat() {
             <span>{error}</span>
             <button type="button" className="btn" onClick={retry}>
               Retry
+            </button>
+            <button type="button" className="btn" onClick={startNewChat}>
+              Start a new chat
             </button>
           </div>
         )}

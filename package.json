@@ -4,9 +4,9 @@
   "private": true,
   "description": "VoxRelay AI Assistant - remote-interpreting operations chat assistant",
   "scripts": {
-    "dev": "next dev",
+    "dev": "tsx scripts/assert-startup.ts && next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "tsx scripts/assert-startup.ts && next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "eval": "tsx scripts/eval.ts",
@@ -18,13 +18,20 @@
     "review:export": "tsx scripts/export-review-queue.ts",
     "knowledge:index": "tsx scripts/reindex-knowledge.ts",
     "session:reset": "tsx scripts/reset-session.ts",
-    "train:nlu": "tsx scripts/train-nlu.ts"
+    "train:nlu": "tsx scripts/train-nlu.ts",
+    "bookings:import": "tsx scripts/import-bookings.ts",
+    "outbox:send": "tsx scripts/outbox-worker.ts",
+    "outbox:watch": "tsx scripts/outbox-worker.ts --watch",
+    "admin:create": "tsx scripts/admin-create.ts",
+    "prestart": "tsx scripts/assert-startup.ts",
+    "check:startup": "tsx scripts/assert-startup.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
     "libphonenumber-js": "^1.13.18",
     "mammoth": "^1.13.1",
     "next": "^15.3.0",
+    "nodemailer": "^10.6.4",
     "postgres": "^3.4.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -34,6 +41,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "dotenv": "^16.4.0",

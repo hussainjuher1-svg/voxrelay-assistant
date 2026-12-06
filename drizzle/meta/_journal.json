@@ -15,6 +15,20 @@
       "when": 1796576632711,
       "tag": "0001_wonderful_stature",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796582517598,
+      "tag": "0002_lean_ikaris",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796582651873,
+      "tag": "0003_encrypt_handoff_contact",
+      "breakpoints": true
     }
   ]
 }

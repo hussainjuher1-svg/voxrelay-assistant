@@ -1,0 +1,192 @@
+/**
+ * R1-FIX — regression tests over REAL HTTP.
+ *
+ * These do not import a route handler and call it in-process: they start the
+ * built app (`next start`) on a spare port and talk to it with fetch, exactly
+ * like a browser does. That is the only way to catch the class of bug this file
+ * exists for — a 403 from the middleware that the unit tests never see because
+ * they call handlers directly.
+ *
+ * Requires `npm run build` first (CI does build before test).
+ */
+import { spawn, type ChildProcess } from "node:child_process";
+import { existsSync } from "node:fs";
+import net from "node:net";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+let PORT = 0;
+let BASE = "";
+
+/** A free port, so two runs (or a leftover server) can never collide. */
+async function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.once("error", reject);
+    srv.listen(0, "127.0.0.1", () => {
+      const address = srv.address();
+      const port = typeof address === "object" && address ? address.port : 0;
+      srv.close(() => resolve(port));
+    });
+  });
+}
+const PREVIEW_ORIGIN = "https://3000-abcdefghijklmnop.e2b.app";
+
+let server: ChildProcess | null = null;
+let serverLog = "";
+
+async function waitForServer(timeoutMs = 45_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`${BASE}/api/health`);
+      if (res.status > 0) return;
+    } catch {
+      /* not up yet */
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`server did not start within ${timeoutMs}ms\n${serverLog}`);
+}
+
+/** The browser's own headers: Origin, Sec-Fetch-Site, CSRF cookie + header. */
+function browserHeaders(origin: string, csrf = "test-token-123"): Record<string, string> {
+  return {
+    "content-type": "application/json",
+    origin,
+    "sec-fetch-site": "same-origin",
+    "sec-fetch-mode": "cors",
+    cookie: `voxrelay_csrf=${csrf}`,
+    "x-csrf-token": csrf,
+  };
+}
+
+type ChatResult = { status: number; body: string; conversationId?: string; reply?: string };
+
+async function chat(
+  message: string,
+  options: { headers?: Record<string, string>; conversationId?: string } = {},
+): Promise<ChatResult> {
+  const res = await fetch(`${BASE}/api/chat`, {
+    method: "POST",
+    headers: options.headers ?? { "content-type": "application/json" },
+    body: JSON.stringify({ message, conversationId: options.conversationId }),
+  });
+  const body = await res.text();
+  const cid = body.match(/"conversationId":"([0-9a-f-]+)"/)?.[1];
+  const tokens = [...body.matchAll(/"type":"token","text":"((?:[^"\\]|\\.)*)"/g)]
+    .map((m) => m[1]!.replace(/\\"/g, '"').replace(/\\n/g, "\n"))
+    .join("");
+  return { status: res.status, body, conversationId: cid, reply: tokens };
+}
+
+describe("R1-FIX — chat over HTTP with real browser headers", () => {
+  beforeAll(async () => {
+    if (!existsSync(".next/BUILD_ID")) {
+      throw new Error(
+        "no production build found (.next/BUILD_ID) — run `npm run build` before this suite",
+      );
+    }
+    PORT = Number(process.env.R1_HTTP_PORT ?? (await freePort()));
+    BASE = `http://127.0.0.1:${PORT}`;
+    server = spawn(
+      "node",
+      ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", String(PORT)],
+      {
+        cwd: process.cwd(),
+        env: { ...process.env, NODE_ENV: "production" },
+        stdio: ["ignore", "pipe", "pipe"],
+        detached: true, // own process group, so teardown kills the whole tree
+      },
+    );
+    server.stdout?.on("data", (d) => {
+      serverLog += String(d);
+    });
+    server.stderr?.on("data", (d) => {
+      serverLog += String(d);
+    });
+    await waitForServer();
+  }, 90_000);
+
+  afterAll(() => {
+    if (server && server.pid) {
+      try {
+        process.kill(-server.pid, "SIGTERM"); // the whole group, not just npx
+      } catch {
+        server.kill("SIGTERM");
+      }
+      server = null;
+    }
+  });
+
+  it("1. a bare 'hi' gets a reply", async () => {
+    const out = await chat("hi");
+    expect(out.status).toBe(200);
+    expect(out.reply?.length ?? 0).toBeGreaterThan(0);
+    expect(out.conversationId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(out.body).not.toContain("Reply failed");
+  });
+
+  it("2. the same message with the browser's Origin header gets a reply", async () => {
+    const out = await chat("hi", { headers: browserHeaders(BASE) });
+    expect(out.status).toBe(200);
+    expect(out.reply?.length ?? 0).toBeGreaterThan(0);
+  });
+
+  it("3. a proxy that rewrites Host (preview origin) still gets a reply", async () => {
+    /* This is the R1-FIX regression: the browser's Origin is the public
+     * preview host while the app sees 127.0.0.1:PORT. */
+    const out = await chat("hi", { headers: browserHeaders(PREVIEW_ORIGIN) });
+    expect(out.status).toBe(200);
+    expect(out.reply?.length ?? 0).toBeGreaterThan(0);
+  });
+
+  it("4. a foreign Origin is rejected with 403", async () => {
+    const out = await chat("hi", { headers: browserHeaders("https://evil.example") });
+    expect(out.status).toBe(403);
+    expect(out.body).toContain("cross_origin");
+  });
+
+  it("5. a missing notification channel does not break chat", async () => {
+    const health = (await (await fetch(`${BASE}/api/health`)).json()) as {
+      notifications: { status: string };
+    };
+    expect(health.notifications.status).toBe("NOT CONFIGURED");
+    const out = await chat("hi", { headers: browserHeaders(PREVIEW_ORIGIN) });
+    expect(out.status).toBe(200);
+    expect(out.reply?.length ?? 0).toBeGreaterThan(0);
+  });
+
+  it("6. a fresh session with no cookies at all gets a reply", async () => {
+    const out = await chat("hi");
+    expect(out.status).toBe(200);
+    expect(out.reply?.length ?? 0).toBeGreaterThan(0);
+  });
+
+  it("7. an old/foreign conversation id falls back to a new conversation", async () => {
+    const out = await chat("hi", {
+      conversationId: "00000000-0000-4000-8000-000000000000",
+    });
+    expect(out.status).toBe(200);
+    expect(out.reply?.length ?? 0).toBeGreaterThan(0);
+    expect(out.conversationId).toBeDefined();
+    expect(out.conversationId).not.toBe("00000000-0000-4000-8000-000000000000");
+  });
+
+  it("8. health runs a real self-test and passes the required checks", async () => {
+    const res = await fetch(`${BASE}/api/health`);
+    const body = (await res.json()) as {
+      status: string;
+      checks: Array<{ name: string; state: string; detail: string }>;
+      reasons: string[];
+    };
+    expect(res.status).toBe(200);
+    const byName = new Map(body.checks.map((c) => [c.name, c]));
+    for (const name of ["database", "migrations", "schema", "encryption", "sessions", "dialog"]) {
+      expect({ name, state: byName.get(name)?.state }).toEqual({ name, state: "pass" });
+    }
+    expect(body.status).toBe("ok");
+    // the missing mail channel is a warning, not a failure
+    expect(byName.get("notifications")?.state).toBe("warn");
+    expect(body.reasons.join(" ")).toContain("NOT CONFIGURED");
+  });
+});

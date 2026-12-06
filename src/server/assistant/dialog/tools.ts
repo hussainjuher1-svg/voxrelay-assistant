@@ -5,6 +5,7 @@
  */
 import { z } from "zod";
 import type { BookingStore } from "./store";
+import { log } from "../../lib/logger";
 
 export type ToolContext = {
   store: BookingStore;
@@ -103,7 +104,17 @@ async function run(
       return { ok: false, error: `simulated failure of ${name}` };
     }
   }
-  return fn();
+  /* R1-FIX: a failed write is logged with the tool name so a chat that could
+   * not save something is visible in the server log, not only in the reply. */
+  try {
+    return await fn();
+  } catch (err) {
+    log("tool.failed", {
+      tool: name,
+      error: err instanceof Error ? err.message.slice(0, 200) : String(err).slice(0, 200),
+    });
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
 }
 const onceFailures = new WeakMap<object, Set<string>>();
 

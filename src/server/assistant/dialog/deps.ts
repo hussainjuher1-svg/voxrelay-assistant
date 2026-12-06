@@ -3,15 +3,23 @@
  * Imported only by the rules provider — unit tests inject their own deps
  * and never touch the database or the JSON booking file.
  */
-import { getDb, schema } from "@/db";
-import { jsonBookingStore } from "./store";
+import { getDb } from "@/db";
+import { DbBookingStore } from "./dbStore";
+import { createHandoff } from "../../handoffs/create";
 import { knowledgeReply } from "../knowledge/answer";
 import { dialogRateLimiter, type DialogDeps } from "./machine";
 import { sanitizeUserText } from "./slots";
 
+/** One store per process (the db client itself is a singleton). */
+let sharedStore: DbBookingStore | null = null;
+export function bookingStore(): DbBookingStore {
+  if (!sharedStore) sharedStore = new DbBookingStore(getDb);
+  return sharedStore;
+}
+
 export function defaultDialogDeps(): DialogDeps {
   return {
-    store: jsonBookingStore(),
+    store: bookingStore(),
     rateLimiter: dialogRateLimiter,
     knowledge: (query, previous) => {
       const answer = knowledgeReply(query, previous);
@@ -22,17 +30,13 @@ export function defaultDialogDeps(): DialogDeps {
       // cannot file a ticket; the reply falls back to the button text.
       if (!conversationId) return null;
       try {
-        const db = getDb();
-        const rows = await db
-          .insert(schema.handoffs)
-          .values({
-            conversationId,
-            // one column carries both: short machine reason + conversation summary
-            reason: sanitizeUserText(`${reason}: ${summary}`, 500),
-            status: "open",
-          })
-          .returning({ id: schema.handoffs.id });
-        return rows[0]?.id ?? null;
+        // R1: handoff + outbox row in one transaction (see handoffs/create.ts)
+        const created = await createHandoff(getDb(), {
+          conversationId,
+          // one column carries both: short machine reason + conversation summary
+          reason: sanitizeUserText(`${reason}: ${summary}`, 500),
+        });
+        return created.id;
       } catch {
         // DB down — caller falls back to the button text
         return null;

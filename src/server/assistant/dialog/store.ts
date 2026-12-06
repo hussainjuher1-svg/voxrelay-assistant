@@ -37,6 +37,8 @@ export type Booking = {
   notes?: string;
   timezone?: string;
   urgent?: boolean;
+  /** R1: the requested language is offered on request, not booked directly. */
+  languageOnRequest?: boolean;
 };
 
 export type CreateBookingInput = {
@@ -54,6 +56,7 @@ export type CreateBookingInput = {
   notes?: string;
   timezone?: string;
   urgent?: boolean;
+  languageOnRequest?: boolean;
 };
 
 export type AvailabilityResult = {
@@ -269,12 +272,9 @@ export class JsonBookingStore implements BookingStore {
   }
 }
 
-/** Shared JSON-file store (data/bookings.json). */
-let shared: JsonBookingStore | null = null;
-export function jsonBookingStore(): JsonBookingStore {
-  if (!shared) {
-    const file = path.join(process.cwd(), "data", "bookings.json");
-    shared = new JsonBookingStore(file);
-  }
-  return shared;
-}
+/*
+ * Phase R1: the shared JSON-file store is gone. Bookings live in Postgres
+ * (src/server/assistant/dialog/dbStore.ts) and data/bookings.json no longer
+ * exists — scripts/import-bookings.ts moved the last rows across.
+ * JsonBookingStore stays exported for tests that need a file-backed store.
+ */

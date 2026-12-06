@@ -19,6 +19,7 @@ import {
   missingTermReply,
   unwellReply,
 } from "./safety";
+import { detectEmergency, emergencyReply } from "./emergency";
 import { log } from "../../lib/logger";
 import {
   findLanguageMentions,
@@ -2404,9 +2405,14 @@ export async function runDialog(
         durationMs: 0,
         success: false,
       });
+      /* R1-FIX: say what actually happened. A booking that could not be
+       * written must never read as "booked" — and the rest of the chat keeps
+       * working, because only this turn ended. */
       terminal = await executeHandoff(
         "tool_failed",
-        "Sorry — that didn't work on my side, and I don't want to guess. I've passed this to the team.",
+        decision.tool === "create_booking"
+          ? "I couldn't save that booking — please treat it as NOT booked yet. Your details are still on this screen; I've asked the team to pick it up, and you can try again in a moment."
+          : "Sorry — that didn't work on my side, and I don't want to guess. I've passed this to the team.",
       );
       break;
     }
@@ -2424,6 +2430,32 @@ export async function runDialog(
   async function routeTurn(
     _last: null,
   ): Promise<Decision> {
+    /* Phase R1 (task 4): an emergency phrase jumps every other rule — it says
+     * what to do now, files ONE ticket, and never repeats the apology. */
+    const emergency = detectEmergency(clean);
+    if (emergency) {
+      push({
+        step: "build_reply",
+        action: `safety_emergency:${emergency.id}`,
+        durationMs: 0,
+        success: true,
+      });
+      if (state.handoffState === "open") {
+        return {
+          kind: "reply",
+          text: emergencyReply(),
+          action: "safety_emergency",
+          fullText: true,
+        };
+      }
+      return {
+        kind: "handoff",
+        reason: `emergency:${emergency.id}`,
+        apology: emergencyReply(),
+        action: "safety_emergency",
+      };
+    }
+
     /* Phase 3C (fix 5): leaving the handoff state — "never mind" /
      * "continue" / "talk to bot" mark it user-resumed and clear counters,
      * then the message is processed normally (a clear question is answered). */

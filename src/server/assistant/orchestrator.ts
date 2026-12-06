@@ -98,15 +98,15 @@ async function findOrCreateConversation(
       .from(schema.conversations)
       .where(eq(schema.conversations.id, conversationId))
       .limit(1);
-    /* Phase R0: a conversation belongs to the session that created it.
-     * Another session's id is treated as not found (never "adopted"). */
+    /* Phase R0: a conversation belongs to the session that created it — another
+     * session's id is never adopted.
+     * R1-FIX: but it must not be an error either. A stale tab, a cookie that was
+     * cleared, or a proxy that dropped the cookie used to turn every message
+     * into "Reply failed."; now the chat simply continues in a fresh
+     * conversation for THIS session. */
     if (existing && existing.sessionId !== sessionId) {
-      throw new AssistantError(
-        "Conversation not found",
-        "conversation_not_found",
-        false,
-        404,
-      );
+      log("chat.conversation_not_owned", { conversationId });
+      return createConversation(sessionId, locale);
     }
     if (existing) return existing;
   }
@@ -118,13 +118,13 @@ async function findOrCreateConversation(
     .orderBy(desc(schema.conversations.createdAt))
     .limit(1);
   if (latest) return latest;
-  const [created] = await db
+  return createConversation(sessionId, locale);
+}
+
+async function createConversation(sessionId: string, locale: string) {
+  const [created] = await getDb()
     .insert(schema.conversations)
-    .values({
-      sessionId,
-      locale,
-      topicTrail: [],
-    })
+    .values({ sessionId, locale, topicTrail: [] })
     .returning();
   return created!;
 }
@@ -384,6 +384,27 @@ export async function* runAssistant(
               null,
           },
         });
+      try {
+        /* R1: the admin "unknown queue" table — one row per unanswered turn,
+         * redacted text only, closed by an admin once it has been triaged. */
+        await db.insert(schema.unknownQueue).values({
+          conversationId: conversation.id,
+          userTextRedacted: redacted,
+          intent: turnIntent,
+          confidence:
+            debugInfo && typeof debugInfo === "object" &&
+            typeof debugInfo["confidence"] === "number"
+              ? Math.round((debugInfo["confidence"] as number) * 100)
+              : null,
+          status: "open",
+        });
+      } catch (e) {
+        log("unknown_queue.failed", {
+          requestId,
+          conversationId: conversation.id,
+          error: e instanceof Error ? e.name : "unknown",
+        });
+      }
       } catch (e) {
         // the queue is best-effort; the reply must never fail because of it
         log("review_queue.failed", {

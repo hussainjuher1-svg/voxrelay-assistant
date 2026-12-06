@@ -1,4 +1,7 @@
-import { getSql } from "@/db";
+import { getDb, getSql } from "@/db";
+import { runSelfTest } from "@/server/health";
+import { notificationStatus } from "@/server/notifications";
+import { outboxDepth } from "@/server/outbox/worker";
 import { providerStatus } from "@/server/assistant/providers";
 import { sampleReview } from "@/server/assistant/knowledge/loader";
 import { assistantConfig } from "@/server/assistant/config";
@@ -28,6 +31,8 @@ const startedAt = Date.now();
  */
 export async function GET() {
   const timestamp = new Date().toISOString();
+  /* R1-FIX: real self-test — DB, migrations, schema, keys, a dummy dialog turn. */
+  const selfTest = await runSelfTest();
   const providers = providerStatus();
   // Phase 3B: (SAMPLE) review status is shown HERE and in the debug panel only.
   const sample = sampleReview();
@@ -97,13 +102,40 @@ export async function GET() {
     rateLimitIpEnforced: assistantConfig.trustProxy,
   };
 
-  /* Phase R0: no notification channel exists yet — say so in the health body
-   * so nobody assumes a ticket reaches a human. */
-  const notifications = { channel: "none" as const, detail: "queued in database only" };
+  /* Phase R1: the notification channel and the queue behind it are part of the
+   * health contract — an unconfigured channel means "saved for the team", not
+   * "someone was emailed". */
+  const notify = notificationStatus();
+  let queue: Awaited<ReturnType<typeof outboxDepth>> | null = null;
+  if (database.connected) {
+    try {
+      queue = await outboxDepth(getDb());
+    } catch {
+      queue = null;
+    }
+  }
+  const notifications = {
+    channel: notify.channel,
+    status: notify.configured ? ("configured" as const) : ("NOT CONFIGURED" as const),
+    transports: notify.channels,
+    missingEnv: notify.missing,
+    queue: queue ?? { pending: 0, failed: 0, sent: 0, oldestPendingAgeSeconds: null },
+    detail: notify.configured
+      ? "queued in the outbox, sent by the worker"
+      : "queued in the outbox only — no mail server or webhook configured",
+  };
 
   const warnings: string[] = [];
   if (!security.session.configured) {
     warnings.push("SESSION_SECRET is not set — chat will refuse to issue sessions");
+  }
+  if (!notify.configured) {
+    warnings.push(
+      "no notification channel configured (set NOTIFY_WEBHOOK_URL or SMTP_* + NOTIFY_EMAIL_*) — bookings and tickets stay in the outbox",
+    );
+  }
+  if (queue && queue.failed > 0) {
+    warnings.push(`${queue.failed} outbox notification(s) failed permanently`);
   }
   if (sample.count > 0) {
     warnings.push(`${sample.count} knowledge entries are still marked sample (owner review pending)`);
@@ -115,7 +147,10 @@ export async function GET() {
   const uptimeSeconds = Math.round((Date.now() - startedAt) / 1000);
 
   const body = {
-    status: "ok" as "ok" | "degraded" | "down",
+    status: selfTest.status as "ok" | "degraded" | "down",
+    checks: selfTest.checks,
+    reasons: selfTest.reasons,
+    notes: [] as string[],
     engine,
     knowledgeIndex,
     dataFiles: dataFileVersions(),
@@ -135,7 +170,14 @@ export async function GET() {
     return Response.json({ ...body, status: "down" }, { status: 503 });
   }
   if (!database.pgvector || knowledge.entries === 0) {
-    body.status = "degraded";
+    if (body.status === "ok") body.status = "degraded";
+    if (!database.pgvector) body.reasons.push("pgvector extension is not installed");
+    if (knowledge.entries === 0) body.reasons.push("knowledge index is empty");
   }
-  return Response.json(body);
+  if (selfTest.status === "ok" && body.status === "ok" && selfTest.reasons.length > 0) {
+    // warnings only (e.g. no notification channel) stay visible but do not flip
+    // a working system to degraded
+    body.notes = selfTest.reasons;
+  }
+  return Response.json(body, { status: body.status === "down" ? 503 : 200 });
 }

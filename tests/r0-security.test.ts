@@ -239,7 +239,8 @@ describe("R0.5 — admin token is development-only", () => {
     env.NODE_ENV = "production";
     env.ADMIN_TOKEN = "super-secret";
     expect(adminMode()).toBe("login-required");
-    const res = requireAdmin(
+    // R1: requireAdmin is async now (session cookie lookup) — the rule is unchanged
+    const res = await requireAdmin(
       new Request("http://localhost:3000/api/admin/documents", {
         headers: { authorization: "Bearer super-secret" },
       }),
@@ -249,22 +250,24 @@ describe("R0.5 — admin token is development-only", () => {
     env.ADMIN_TOKEN = token;
   });
 
-  it("still accepts the token in development", () => {
+  it("still accepts the token in development", async () => {
     const before = process.env.NODE_ENV;
     env.NODE_ENV = "development";
     env.ADMIN_TOKEN = "dev-token";
     expect(
-      requireAdmin(
+      await requireAdmin(
         new Request("http://localhost:3000/api/admin/documents", {
           headers: { authorization: "Bearer dev-token" },
         }),
       ),
     ).toBeNull();
     expect(
-      requireAdmin(
-        new Request("http://localhost:3000/api/admin/documents", {
-          headers: { authorization: "Bearer wrong" },
-        }),
+      (
+        await requireAdmin(
+          new Request("http://localhost:3000/api/admin/documents", {
+            headers: { authorization: "Bearer wrong" },
+          }),
+        )
       )?.status,
     ).toBe(401);
     env.NODE_ENV = before;
@@ -278,7 +281,10 @@ describe("R0 — health tells the truth about security posture", () => {
     const notifications = body["notifications"] as Record<string, unknown>;
     expect((security["session"] as Record<string, unknown>)["configured"]).toBe(true);
     expect(security["admin"]).toBeTruthy();
+    // R1: the health body states the channel and whether it is configured
     expect(notifications["channel"]).toBe("none");
+    expect(notifications["status"]).toBe("NOT CONFIGURED");
+    expect((notifications["queue"] as Record<string, unknown>)["pending"]).toBeTypeOf("number");
   });
 });
 

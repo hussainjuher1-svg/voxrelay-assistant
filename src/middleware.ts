@@ -17,6 +17,7 @@
  *     no Origin) are allowed so server-to-server and curl tooling still work.
  */
 import { NextResponse, type NextRequest } from "next/server";
+import { checkOrigin, requestIsHttps } from "@/server/http/origin";
 
 const CSRF_COOKIE = "voxrelay_csrf";
 const CSRF_HEADER = "x-csrf-token";
@@ -28,16 +29,32 @@ function isStateChanging(method: string): boolean {
   return ["POST", "PUT", "PATCH", "DELETE"].includes(method);
 }
 
-function expectedOrigins(req: NextRequest): string[] {
-  const host = req.headers.get("host") ?? "";
-  const proto = req.headers.get("x-forwarded-proto") ?? req.nextUrl.protocol.replace(":", "");
-  const list = [`${proto}://${host}`];
-  const configured = process.env.APP_ORIGIN;
-  if (configured) list.push(configured.replace(/\/$/, ""));
-  return list;
+/** R1-FIX: origin policy lives in src/server/http/origin.ts (proxy-aware). */
+function originVerdict(req: NextRequest) {
+  return checkOrigin({
+    origin: req.headers.get("origin"),
+    host: req.headers.get("host"),
+    forwardedHost: req.headers.get("x-forwarded-host"),
+    forwardedProto: req.headers.get("x-forwarded-proto"),
+    protocol: req.nextUrl.protocol.replace(":", ""),
+  });
 }
 
-function buildCsp(nonce: string): string {
+function expectedOrigins(req: NextRequest): string[] {
+  const host = req.headers.get("host") ?? "";
+  const forwarded = req.headers.get("x-forwarded-host") ?? "";
+  const proto = req.headers.get("x-forwarded-proto") ?? req.nextUrl.protocol.replace(":", "");
+  return [
+    `${proto}://${host}`,
+    forwarded ? `${proto}://${forwarded}` : "",
+    ...(process.env.APP_ORIGINS ?? process.env.APP_ORIGIN ?? "")
+      .split(",")
+      .map((v) => v.trim())
+      .filter(Boolean),
+  ].filter(Boolean);
+}
+
+function buildCsp(nonce: string, https = true): string {
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
@@ -50,7 +67,9 @@ function buildCsp(nonce: string): string {
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "object-src 'none'",
-    "upgrade-insecure-requests",
+    // on a plain-http preview this directive would rewrite every subresource to
+    // https and break the page
+    ...(https ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
 }
 
@@ -59,25 +78,31 @@ export function middleware(req: NextRequest) {
 
   /* ---- origin + CSRF, state-changing requests only ---- */
   if (isStateChanging(req.method) && !EXEMPT.has(pathname)) {
-    const origin = req.headers.get("origin");
-    if (origin && !expectedOrigins(req).includes(origin)) {
-      return forbidden("cross_origin");
+    const verdict = originVerdict(req);
+    if (!verdict.allowed) {
+      return reject(req, "cross_origin", {
+        expected: expectedOrigins(req),
+        reason: verdict.reason,
+      });
     }
     const site = req.headers.get("sec-fetch-site");
-    if (site === "cross-site") return forbidden("cross_origin");
+    if (site === "cross-site") return reject(req, "cross_origin", { reason: "sec-fetch-site" });
 
     // Browser-initiated (Sec-Fetch-Site present) must double-post the token.
     if (site) {
       const cookieToken = req.cookies.get(CSRF_COOKIE)?.value ?? "";
       const headerToken = req.headers.get(CSRF_HEADER) ?? "";
       if (!cookieToken || cookieToken !== headerToken) {
-        return forbidden("csrf_token_invalid");
+        return reject(req, "csrf_token_invalid", {
+          cookieMatchesHeader: cookieToken === headerToken,
+        });
       }
     }
   }
 
+  const https = isHttpsRequest(req);
   const nonce = crypto.randomUUID().replace(/-/g, "");
-  const csp = buildCsp(nonce);
+  const csp = buildCsp(nonce, https);
 
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set("x-nonce", nonce);
@@ -105,14 +130,60 @@ export function middleware(req: NextRequest) {
   /* ---- CSRF cookie for the browser client (double-submit) ---- */
   if (!req.cookies.get(CSRF_COOKIE)) {
     res.cookies.set(CSRF_COOKIE, crypto.randomUUID().replace(/-/g, ""), {
-      path: "/",
-      sameSite: "lax",
-      httpOnly: false, // the client must be able to echo it in a header
-      secure: process.env.NODE_ENV === "production",
+      ...csrfCookieOptions(https),
       maxAge: 60 * 60 * 24 * 30,
     });
   }
 
+  return res;
+}
+
+function csrfCookieOptions(secure: boolean) {
+  return {
+    path: "/",
+    sameSite: "lax" as const,
+    httpOnly: false, // the client must be able to echo it in a header
+    // R1-FIX: scheme the BROWSER used, not NODE_ENV — a Secure cookie on an
+    // http preview is silently dropped, and then every double-submit fails.
+    secure,
+  };
+}
+
+function isHttpsRequest(req: NextRequest): boolean {
+  return requestIsHttps({
+    forwardedProto: req.headers.get("x-forwarded-proto"),
+    protocol: req.nextUrl.protocol.replace(":", ""),
+  });
+}
+
+/** Diagnostic: one line per rejected request (no bodies, no PII). */
+function reject(req: NextRequest, code: string, detail: Record<string, unknown>): NextResponse {
+  const line = {
+    event: "request.blocked",
+    code,
+    path: req.nextUrl.pathname,
+    method: req.method,
+    host: req.headers.get("host"),
+    forwardedHost: req.headers.get("x-forwarded-host"),
+    forwardedProto: req.headers.get("x-forwarded-proto"),
+    origin: req.headers.get("origin"),
+    secFetchSite: req.headers.get("sec-fetch-site"),
+    hasCsrfCookie: Boolean(req.cookies.get(CSRF_COOKIE)?.value),
+    hasCsrfHeader: Boolean(req.headers.get(CSRF_HEADER)),
+    ...detail,
+  };
+  // always visible: a blocked request is a bug or an attack, never routine
+  console.warn(JSON.stringify({ ts: new Date().toISOString(), ...line }));
+  const res = forbidden(code);
+  // a rejected browser request must still come back with a usable CSRF cookie,
+  // otherwise the client's one retry is guaranteed to fail as well
+  if (!req.cookies.get(CSRF_COOKIE)) {
+    res.cookies.set(
+      CSRF_COOKIE,
+      crypto.randomUUID().replace(/-/g, ""),
+      { ...csrfCookieOptions(isHttpsRequest(req)), maxAge: 60 * 60 * 24 * 30 },
+    );
+  }
   return res;
 }
 

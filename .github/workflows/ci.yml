@@ -24,6 +24,10 @@ jobs:
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/voxrelay
       NODE_ENV: test
+      # R1-FIX: required settings the startup gate checks for (test values)
+      SESSION_SECRET: ci-session-secret-0123456789abcdef0123456789abcdef
+      BOOKING_ENCRYPTION_KEY: ci0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcd
+      BOOKING_HASH_KEY: ci9876543210fedcba9876543210fedcba9876543210fedcba9876543210fedc
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,8 +37,16 @@ jobs:
       - run: npm ci
       - name: Typecheck
         run: npm run typecheck
+      - name: Migrations (the app must start against a migrated database)
+        run: npm run db:migrate
+      - name: Startup configuration gate
+        run: npm run check:startup
       - name: Unit and acceptance tests
         run: npm test
+      - name: Production build
+        run: npm run build
+      - name: HTTP regression tests (real server, real fetch)
+        run: npx vitest run tests/r1-http.test.ts
       - name: Evaluation suite (deterministic, no LLM judge)
         run: npm run eval -- --self-test
       - name: Keep the evaluation report

@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import {
+  boolean,
   customType,
   index,
   integer,
@@ -9,6 +10,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
   vector,
 } from "drizzle-orm/pg-core";
@@ -222,8 +224,10 @@ export const handoffs = pgTable(
       .references(() => conversations.id, { onDelete: "cascade" }),
     reason: text("reason").notNull(),
     status: text("status").notNull().default("open"),
-    /** Volunteered by the user only (§12). */
-    contact: text("contact"),
+    /** Volunteered by the user only (§12). Never stored in the clear (R1). */
+    contactEncrypted: text("contact_encrypted"),
+    contactHash: text("contact_hash"),
+    contactMasked: text("contact_masked"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -308,6 +312,173 @@ export const evalRuns = pgTable("eval_runs", {
     .notNull(),
 });
 
+
+// ---------------------------------------------------------------------------
+// Phase R1 — bookings (was data/bookings.json), notifications, admin, audit
+// ---------------------------------------------------------------------------
+
+export const bookingStatusEnum = pgEnum("booking_status", [
+  "submitted",
+  "assigned",
+  "cancelled",
+]);
+
+/**
+ * A booking request. `contact` is never stored in the clear:
+ *   contactEncrypted — AES-256-GCM ciphertext (`v1:<iv>:<tag>:<data>`)
+ *   contactHash      — HMAC-SHA256 of the normalised contact, for lookup
+ * Double confirmation is impossible at the database level:
+ *   - `reference` is unique
+ *   - `idempotency_key` is unique (one key per conversation confirmation)
+ *   - a partial unique index forbids two live bookings on the same slot
+ */
+export const bookings = pgTable(
+  "bookings",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    /** the public booking reference the user sees (BK-XXXX-1) */
+    reference: text("reference").notNull(),
+    conversationId: uuid("conversation_id").references(() => conversations.id, {
+      onDelete: "set null",
+    }),
+    service: text("service").notNull(),
+    language: text("language").notNull(),
+    languageOnRequest: boolean("language_on_request").notNull().default(false),
+    date: text("date").notNull(),
+    time: text("time").notNull(),
+    durationMinutes: integer("duration_minutes"),
+    contactEncrypted: text("contact_encrypted").notNull(),
+    contactHash: text("contact_hash").notNull(),
+    /** masked form for lists (r•••@example.com / 0•••678) */
+    contactMasked: text("contact_masked").notNull(),
+    name: text("name"),
+    setting: text("setting"),
+    specialty: text("specialty"),
+    notes: text("notes"),
+    timezone: text("timezone"),
+    urgent: boolean("urgent").notNull().default(false),
+    status: bookingStatusEnum("status").notNull().default("submitted"),
+    idempotencyKey: text("idempotency_key"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("bookings_reference_uq").on(t.reference),
+    uniqueIndex("bookings_idempotency_uq").on(t.idempotencyKey),
+    uniqueIndex("bookings_live_slot_uq")
+      .on(t.date, t.time)
+      .where(sql`status <> 'cancelled'`),
+    index("bookings_contact_hash_idx").on(t.contactHash),
+    index("bookings_status_idx").on(t.status),
+    index("bookings_created_at_idx").on(t.createdAt),
+  ],
+);
+
+export const outboxKindEnum = pgEnum("outbox_kind", [
+  "booking.created",
+  "booking.cancelled",
+  "handoff.created",
+]);
+export const outboxStatusEnum = pgEnum("outbox_status", [
+  "pending",
+  "sent",
+  "failed",
+]);
+
+/** Transactional outbox: written in the same transaction as the row it announces. */
+export const outbox = pgTable(
+  "outbox",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    kind: outboxKindEnum("kind").notNull(),
+    payload: jsonb("payload").notNull(),
+    status: outboxStatusEnum("status").notNull().default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    lastError: text("last_error"),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    channel: text("channel"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("outbox_status_next_idx").on(t.status, t.nextAttemptAt),
+    index("outbox_created_at_idx").on(t.createdAt),
+  ],
+);
+
+export const adminUsers = pgTable(
+  "admin_users",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    email: text("email").notNull(),
+    passwordHash: text("password_hash").notNull(),
+    role: text("role").notNull().default("admin"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    disabledAt: timestamp("disabled_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("admin_users_email_uq").on(t.email)],
+);
+
+export const adminSessions = pgTable(
+  "admin_sessions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => adminUsers.id, { onDelete: "cascade" }),
+    /** sha256 of the cookie token — the token itself is never stored */
+    tokenHash: text("token_hash").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
+    ip: text("ip"),
+  },
+  (t) => [
+    uniqueIndex("admin_sessions_token_uq").on(t.tokenHash),
+    index("admin_sessions_expires_idx").on(t.expiresAt),
+  ],
+);
+
+export const auditLog = pgTable(
+  "audit_log",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    actorType: text("actor_type").notNull(), // admin | system | user
+    actorId: text("actor_id"),
+    action: text("action").notNull(),
+    targetType: text("target_type"),
+    targetId: text("target_id"),
+    detail: jsonb("detail"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("audit_log_created_at_idx").on(t.createdAt),
+    index("audit_log_action_idx").on(t.action),
+  ],
+);
+
+export const unknownQueue = pgTable(
+  "unknown_queue",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    conversationId: uuid("conversation_id").references(() => conversations.id, {
+      onDelete: "cascade",
+    }),
+    userTextRedacted: text("user_text_redacted").notNull(),
+    intent: text("intent"),
+    confidence: integer("confidence"),
+    status: text("status").notNull().default("open"), // open | closed
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("unknown_queue_status_idx").on(t.status),
+    index("unknown_queue_created_at_idx").on(t.createdAt),
+  ],
+);
+
 // ---------------------------------------------------------------------------
 // Convenience types
 // ---------------------------------------------------------------------------
@@ -320,3 +491,7 @@ export type Message = typeof messages.$inferSelect;
 export type NewMessage = typeof messages.$inferInsert;
 export type Feedback = typeof feedback.$inferSelect;
 export type EvalRun = typeof evalRuns.$inferSelect;
+export type BookingRow = typeof bookings.$inferSelect;
+export type NewBookingRow = typeof bookings.$inferInsert;
+export type OutboxRow = typeof outbox.$inferSelect;
+export type AdminUser = typeof adminUsers.$inferSelect;

@@ -7,6 +7,7 @@ import {
 } from "@/server/assistant/orchestrator";
 import { log } from "@/server/lib/logger";
 import { findOwnedConversation } from "@/server/session";
+import { createHandoff } from "@/server/handoffs/create";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -68,17 +69,19 @@ export async function POST(req: Request) {
       conversationId = created!.id;
     }
 
-    const [row] = await db
-      .insert(schema.handoffs)
-      .values({
-        conversationId,
-        reason: body.reason,
-        status: "open",
-        contact: body.contact,
-      })
-      .returning({ id: schema.handoffs.id });
+    // R1: handoff + outbox row in one transaction; contact encrypted at rest
+    const row = await createHandoff(db, {
+      conversationId,
+      reason: body.reason,
+      contact: body.contact,
+    });
 
-    log("handoff.created", { requestId, conversationId, hasContact: !!body.contact });
+    log("handoff.created", {
+      requestId,
+      conversationId,
+      hasContact: !!body.contact,
+      contact: row.contactMasked, // masked — never the raw value
+    });
 
     const headers = new Headers({ "Content-Type": "application/json" });
     if (setCookie) headers.set("Set-Cookie", setCookie);

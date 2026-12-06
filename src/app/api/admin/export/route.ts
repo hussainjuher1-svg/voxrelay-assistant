@@ -19,20 +19,80 @@ export const dynamic = "force-dynamic";
  * into an eval case (evals/suite/*.jsonl) without editing.
  */
 export async function GET(req: Request) {
-  const denied = requireAdmin(req);
+  const denied = await requireAdmin(req);
   if (denied) return denied;
 
   const url = new URL(req.url);
   const type = url.searchParams.get("type") ?? "all";
-  if (!["thumbsdown", "unknown", "all"].includes(type)) {
+  if (!["thumbsdown", "unknown", "all", "bookings", "tickets"].includes(type)) {
     return Response.json(
-      { error: { code: "invalid_type", message: "type must be thumbsdown, unknown or all" } },
+      {
+        error: {
+          code: "invalid_type",
+          message: "type must be thumbsdown, unknown, all, bookings or tickets",
+        },
+      },
       { status: 400 },
     );
   }
   const limit = Math.min(Number(url.searchParams.get("limit") ?? 500), 2000);
 
   const db = getDb();
+
+  /* R1: operational exports. Contacts are masked; the ciphertext never leaves
+   * the server, so an exported file is safe to attach to a ticket. */
+  if (type === "bookings" || type === "tickets") {
+    const { currentAdmin, audit } = await import("@/server/admin/auth");
+    const actor = await currentAdmin(req);
+    const rows =
+      type === "bookings"
+        ? await db
+            .select({
+              reference: schema.bookings.reference,
+              date: schema.bookings.date,
+              time: schema.bookings.time,
+              service: schema.bookings.service,
+              language: schema.bookings.language,
+              languageOnRequest: schema.bookings.languageOnRequest,
+              status: schema.bookings.status,
+              urgent: schema.bookings.urgent,
+              contact: schema.bookings.contactMasked,
+              createdAt: schema.bookings.createdAt,
+            })
+            .from(schema.bookings)
+            .orderBy(desc(schema.bookings.createdAt))
+            .limit(limit)
+        : await db
+            .select({
+              id: schema.handoffs.id,
+              conversationId: schema.handoffs.conversationId,
+              reason: schema.handoffs.reason,
+              status: schema.handoffs.status,
+              contact: schema.handoffs.contactMasked,
+              createdAt: schema.handoffs.createdAt,
+            })
+            .from(schema.handoffs)
+            .orderBy(desc(schema.handoffs.createdAt))
+            .limit(limit);
+    await audit(actor, `export.${type}`, {
+      targetType: type,
+      data: { rows: rows.length },
+    });
+    log("admin.export", { type, rows: rows.length });
+    if (url.searchParams.get("format") === "json") {
+      return Response.json({ type, count: rows.length, items: rows });
+    }
+    return new Response(
+      rows.map((r) => JSON.stringify(r)).join("\n") + "\n",
+      {
+        headers: {
+          "content-type": "application/x-ndjson; charset=utf-8",
+          "content-disposition": `attachment; filename="${type}-${new Date().toISOString().slice(0, 10)}.jsonl"`,
+        },
+      },
+    );
+  }
+
   const rows = await db
     .select()
     .from(schema.feedback)
