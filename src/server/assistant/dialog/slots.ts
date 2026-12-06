@@ -364,7 +364,7 @@ export function extractSlots(text: string, now: Date): Extraction {
     }
   }
 
-  const time: ParsedTime | null = parseTime(text);
+  const time: ParsedTime | null = parseTime(text, now);
   if (time) {
     if (time.hm === "invalid") {
       issues.push({
@@ -378,6 +378,21 @@ export function extractSlots(text: string, now: Date): Extraction {
     }
   }
 
+  // Phase 3D (change 10): no dates more than a year out (checked with time
+  // when present, otherwise the date alone against midnight)
+  if (slots.date) {
+    const probe = new Date(`${slots.date}T${slots.time ?? "00:00"}:00`);
+    const horizon = new Date(now.getTime() + 366 * 24 * 3_600_000);
+    if (!Number.isNaN(probe.getTime()) && probe.getTime() > horizon.getTime()) {
+      issues.push({
+        field: "date",
+        value: slots.date,
+        reason: `${slots.date} is more than a year away — bookings only open a year ahead.`,
+      });
+      delete slots.date;
+      delete slots.dateRaw;
+    }
+  }
   // future checks: a past DATE is a date issue; a past TIME today is a time issue
   if (slots.date && !isFuture(slots.date, null, now)) {
     issues.push({

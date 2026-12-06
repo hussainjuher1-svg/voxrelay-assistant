@@ -112,6 +112,13 @@ export function parseDate(text: string, now: Date): ParsedDate | null {
     d.setDate(d.getDate() + 1);
     push(tomIdx, d, "tomorrow");
   }
+  // Phase 3D (change 10): casual abbreviations
+  const tm = lower.match(/\b(tmrw|tmr|tomr)\b/);
+  if (tm) {
+    const d = new Date(today);
+    d.setDate(d.getDate() + 1);
+    push(tm.index ?? 0, d, tm[0]);
+  }
 
   // next <weekday> / bare <weekday> -> next strictly-future occurrence
   const wdRe = new RegExp(`\\b(next\\s+)?(${WEEKDAY_NAMES.join("|")})\\b`, "g");
@@ -185,7 +192,7 @@ function hm(h: number, min: number): string | null {
 }
 
 /** Earliest time mention; bare 12-hour hours default to PM (1-11 -> 13-23). */
-export function parseTime(text: string): ParsedTime | null {
+export function parseTime(text: string, now?: Date): ParsedTime | null {
   const lower = text.toLowerCase();
   const candidates: TimeCandidate[] = [];
   const push = (pos: number, value: string | null, raw: string) => {
@@ -224,6 +231,20 @@ export function parseTime(text: string): ParsedTime | null {
     let h = Number(m[1]);
     if (h >= 1 && h <= 11) h += 12;
     push(m.index ?? 0, hm(h, 0), m[0].trim());
+  }
+  // Phase 3D (change 10): midnight / noon
+  const midIdx = lower.indexOf("midnight");
+  if (midIdx >= 0) push(midIdx, hm(0, 0), "midnight");
+  const noonIdx = lower.indexOf("noon");
+  if (noonIdx >= 0 && !/afternoon/.test(lower.slice(Math.max(0, noonIdx - 6), noonIdx + 4))) {
+    push(noonIdx, hm(12, 0), "noon");
+  }
+  // Phase 3D (change 10): "in 2 hours" (relative to now)
+  if (now) {
+    for (const m of lower.matchAll(/\bin\s+(\d{1,2})\s*hours?\b/g)) {
+      const d = new Date(now.getTime() + Number(m[1]) * 3_600_000);
+      push(m.index ?? 0, hm(d.getHours(), d.getMinutes()), m[0].trim());
+    }
   }
 
   if (candidates.length === 0) return null;

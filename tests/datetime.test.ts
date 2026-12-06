@@ -105,6 +105,44 @@ describe("parseTime", () => {
   });
 });
 
+describe("Phase 3D edge parsing (change 10)", () => {
+  it("midnight and noon", () => {
+    expect(parseTime("meet at midnight")?.hm).toBe("00:00");
+    expect(parseTime("noon works")?.hm).toBe("12:00");
+    expect(parseTime("12am")?.hm).toBe("00:00");
+    expect(parseTime("12pm")?.hm).toBe("12:00");
+  });
+
+  it("tmrw abbreviations", () => {
+    expect(parseDate("tmrw", NOW)?.iso).toBe("2026-12-07");
+    expect(parseDate("tmr", NOW)?.iso).toBe("2026-12-07");
+    expect(parseDate("tomr 3", NOW)?.iso).toBe("2026-12-07");
+    // bare "3" is not a clock time on its own -> the flow re-asks the time;
+    // with meridiem it parses fully
+    expect(parseTime("tmrw 3", NOW)).toBeNull();
+    expect(parseTime("tmrw 3pm", NOW)?.hm).toBe("15:00");
+  });
+
+  it("next monday 10am", () => {
+    // from Sunday, "next monday" is the strictly-future occurrence (Dec 7)
+    expect(parseDate("next monday 10am", NOW)?.iso).toBe("2026-12-07");
+    expect(parseTime("next monday 10am", NOW)?.hm).toBe("10:00");
+    // on that weekday itself it jumps a week
+    const monday = new Date(2026, 11, 7, 9, 0, 0);
+    expect(parseDate("next monday 10am", monday)?.iso).toBe("2026-12-14");
+  });
+
+  it("in 2 hours (relative to now)", () => {
+    expect(parseTime("in 2 hours", NOW)?.hm).toBe("12:00");
+    expect(parseTime("in 30 minutes", NOW)).toBeNull(); // minutes not supported -> re-ask
+  });
+
+  it("afternoon without a clock time yields a date but no time", () => {
+    expect(parseDate("tomorrow afternoon", NOW)?.iso).toBe("2026-12-07");
+    expect(parseTime("tomorrow afternoon", NOW)).toBeNull();
+  });
+});
+
 describe("isFuture / formatSlot / addMinutes", () => {
   it("date in the past is not future; today with a past time is not future", () => {
     expect(isFuture("2026-12-05", null, NOW)).toBe(false);

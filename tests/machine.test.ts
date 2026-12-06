@@ -496,6 +496,99 @@ describe("cancel flow (task 4/5)", () => {
   });
 });
 
+describe("edge inputs (Phase 3D change 10)", () => {
+  it("date more than a year away is rejected with a reason", async () => {
+    const h = harness();
+    const r = await h.send(
+      "book a Bengali phone interpreter on 2027-12-20 at 3pm user@example.com",
+    );
+    expect(r.text).toContain("more than a year away");
+    expect(r.text.match(/\?/g)?.length).toBe(1); // one question
+    expect(h.state.fields.date).toBeUndefined();
+  });
+
+  it("afternoon with no clock time re-asks for the time", async () => {
+    const h = harness();
+    const r = await h.send("book a Bengali phone interpreter tomorrow afternoon");
+    expect(h.state.fields.date).toBe("2026-12-07");
+    expect(r.text).toContain("What time");
+    expect(h.state.awaiting).toBe("time");
+  });
+
+  it("everything in one message: straight to the first unanswered field", async () => {
+    const h = harness();
+    const r = await h.send(
+      "book a Bengali phone interpreter tomorrow at 3pm user@example.com",
+    );
+    expect(h.state.fields.service).toBe("phone");
+    expect(h.state.fields.language).toBe("Bengali to English");
+    expect(h.state.fields.date).toBe("2026-12-07");
+    expect(h.state.fields.time).toBe("15:00");
+    expect(h.state.fields.email).toBe("user@example.com");
+    expect(r.text).toContain("how long"); // duration is next
+    expect(h.state.awaiting).toBe("duration");
+  });
+
+  it("cancelling mid-flow stops cleanly without booking", async () => {
+    const h = harness();
+    await h.send("book a Bengali phone interpreter tomorrow at 3pm");
+    const r = await h.send("never mind");
+    expect(r.text).toContain("Nothing was booked");
+    expect(h.state.flow).toBe("none");
+    expect(h.store.all()).toHaveLength(0);
+  });
+
+  it("past date is rejected (regression guard)", async () => {
+    const h = harness();
+    const r = await h.send("book on 2026-12-01");
+    expect(r.text).toContain("past");
+    expect(h.state.fields.date).toBeUndefined();
+  });
+
+  it("invalid phone is asked once with a reason + example, then hands off", async () => {
+    const h = harness();
+    await h.send("book a Bengali phone interpreter tomorrow at 3pm");
+    const bad = await h.send("call me on 12345");
+    expect(bad.text).toContain("valid phone");
+    expect(bad.text).toContain("01712345678"); // config example
+    const again = await h.send("call me on 99999");
+    expect(h.handoffs).toHaveLength(1);
+  });
+
+  it("unsupported language is asked with the supported list", async () => {
+    const h = harness();
+    const r = await h.send("I need a Spanish phone interpreter tomorrow at 3pm");
+    expect(r.text).toContain("Spanish");
+    expect(r.text).toContain("English, Bengali, Arabic");
+    expect(h.state.fields.language).toBeUndefined();
+  });
+
+  it("double yes after the summary creates exactly one booking", async () => {
+    const h = harness();
+    await h.send("book a Bengali phone interpreter tomorrow at 3pm");
+    await h.send("user@example.com");
+    await h.send("yes");
+    await h.send("yes");
+    await h.send("skip");
+    await h.send("skip");
+    await h.send("yes");
+    const second = await h.send("yes");
+    expect(h.store.all()).toHaveLength(1);
+    expect(second.text).toContain("already submitted");
+  });
+
+  it("refresh mid-flow resumes at the same question", async () => {
+    const h = harness();
+    await h.send("book a Bengali phone interpreter tomorrow at 3pm");
+    expect(h.state.awaiting).toBe("contact");
+    const wire = JSON.parse(JSON.stringify(h.state));
+    h.state = normalizeState(wire);
+    const r = await h.send("user@example.com");
+    expect(r.text).toContain("how long"); // picked up at duration
+    expect(h.state.fields.date).toBe("2026-12-07");
+  });
+});
+
 describe("thanks tone (Phase 3D change 9)", () => {
   it('casual "thank you" -> warm variant with no unprompted question', async () => {
     const h = harness();
@@ -521,7 +614,7 @@ describe("off-topic + frustration (tasks 4/6)", () => {
     // Phase 3D (change 8): plain pending question, never bracketed
     expect(r.text).toContain("email or phone");
     expect(r.text).not.toContain("(Back to");
-    expect(r.text.match(/\?/g).length).toBeGreaterThanOrEqual(1);
+    expect(r.text.match(/\?/g)?.length ?? 0).toBeGreaterThanOrEqual(1);
     expect(h.state.flow).toBe("booking");
     expect(h.state.fields.date).toBe("2026-12-07"); // state intact
   });

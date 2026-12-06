@@ -667,6 +667,29 @@ export async function runDialog(
 
   const checkFutureOrAsk = (): Decision | null => {
     const f = state.fields;
+    // Phase 3D (change 10): no bookings more than a year out
+    if (f.date && f.time) {
+      const start = new Date(`${f.date}T${f.time}:00`);
+      const horizon = new Date(now.getTime() + 366 * 24 * 3_600_000);
+      if (!Number.isNaN(start.getTime()) && start.getTime() > horizon.getTime()) {
+        const dateLabel = formatSlot(f.date, null);
+        delete f.date;
+        delete f.dateRaw;
+        state.fieldAttempts.date = (state.fieldAttempts.date ?? 0) + 1;
+        if ((state.fieldAttempts.date ?? 0) > assistantConfig.dialog.invalidFieldReasks) {
+          return {
+            kind: "handoff",
+            reason: "invalid_date_repeated",
+            apology: "I'm sorry — that date keeps being too far out.",
+            action: "handoff",
+          };
+        }
+        return askField(
+          "date",
+          `${dateLabel} is more than a year away — bookings only open a year ahead. What date works? (for example tomorrow or 2026-12-20)`,
+        );
+      }
+    }
     if (f.date && f.time && !isFuture(f.date, f.time, now)) {
       delete f.time;
       delete f.timeRaw;
@@ -906,7 +929,7 @@ export async function runDialog(
 
     // 4) alternative slot picking
     if (state.awaiting === "alternative") {
-      const t = parseTime(text);
+      const t = parseTime(text, now);
       if (t && t.hm !== "invalid") {
         state.fields.time = t.hm;
         state.fields.timeRaw = t.raw;
@@ -1360,7 +1383,7 @@ export async function runDialog(
       const field = state.lookup?.changeField;
       if (field === "time" || field === "date") {
         const d = parseDate(clean, now);
-        const t = parseTime(clean);
+        const t = parseTime(clean, now);
         const iso = field === "date" ? (d?.iso ?? null) : found.date;
         const hm = field === "time" ? (t?.hm ?? null) : found.time;
         if (iso && hm && isFuture(iso, hm, now)) {
@@ -2024,7 +2047,7 @@ export async function runDialog(
           (AFFIRM.test(normalize(clean)) || NEG.test(normalize(clean)))) ||
         state.awaiting === "specialty" ||
         state.awaiting === "notes" ||
-        (state.awaiting === "alternative" && parseTime(clean) !== null) ||
+        (state.awaiting === "alternative" && parseTime(clean, now) !== null) ||
         Object.keys(slots).length > 0 ||
         issues.length > 0;
       if (!isCommandish) {
