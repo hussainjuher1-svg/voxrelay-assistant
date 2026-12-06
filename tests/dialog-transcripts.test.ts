@@ -64,6 +64,14 @@ function convo(extra: Partial<DialogDeps> = {}) {
   };
 }
 
+/** Phase 3D: answer duration/timezone/specialty/notes until the summary. */
+async function fillDefaults(c: ReturnType<typeof convo>) {
+  await c.send("yes"); // duration -> 1 hour
+  await c.send("yes"); // timezone -> default
+  await c.send("skip"); // specialty
+  return c.send("skip"); // notes -> summary
+}
+
 describe("acceptance transcripts (end-to-end, actual replies)", () => {
   it('1. "how to book" -> knowledge answer, then offers to start a booking', async () => {
     const c = convo();
@@ -86,7 +94,8 @@ describe("acceptance transcripts (end-to-end, actual replies)", () => {
     const r2 = await c.send("Bengali please");
     expect(r2.bot.match(/\?/g)).toHaveLength(1);
     expect(r2.bot).toContain("email or phone");
-    const r3 = await c.send("user@example.com");
+    await c.send("user@example.com");
+    const r3 = await fillDefaults(c);
     expect(r3.bot).toContain("booking summary");
     expect(r3.bot).toContain("Bengali");
     expect(r3.bot).toContain("15:00");
@@ -100,7 +109,8 @@ describe("acceptance transcripts (end-to-end, actual replies)", () => {
     expect(bad.bot).toContain("doesn't look like a valid email");
     expect(bad.bot).toContain("name@example.com");
     expect(bad.bot.match(/\?/g)).toHaveLength(1);
-    const ok = await c.send("user@example.com");
+    await c.send("user@example.com");
+    const ok = await fillDefaults(c);
     expect(ok.bot).toContain("booking summary");
   });
 
@@ -114,7 +124,8 @@ describe("acceptance transcripts (end-to-end, actual replies)", () => {
       contact: "taken@x.com",
     });
     await c.send("book a Bengali phone interpreter tomorrow at 3pm");
-    const busy = await c.send("user@example.com");
+    await c.send("user@example.com");
+    const busy = await fillDefaults(c);
     expect(busy.bot).toContain("already taken");
     expect(busy.bot).toMatch(/• \d{2}:\d{2}/);
     expect(c.state.offeredAlternatives.length).toBeGreaterThan(0);
@@ -137,6 +148,7 @@ describe("acceptance transcripts (end-to-end, actual replies)", () => {
     const c = convo();
     await c.send("book a Bengali phone interpreter tomorrow at 3pm");
     await c.send("user@example.com");
+    await fillDefaults(c);
     const first = await c.send("yes");
     expect(first.bot).toMatch(/submitted \(reference BK-/);
     const second = await c.send("yes");
@@ -195,7 +207,8 @@ describe("acceptance transcripts (end-to-end, actual replies)", () => {
     await c.send("book a Bengali phone interpreter tomorrow at 3pm");
     expect(c.state.awaiting).toBe("contact");
     c.refresh(); // <-- page reload: state round-trips through JSON
-    const r = await c.send("user@example.com");
+    await c.send("user@example.com");
+    const r = await fillDefaults(c);
     expect(r.bot).toContain("booking summary");
     expect(c.state.awaiting).toBe("confirm");
     c.refresh();

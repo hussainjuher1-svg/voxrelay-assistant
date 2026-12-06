@@ -238,6 +238,9 @@ export const REQUIRED_FIELDS = [
   "date",
   "time",
   "contact",
+  "duration",
+  "setting",
+  "timezone",
 ] as const;
 
 export type RequiredField = (typeof REQUIRED_FIELDS)[number];
@@ -248,6 +251,11 @@ export function firstMissingField(fields: BookingFields): RequiredField | "none"
   if (!fields.date) return "date";
   if (!fields.time) return "time";
   if (!fields.email && !fields.phone) return "contact";
+  // Phase 3D (change 5): fields from the real booking form
+  if (fields.durationMinutes === undefined) return "duration";
+  // setting: only when the service type doesn't already answer it
+  if (fields.service === "on-site" && !fields.setting) return "setting";
+  if (!fields.timezone) return "timezone";
   return "none";
 }
 

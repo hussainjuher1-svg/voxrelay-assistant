@@ -105,7 +105,11 @@ describe("one field at a time, natural order (task 4)", () => {
   it("goes straight to confirmation when the final field arrives", async () => {
     const h = harness();
     await h.send("book a Bengali phone interpreter tomorrow at 3pm");
-    const r = await h.send("user@example.com");
+    await h.send("user@example.com");
+    await h.send("yes"); // duration
+    await h.send("yes"); // timezone
+    await h.send("skip"); // specialty
+    const r = await h.send("skip"); // notes -> summary
     expect(r.text).toContain("booking summary");
     expect(r.text).toContain("Bengali");
     expect(r.text).toContain("u•••@example.com"); // Phase 3D: masked in summary
@@ -124,7 +128,11 @@ describe("validation (task 4)", () => {
     expect(bad.text.match(/\?/g)).toHaveLength(1);
     expect(bad.state.fieldAttempts.email).toBe(1);
     expect(bad.state.fields.date).toBe("2026-12-07"); // state kept
-    const good = await h.send("user@example.com");
+    await h.send("user@example.com");
+    await h.send("yes");
+    await h.send("yes");
+    await h.send("skip");
+    const good = await h.send("skip");
     expect(good.state.awaiting).toBe("confirm");
   });
 
@@ -160,6 +168,10 @@ describe("confirmation + idempotent create (task 4)", () => {
   async function toConfirm(h: Harness) {
     await h.send("book a Bengali phone interpreter tomorrow at 3pm");
     await h.send("user@example.com");
+    await h.send("yes"); // duration -> 1 hour
+    await h.send("yes"); // timezone -> default
+    await h.send("skip"); // specialty
+    await h.send("skip"); // notes -> summary
   }
 
   it("creates exactly one booking on the first yes", async () => {
@@ -264,7 +276,11 @@ describe("availability + alternatives (task 4)", () => {
     });
     const h = harness(store);
     await h.send("book a Bengali phone interpreter tomorrow at 3pm");
-    const busy = await h.send("user@example.com");
+    await h.send("user@example.com");
+    await h.send("yes");
+    await h.send("yes");
+    await h.send("skip");
+    const busy = await h.send("skip");
     expect(busy.text).toContain("already taken");
     expect(busy.state.offeredAlternatives.length).toBeGreaterThan(0);
     expect(busy.state.awaiting).toBe("alternative");
@@ -406,7 +422,11 @@ describe("step cap + tool failures (tasks 1/9)", () => {
       toolFailures: { check_availability: "once" },
     });
     await h.send("book a Bengali phone interpreter tomorrow at 3pm");
-    const r = await h.send("user@example.com");
+    await h.send("user@example.com");
+    await h.send("yes");
+    await h.send("yes");
+    await h.send("skip");
+    const r = await h.send("skip");
     expect(r.text).toContain("already taken"); // succeeded on 2nd attempt
     expect(h.handoffs).toHaveLength(0);
     const execs = r.steps.filter((s) => s.step === "execute" && s.tool === "check_availability");
@@ -439,7 +459,11 @@ describe("step logging (task 1) + debug (task 8)", () => {
   it("tool steps record the tool name", async () => {
     const h = harness();
     await h.send("book a Bengali phone interpreter tomorrow at 3pm");
-    const r = await h.send("user@example.com");
+    await h.send("user@example.com");
+    await h.send("yes");
+    await h.send("yes");
+    await h.send("skip");
+    const r = await h.send("skip");
     const exec = r.steps.find((s) => s.step === "execute");
     expect(exec?.tool).toBe("check_availability");
     expect(exec?.durationMs).toBeGreaterThanOrEqual(0);
@@ -456,7 +480,11 @@ describe("session persistence + refresh (task 2 / acceptance 10)", () => {
     expect(h.state.fields.time).toBe("15:00");
     expect(h.state.flow).toBe("booking");
     expect(h.state.awaiting).toBe("contact");
-    const r = await h.send("user@example.com");
+    await h.send("user@example.com");
+    await h.send("yes");
+    await h.send("yes");
+    await h.send("skip");
+    const r = await h.send("skip");
     expect(r.text).toContain("booking summary");
   });
 

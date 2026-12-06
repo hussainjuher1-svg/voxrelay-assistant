@@ -165,6 +165,11 @@ function fieldFromWord(w: string): string | null {
   if (/^(date|day)$/.test(t)) return "date";
   if (/^(time|when)$/.test(t)) return "time";
   if (/^(contact|email|phone|number|address)$/.test(t)) return "contact";
+  if (/^(duration|length|long)$/.test(t)) return "duration";
+  if (/^(setting|location|where)$/.test(t)) return "setting";
+  if (/^(specialty|speciality|reason)$/.test(t)) return "specialty";
+  if (/^(notes?|comments?)$/.test(t)) return "notes";
+  if (/^(timezone|tz|zone)$/.test(t)) return "timezone";
   return null;
 }
 
@@ -180,6 +185,18 @@ function askText(field: string): string {
       return "What time should it start? (for example: 3pm or 15:00)";
     case "contact":
       return "What's the best email or phone number to reach you?";
+    case "duration":
+      return "About how long will it be? (say 30 minutes or 1 hour — or say yes for 1 hour)";
+    case "setting":
+      return "Where's that — a clinic or hospital?";
+    case "timezone": {
+      const def = assistantConfig.booking.defaultTimezone;
+      return `What timezone should I use? (say yes for ${def}, or name your own)`;
+    }
+    case "specialty":
+      return "Any broad specialty or visit reason? (for example cardiology — or say skip)";
+    case "notes":
+      return "Anything to add? Please don't include patient names or medical record numbers. (or say skip)";
     case "cancel_id":
       return "What's the booking id? (it looks like BK-…)";
     case "cancel_contact":
@@ -194,11 +211,25 @@ function fieldLines(f: BookingFields): string[] {
   if (f.service) lines.push(`Service: ${f.service}`);
   if (f.language) lines.push(`Language: ${f.language}`);
   if (f.date) lines.push(`Date: ${formatSlot(f.date, null)}`);
-  if (f.time) lines.push(`Time: ${f.time}`);
+  if (f.time) {
+    lines.push(
+      f.timezone ? `Time: ${f.time} (${f.timezone})` : `Time: ${f.time}`,
+    );
+  }
   if (f.durationMinutes) lines.push(`Duration: ${f.durationMinutes} minutes`);
+  if (f.setting) lines.push(`Setting: ${f.setting}`);
   const c = contactOf(f);
   if (c) lines.push(`Contact: ${maskContact(c)}`);
   if (f.name) lines.push(`Name: ${f.name}`);
+  if (f.specialty !== undefined) {
+    lines.push(`Specialty: ${f.specialty || "none"}`);
+  }
+  if (f.notes !== undefined) lines.push(`Notes: ${f.notes || "none"}`);
+  if (f.timezone && !f.time) lines.push(`Timezone: ${f.timezone}`);
+  if (f.urgent) lines.push("Urgent: yes");
+  if (f.leadTimeException) {
+    lines.push("Note: inside the standard lead time (not marked urgent)");
+  }
   return lines;
 }
 
@@ -592,6 +623,7 @@ export async function runDialog(
       delete state.fields.urgent;
       delete state.fields.leadTimeException;
     }
+    if (field === "timezone") state.timezone = null;
   };
 
   const mergeSlots = (slots: BookingFields) => {
@@ -605,6 +637,11 @@ export async function runDialog(
     if (slots.language && slots.languageSupported) {
       delete state.fieldAttempts.language;
     }
+    // Phase 3D (change 5): service type answers the setting; tz is remembered
+    if (state.fields.service && state.fields.service !== "on-site" && !state.fields.setting) {
+      state.fields.setting = state.fields.service;
+    }
+    if (state.fields.timezone) state.timezone = state.fields.timezone;
     // Phase 3D (change 3): a fresh date/time re-evaluates the lead time
     if (slots.date || slots.time) {
       delete state.fields.leadTimeAnswered;
@@ -775,6 +812,11 @@ export async function runDialog(
             contact: contactOf(f),
             name: f.name,
             idempotencyKey: key.length >= 4 ? key : undefined,
+            setting: f.setting,
+            specialty: f.specialty,
+            notes: f.notes,
+            timezone: f.timezone,
+            urgent: f.urgent === true,
           },
         };
       }
@@ -838,6 +880,22 @@ export async function runDialog(
       }
     }
 
+    /* Phase 3D (change 5): default answers for duration / timezone */
+    if (state.awaiting === "duration" && AFFIRM.test(n)) {
+      state.fields.durationMinutes = 60;
+      state.awaiting = "none";
+      state.pendingQuestion = null;
+      delete state.fieldAttempts.duration;
+      // fall through
+    }
+    if (state.awaiting === "timezone" && AFFIRM.test(n)) {
+      state.fields.timezone = assistantConfig.booking.defaultTimezone;
+      state.timezone = assistantConfig.booking.defaultTimezone;
+      state.awaiting = "none";
+      state.pendingQuestion = null;
+      // fall through
+    }
+
     // 4) alternative slot picking
     if (state.awaiting === "alternative") {
       const t = parseTime(text);
@@ -880,11 +938,33 @@ export async function runDialog(
       };
     }
 
+    /* Phase 3D (change 5): optional specialty / notes answers */
+    if (state.awaiting === "specialty" || state.awaiting === "notes") {
+      const skipWords =
+        /^(?:skip|no|none|nothing|nah|nope|no thanks|leave it|that'?s all|all good|all)(?:\s+(?:thanks|thank you))?(!+|\.*)?$/i;
+      const skip = AFFIRM.test(n) || NEG.test(n) || skipWords.test(n.trim());
+      if (state.awaiting === "specialty") {
+        state.fields.specialty = skip ? "" : sanitizeUserText(text.trim(), 80);
+      } else {
+        state.fields.notes = skip ? "" : sanitizeUserText(text.trim(), 200);
+      }
+      state.awaiting = "none";
+      state.pendingQuestion = null;
+      // fall through: keep going to the next step
+    }
+
     // 6) next missing field, or availability check
+    // remembered timezone from an earlier booking in this conversation
+    if (state.timezone && !state.fields.timezone) {
+      state.fields.timezone = state.timezone;
+    }
     const missing = firstMissingField(state.fields);
     if (missing !== "none") {
       return askField(missing);
     }
+    /* Phase 3D (change 5): optional specialty + notes, asked once each */
+    if (state.fields.specialty === undefined) return askField("specialty");
+    if (state.fields.notes === undefined) return askField("notes");
     const futureIssue = checkFutureOrAsk();
     if (futureIssue) return futureIssue;
     if (!hasContact(state.fields)) return askField("contact");
@@ -1618,6 +1698,12 @@ export async function runDialog(
         (state.awaiting === "confirm" && (AFFIRM.test(normalize(clean)) || NEG.test(normalize(clean)))) ||
         ((state.awaiting === "urgent" || state.awaiting === "urgent_later") &&
           (AFFIRM.test(normalize(clean)) || NEG.test(normalize(clean)))) ||
+        (state.awaiting === "duration" && AFFIRM.test(normalize(clean))) ||
+        (state.awaiting === "timezone" && AFFIRM.test(normalize(clean))) ||
+        (state.awaiting === "setting" &&
+          (AFFIRM.test(normalize(clean)) || NEG.test(normalize(clean)))) ||
+        state.awaiting === "specialty" ||
+        state.awaiting === "notes" ||
         (state.awaiting === "alternative" && parseTime(clean) !== null) ||
         Object.keys(slots).length > 0 ||
         issues.length > 0;

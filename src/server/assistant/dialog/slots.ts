@@ -294,6 +294,31 @@ export function findInvalidPhone(text: string): string | undefined {
   return value;
 }
 
+/** Phase 3D (change 5): setting/location words. */
+function matchSetting(text: string): string | undefined {
+  const m = text
+    .toLowerCase()
+    .match(/\b(clinic|hospital|telehealth|tele-health|video|phone)\b/);
+  if (!m) return undefined;
+  return m[1] === "tele-health" ? "telehealth" : m[1];
+}
+
+/** Phase 3D (change 5): IANA timezone ("Asia/Dhaka") or a small alias list. */
+function matchTimezone(text: string): string | undefined {
+  const lower = text.toLowerCase();
+  const iana = lower.match(/\b([a-z]+\/[a-z_]+)\b/);
+  if (iana) {
+    return iana[1]!.split("/").map((p) => p[0]!.toUpperCase() + p.slice(1)).join("/");
+  }
+  const alias: Record<string, string> = {
+    dhaka: "Asia/Dhaka",
+    utc: "UTC",
+    gmt: "UTC",
+  };
+  const hit = lower.match(/\b(dhaka|utc|gmt)\b/);
+  return hit ? alias[hit[1]!] : undefined;
+}
+
 function matchName(text: string): string | undefined {
   const m = text.match(/\bmy name is\s+([a-z][a-z' -]{0,40})/i);
   if (!m) return undefined;
@@ -406,6 +431,12 @@ export function extractSlots(text: string, now: Date): Extraction {
 
   const name = matchName(text);
   if (name) slots.name = name;
+
+  // Phase 3D (change 5): setting + timezone
+  const setting = matchSetting(text);
+  if (setting) slots.setting = setting;
+  const tz = matchTimezone(text);
+  if (tz) slots.timezone = tz;
 
   return { slots, issues };
 }

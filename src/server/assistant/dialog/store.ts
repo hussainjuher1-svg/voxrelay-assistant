@@ -31,6 +31,12 @@ export type Booking = {
   idempotencyKey?: string;
   createdAt: string;
   cancelledAt?: string;
+  /** Phase 3D (change 5): form extras */
+  setting?: string;
+  specialty?: string;
+  notes?: string;
+  timezone?: string;
+  urgent?: boolean;
 };
 
 export type CreateBookingInput = {
@@ -43,6 +49,11 @@ export type CreateBookingInput = {
   name?: string;
   conversationId?: string;
   idempotencyKey?: string;
+  setting?: string;
+  specialty?: string;
+  notes?: string;
+  timezone?: string;
+  urgent?: boolean;
 };
 
 export type AvailabilityResult = {
@@ -119,6 +130,11 @@ export class MemoryBookingStore implements BookingStore {
       status: "submitted",
       idempotencyKey: input.idempotencyKey,
       createdAt: new Date().toISOString(),
+      setting: input.setting,
+      specialty: input.specialty,
+      notes: input.notes,
+      timezone: input.timezone,
+      urgent: input.urgent,
     };
     this.bookings.push(booking);
     return booking;

@@ -60,6 +60,11 @@ const createBookingSchema = z.object({
   contact: contactSchema,
   name: z.string().trim().min(1).max(60).optional(),
   idempotencyKey: z.string().min(4).max(200).optional(),
+  setting: z.string().trim().max(40).optional(),
+  specialty: z.string().trim().max(80).optional(),
+  notes: z.string().trim().max(200).optional(),
+  timezone: z.string().trim().max(40).optional(),
+  urgent: z.boolean().optional(),
 });
 
 const getBookingSchema = z.object({
@@ -162,6 +167,12 @@ export const tools: Tool[] = [
           conversationId: ctx.conversationId,
           idempotencyKey:
             typeof args.idempotencyKey === "string" ? args.idempotencyKey : undefined,
+          setting: typeof args.setting === "string" ? args.setting : undefined,
+          specialty:
+            typeof args.specialty === "string" ? args.specialty : undefined,
+          notes: typeof args.notes === "string" ? args.notes : undefined,
+          timezone: typeof args.timezone === "string" ? args.timezone : undefined,
+          urgent: args.urgent === true,
         });
         return { ok: true, data: { id: booking.id, booking } };
       });
