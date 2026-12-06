@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 type UiMessage = {
   id?: string;
@@ -15,12 +15,15 @@ type SseEvent = {
   [key: string]: unknown;
 };
 
-const STARTERS = [
-  "How do I book an interpreter?",
-  "What is consecutive interpreting?",
-  "What's your cancellation policy?",
-  "Hello!",
-];
+/* Suggestion cards come from the most-asked topics in the logged
+ * transcripts (booking ×5+, languages ×2, interpreting profession ×3,
+ * cancellation), not generic filler. */
+const SUGGESTIONS = [
+  { text: "How do I book an interpreter?", icon: "calendar" },
+  { text: "What languages do you support?", icon: "globe" },
+  { text: "What is consecutive interpreting?", icon: "quote" },
+  { text: "What's your cancellation policy?", icon: "clock" },
+] as const;
 
 const LOCALES = [
   { id: "en", label: "English" },
@@ -41,6 +44,276 @@ function parseSseBlock(block: string): SseEvent | null {
   }
 }
 
+/* ---------- original marks (drawn for this project, no brand assets) ---------- */
+
+function LogoMark({ size = 30 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 32 32"
+      aria-hidden="true"
+      className="logo-mark"
+    >
+      <rect width="32" height="32" rx="9" fill="var(--accent)" />
+      <path
+        d="M12.6 10.2c-3 2.1-3 9.5 0 11.6"
+        stroke="var(--accent-ink)"
+        strokeWidth="2.4"
+        fill="none"
+        strokeLinecap="round"
+      />
+      <path
+        d="M19.4 10.2c3 2.1 3 9.5 0 11.6"
+        stroke="var(--accent-ink)"
+        strokeWidth="2.4"
+        fill="none"
+        strokeLinecap="round"
+      />
+      <circle cx="16" cy="16" r="1.7" fill="var(--accent-ink)" />
+    </svg>
+  );
+}
+
+function SuggestionIcon({ name }: { name: string }) {
+  const common = {
+    width: 18,
+    height: 18,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+  };
+  if (name === "calendar") {
+    return (
+      <svg {...common}>
+        <rect x="3.5" y="5" width="17" height="15" rx="3" />
+        <path d="M3.5 9.5h17M8 3.5v3M16 3.5v3" />
+      </svg>
+    );
+  }
+  if (name === "globe") {
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M3.5 12h17M12 3.5c2.6 2.4 2.6 14.6 0 17M12 3.5c-2.6 2.4-2.6 14.6 0 17" />
+      </svg>
+    );
+  }
+  if (name === "quote") {
+    return (
+      <svg {...common}>
+        <path d="M9 7.5C6.8 8.6 5.5 10.7 5.5 13.2c0 2 1.2 3.3 2.9 3.3 1.5 0 2.6-1.1 2.6-2.6 0-1.4-1-2.5-2.4-2.6.2-1.4 1.2-2.6 2.7-3.3zM18.5 7.5c-2.2 1.1-3.5 3.2-3.5 5.7 0 2 1.2 3.3 2.9 3.3 1.5 0 2.6-1.1 2.6-2.6 0-1.4-1-2.5-2.4-2.6.2-1.4 1.2-2.6 2.7-3.3z" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </svg>
+  );
+}
+
+function SunIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5 5l1.8 1.8M17.2 17.2 19 19M19 5l-1.8 1.8M6.8 17.2 5 19" />
+    </svg>
+  );
+}
+
+function MoonIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" />
+    </svg>
+  );
+}
+
+/* ---------- reply rendering (structure only; engine text is data) ---------- */
+
+type Block =
+  | { kind: "heading"; text: string }
+  | { kind: "p"; text: string }
+  | { kind: "ol"; items: string[] }
+  | { kind: "ul"; items: string[] };
+
+function splitSource(content: string): { body: string; source: string | null } {
+  /* The engine appends "Source: X" as its own line — sometimes followed by
+   * an offer line, so match the line anywhere, not just at the end. */
+  const m = content.match(/^Source:\s*(.+)$/m);
+  if (m && m.index !== undefined) {
+    const body = (
+      content.slice(0, m.index) + content.slice(m.index + m[0].length)
+    )
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+    return { body, source: m[1].trim() };
+  }
+  return { body: content, source: null };
+}
+
+function parseBlocks(text: string): Block[] {
+  const blocks: Block[] = [];
+  let list: { kind: "ol" | "ul"; items: string[] } | null = null;
+  const flush = () => {
+    if (list) {
+      blocks.push(list);
+      list = null;
+    }
+  };
+  for (const raw of text.split("\n")) {
+    const line = raw.trimEnd();
+    if (!line.trim()) {
+      flush();
+      continue;
+    }
+    const ol = line.match(/^(\d+)[.)]\s+(.*)$/);
+    const ul = line.match(/^[-•*]\s+(.*)$/);
+    if (ol) {
+      if (!list || list.kind !== "ol") {
+        flush();
+        list = { kind: "ol", items: [] };
+      }
+      list.items.push(ol[2]!);
+      continue;
+    }
+    if (ul) {
+      if (!list || list.kind !== "ul") {
+        flush();
+        list = { kind: "ul", items: [] };
+      }
+      list.items.push(ul[1]!);
+      continue;
+    }
+    flush();
+    const heading = line.match(/^\*\*(.+)\*\*$/);
+    if (heading) blocks.push({ kind: "heading", text: heading[1]! });
+    else blocks.push({ kind: "p", text: line });
+  }
+  flush();
+  return blocks;
+}
+
+/** Inline **bold** → <strong>. */
+function renderInline(text: string, keyPrefix: string): ReactNode[] {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.filter(Boolean).map((part, i) => {
+    const bold = part.match(/^\*\*([^*]+)\*\*$/);
+    return bold ? (
+      <strong key={`${keyPrefix}-b${i}`}>{bold[1]}</strong>
+    ) : (
+      <span key={`${keyPrefix}-t${i}`}>{part}</span>
+    );
+  });
+}
+
+/** Words fade in (120ms) while the reply is still streaming. */
+function renderWords(text: string, keyPrefix: string): ReactNode[] {
+  const parts = text.split(/(\s+)/);
+  return parts.map((p, i) =>
+    /^\s+$/.test(p) ? (
+      <span key={`${keyPrefix}-s${i}`}>{p}</span>
+    ) : (
+      <span key={`${keyPrefix}-w${i}`} className="w-in">
+        {p}
+      </span>
+    ),
+  );
+}
+
+function renderBody(body: string, streaming: boolean): ReactNode[] {
+  const blocks = parseBlocks(body);
+  return blocks.map((b, i) => {
+    const key = `b${i}`;
+    if (b.kind === "ol") {
+      return (
+        <ol key={key}>
+          {b.items.map((item, j) => (
+            <li key={`${key}-${j}`}>
+              {streaming ? renderWords(item, `${key}-${j}`) : renderInline(item, `${key}-${j}`)}
+            </li>
+          ))}
+        </ol>
+      );
+    }
+    if (b.kind === "ul") {
+      return (
+        <ul key={key}>
+          {b.items.map((item, j) => (
+            <li key={`${key}-${j}`}>
+              {streaming ? renderWords(item, `${key}-${j}`) : renderInline(item, `${key}-${j}`)}
+            </li>
+          ))}
+        </ul>
+      );
+    }
+    if (b.kind === "heading") {
+      return (
+        <p key={key} className="answer-heading">
+          {streaming ? renderWords(b.text, key) : renderInline(b.text, key)}
+        </p>
+      );
+    }
+    return (
+      <p key={key}>
+        {streaming ? renderWords(b.text, key) : renderInline(b.text, key)}
+      </p>
+    );
+  });
+}
+
+/** Follow-up chips: only under the last answer, never on greetings/shorts. */
+function quickRepliesFor(reply: string): string[] {
+  if (reply.length < 140) return [];
+  const t = reply.toLowerCase();
+  if (t.includes("cancel")) {
+    return ["How do I book an interpreter?", "What languages do you support?"];
+  }
+  if (/book|booking|availability|interpreter request/.test(t)) {
+    return [
+      "What's the cancellation policy?",
+      "What languages do you support?",
+      "What is consecutive interpreting?",
+    ];
+  }
+  if (/language|bengali|arabic/.test(t)) {
+    return ["How do I book an interpreter?", "What can you do?"];
+  }
+  if (/interpret|consecutive|simultaneous|terminology/.test(t)) {
+    return ["How do I book an interpreter?", "What languages do you support?"];
+  }
+  return [
+    "How do I book an interpreter?",
+    "What languages do you support?",
+    "What can you do?",
+  ];
+}
+
 export default function Chat() {
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [input, setInput] = useState("");
@@ -53,11 +326,47 @@ export default function Chat() {
   );
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [ratings, setRatings] = useState<Record<string, 1 | -1>>({});
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [atBottom, setAtBottom] = useState(true);
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const scrollRef = useRef<HTMLElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const lastUserTextRef = useRef<string | null>(null);
+
+  /* theme: saved choice, otherwise follow the system */
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      let stored: string | null = null;
+      try {
+        stored = localStorage.getItem("voxrelay-theme");
+      } catch {
+        /* private mode */
+      }
+      setTheme(stored === "light" || stored === "dark" ? stored : mq.matches ? "dark" : "light");
+    };
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => {
+      const next = prev === "dark" ? "light" : "dark";
+      try {
+        localStorage.setItem("voxrelay-theme", next);
+      } catch {
+        /* private mode */
+      }
+      return next;
+    });
+  }, []);
 
   const loadHistory = useCallback(async (cid: string) => {
     try {
@@ -90,9 +399,32 @@ export default function Chat() {
     if (cid) void loadHistory(cid);
   }, [loadHistory]);
 
+  /* auto-scroll only when the user is already near the bottom */
   useEffect(() => {
+    if (atBottom) {
+      bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    }
+  }, [messages, streaming, atBottom]);
+
+  const onScroll = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const near = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    setAtBottom(near);
+  }, []);
+
+  const jumpToLatest = useCallback(() => {
+    setAtBottom(true);
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [messages, streaming]);
+  }, []);
+
+  /* auto-grow textarea; resets (smoothly) when the input clears on send */
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [input]);
 
   const send = useCallback(
     async (text: string) => {
@@ -108,6 +440,7 @@ export default function Chat() {
         { role: "assistant", content: "", done: false },
       ]);
       setStreaming(true);
+      setAtBottom(true);
       const ac = new AbortController();
       abortRef.current = ac;
 
@@ -194,7 +527,8 @@ export default function Chat() {
         });
 
         const cid = window.localStorage.getItem("voxrelay_conversation");
-        if (cid) await loadHistory(cid);
+        // never block the composer on a history refetch
+        if (cid) void loadHistory(cid);
       } catch (e) {
         const msg =
           e instanceof Error && e.name === "AbortError"
@@ -263,164 +597,242 @@ export default function Chat() {
     }
   }, [conversationId, handoffState]);
 
-  const rate = useCallback(
-    async (messageId: string, rating: 1 | -1) => {
-      setRatings((prev) => ({ ...prev, [messageId]: rating }));
-      try {
-        await fetch("/api/feedback", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ messageId, rating }),
-        });
-      } catch {
-        /* feedback is best-effort */
-      }
-    },
-    [],
-  );
+  const rate = useCallback(async (messageId: string, rating: 1 | -1) => {
+    setRatings((prev) => ({ ...prev, [messageId]: rating }));
+    try {
+      await fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messageId, rating }),
+      });
+    } catch {
+      /* feedback is best-effort */
+    }
+  }, []);
 
-  const copyMessage = useCallback(
-    async (m: UiMessage) => {
-      if (!m.id) return;
-      try {
-        await navigator.clipboard.writeText(m.content);
-        setCopiedId(m.id);
-        setTimeout(() => setCopiedId(null), 1500);
-      } catch {
-        /* clipboard unavailable */
-      }
-    },
-    [],
-  );
+  const copyMessage = useCallback(async (m: UiMessage) => {
+    if (!m.id) return;
+    try {
+      await navigator.clipboard.writeText(m.content);
+      setCopiedId(m.id);
+      setTimeout(() => setCopiedId(null), 1500);
+    } catch {
+      /* clipboard unavailable */
+    }
+  }, []);
 
   const dir = locale === "ar" ? "rtl" : "ltr";
+  const lastIdx = messages.length - 1;
+  const nearLimit = input.length >= 900;
 
   return (
     <div className="chat-shell">
       <header className="chat-header">
-        <div>
-          <h1>VoxRelay Assistant</h1>
-          <p className="chat-sub">
-            Sample assistant — replies come from the local rules engine
-          </p>
+        <div className="brand">
+          <LogoMark />
+          <div>
+            <h1 className="chat-title">VoxRelay Assistant</h1>
+            <p className="chat-sub">
+              Sample assistant — replies come from the local rules engine
+            </p>
+          </div>
         </div>
-        <div className="chat-header-actions">
-          <label className="lang-label" htmlFor="lang-select">
+        <div className="header-actions">
+          <label className="visually-hidden" htmlFor="lang-select">
             Language
           </label>
-          <select
-            id="lang-select"
-            value={locale}
-            onChange={(e) =>
-              setLocale(e.target.value as (typeof LOCALES)[number]["id"])
-            }
-            aria-label="Conversation language"
-          >
-            {LOCALES.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.label}
-              </option>
-            ))}
-          </select>
+          <span className="quiet-btn">
+            <select
+              id="lang-select"
+              value={locale}
+              onChange={(e) =>
+                setLocale(e.target.value as (typeof LOCALES)[number]["id"])
+              }
+              aria-label="Conversation language"
+            >
+              {LOCALES.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+          </span>
           <button
             type="button"
-            className="btn btn-human"
+            className="quiet-btn icon-only"
+            onClick={toggleTheme}
+            aria-label={
+              theme === "dark"
+                ? "Switch to light theme"
+                : "Switch to dark theme"
+            }
+          >
+            <span className="theme-icon">
+              {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+            </span>
+          </button>
+          <button
+            type="button"
+            className={`quiet-btn${handoffState === "sent" ? " sent" : ""}`}
             onClick={() => void sendHandoff()}
             disabled={handoffState === "sending"}
           >
-            {handoffState === "sent"
-              ? "Ticket raised ✓"
-              : "Talk to a human"}
+            {handoffState === "sent" ? "Ticket raised ✓" : "Talk to a human"}
           </button>
         </div>
       </header>
 
-      <main
-        className="chat-main"
-        dir={dir}
-        role="log"
-        aria-live="polite"
-        aria-relevant="additions text"
-        aria-label="Conversation"
-      >
+      <main className="chat-main" ref={scrollRef} onScroll={onScroll}>
+        {/* role=log lives on a wrapper — ARIA forbids it on <main> */}
+        <div
+          className="chat-log"
+          dir={dir}
+          role="log"
+          aria-live="polite"
+          aria-relevant="additions text"
+          aria-label="Conversation"
+        >
         {messages.length === 0 && (
-          <div className="chat-empty">
-            <p>Hi! I&apos;m the VoxRelay Assistant. Try one of these:</p>
-            <div className="chips">
-              {STARTERS.map((s) => (
+          <section className="welcome" aria-label="Welcome">
+            <h2 className="welcome-title">
+              Hi — I&apos;m the VoxRelay Assistant.
+            </h2>
+            <p className="welcome-sub">
+              Ask me about booking, languages, or how interpreting works — or
+              start with one of these:
+            </p>
+            <div className="suggestions">
+              {SUGGESTIONS.map((s, i) => (
                 <button
-                  key={s}
+                  key={s.text}
                   type="button"
-                  className="chip"
-                  onClick={() => void send(s)}
+                  className="suggestion-card"
+                  style={{ "--i": i } as React.CSSProperties}
+                  onClick={() => void send(s.text)}
                   disabled={streaming}
                 >
-                  {s}
+                  <span className="suggestion-icon">
+                    <SuggestionIcon name={s.icon} />
+                  </span>
+                  <span>{s.text}</span>
                 </button>
               ))}
             </div>
-          </div>
+          </section>
         )}
 
-        {messages.map((m, i) => (
-          <article
-            key={m.id ?? `local-${i}`}
-            className={`bubble bubble-${m.role}`}
-          >
-            <div className="bubble-role">
-              {m.role === "user" ? "You" : "Assistant"}
-            </div>
-            <div className="bubble-content">
-              {m.content}
-              {m.role === "assistant" && !m.done && (
-                <span className="typing" aria-label="Assistant is typing">
-                  ▍
+        {messages.map((m, i) => {
+          const isLast = i === lastIdx;
+          const { body, source } = splitSource(m.content);
+          const streamingThis = m.role === "assistant" && !m.done;
+          const chips =
+            m.role === "assistant" &&
+            m.done &&
+            !m.failed &&
+            isLast &&
+            !error &&
+            quickRepliesFor(m.content);
+
+          return (
+            <article
+              key={m.id ?? `local-${i}`}
+              className={`msg msg-${m.role}`}
+              aria-label={m.role === "user" ? "You" : "Assistant"}
+            >
+              {m.role === "assistant" && (
+                <span className="msg-avatar" aria-hidden="true">
+                  <LogoMark size={28} />
                 </span>
               )}
-            </div>
-            {m.role === "assistant" && m.done && !m.failed && (
-              <div className="bubble-actions">
-                <button
-                  type="button"
-                  className="btn-icon"
-                  onClick={() => void copyMessage(m)}
-                  disabled={!m.id}
-                  aria-label="Copy answer"
-                >
-                  {copiedId === m.id ? "Copied" : "Copy"}
-                </button>
-                <button
-                  type="button"
-                  className={`btn-icon ${m.id && ratings[m.id] === 1 ? "active" : ""}`}
-                  onClick={() => m.id && void rate(m.id, 1)}
-                  disabled={!m.id}
-                  aria-label="Thumbs up"
-                  aria-pressed={m.id ? ratings[m.id] === 1 : false}
-                >
-                  👍
-                </button>
-                <button
-                  type="button"
-                  className={`btn-icon ${m.id && ratings[m.id] === -1 ? "active" : ""}`}
-                  onClick={() => m.id && void rate(m.id, -1)}
-                  disabled={!m.id}
-                  aria-label="Thumbs down"
-                  aria-pressed={m.id ? ratings[m.id] === -1 : false}
-                >
-                  👎
-                </button>
+              <div className="msg-col">
+                {m.role === "user" ? (
+                  <div className="user-bubble">{m.content}</div>
+                ) : (
+                  <div className="msg-body">
+                    {body.length > 0 && renderBody(body, streamingThis)}
+                    {source && (
+                      <span className="source-chip">Source: {source}</span>
+                    )}
+                    {streamingThis && body.length === 0 && (
+                      <span
+                        className="thinking"
+                        aria-label="Assistant is typing"
+                      >
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {m.role === "assistant" && m.done && !m.failed && (
+                  <div className="msg-actions">
+                    <button
+                      type="button"
+                      className={`btn-icon${copiedId === m.id ? " pop" : ""}`}
+                      onClick={() => void copyMessage(m)}
+                      disabled={!m.id}
+                      aria-label="Copy answer"
+                    >
+                      Copy
+                      {copiedId === m.id && (
+                        <span className="tooltip" role="status">
+                          Copied
+                        </span>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      className={`btn-icon${m.id && ratings[m.id] === 1 ? " active pop" : ""}`}
+                      onClick={() => m.id && void rate(m.id, 1)}
+                      disabled={!m.id}
+                      aria-label="Thumbs up"
+                      aria-pressed={m.id ? ratings[m.id] === 1 : false}
+                    >
+                      👍
+                    </button>
+                    <button
+                      type="button"
+                      className={`btn-icon${m.id && ratings[m.id] === -1 ? " active pop" : ""}`}
+                      onClick={() => m.id && void rate(m.id, -1)}
+                      disabled={!m.id}
+                      aria-label="Thumbs down"
+                      aria-pressed={m.id ? ratings[m.id] === -1 : false}
+                    >
+                      👎
+                    </button>
+                  </div>
+                )}
+
+                {m.failed && (
+                  <div className="msg-failed">
+                    <span>Reply failed.</span>
+                    <button type="button" className="btn" onClick={retry}>
+                      Retry
+                    </button>
+                  </div>
+                )}
+
+                {chips && chips.length > 0 && (
+                  <div className="quick-replies" aria-label="Suggested follow-ups">
+                    {chips.map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        className="chip"
+                        onClick={() => void send(c)}
+                        disabled={streaming}
+                      >
+                        {c}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
-            )}
-            {m.failed && (
-              <div className="bubble-failed">
-                <span>Reply failed.</span>
-                <button type="button" className="btn" onClick={retry}>
-                  Retry
-                </button>
-              </div>
-            )}
-          </article>
-        ))}
+            </article>
+          );
+        })}
 
         {error && !messages.some((m) => m.failed) && (
           <div className="error-banner" role="alert">
@@ -431,43 +843,62 @@ export default function Chat() {
           </div>
         )}
 
-        <div ref={bottomRef} />
-      </main>
-
-      <footer className="chat-composer">
-        <textarea
-          ref={inputRef}
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              void send(input);
-            }
-          }}
-          placeholder="Type a message… (Enter to send, Shift+Enter for newline)"
-          maxLength={1000}
-          rows={2}
-          aria-label="Message"
-        />
-        {streaming ? (
-          <button type="button" className="btn btn-stop" onClick={stop}>
-            Stop
-          </button>
-        ) : (
+        {!atBottom && messages.length > 0 && (
           <button
             type="button"
-            className="btn btn-send"
-            onClick={() => void send(input)}
-            disabled={!input.trim()}
+            className="jump-latest"
+            onClick={jumpToLatest}
           >
-            Send
+            Jump to latest ↓
           </button>
         )}
-      </footer>
-      <p className="composer-hint">
-        {input.length}/1000 · Sample assistant content — not VoxRelay policy
-      </p>
+
+          <div ref={bottomRef} />
+        </div>
+      </main>
+
+      <div className="composer-wrap">
+        <div className="chat-composer">
+          <textarea
+            ref={inputRef}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                void send(input);
+              }
+            }}
+            placeholder="Type a message… (Enter to send, Shift+Enter for newline)"
+            maxLength={1000}
+            rows={1}
+            aria-label="Message"
+          />
+          {nearLimit && (
+            <span
+              className={`char-count${input.length >= 980 ? " warn" : ""}`}
+              aria-live="polite"
+            >
+              {input.length}/1000
+            </span>
+          )}
+          {streaming ? (
+            <button type="button" className="btn btn-stop" onClick={stop}>
+              Stop
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-send"
+              onClick={() => void send(input)}
+              disabled={!input.trim()}
+            >
+              Send
+            </button>
+          )}
+        </div>
+        <p className="footer-notice">Sample content, not VoxRelay policy</p>
+      </div>
     </div>
   );
 }
