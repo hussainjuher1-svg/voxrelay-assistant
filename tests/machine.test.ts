@@ -353,10 +353,11 @@ describe("off-topic + frustration (tasks 4/6)", () => {
     expect(r.text).toMatch(/human/);
   });
 
-  it("2 unrecognized messages in a row -> handoff", async () => {
+  it("3 consecutive unrecognized messages -> handoff (Phase 3C threshold)", async () => {
     const h = harness();
     await h.send("blarghzoop");
-    const r = await h.send("qwertyuiop");
+    await h.send("qwertyuiop");
+    const r = await h.send("zxcvbnm"); // 3 unknowns -> handoff
     expect(h.handoffs).toHaveLength(1);
     expect(h.handoffs[0]?.reason).toBe("repeated_unrecognized_messages");
     expect(r.text).toMatch(/team|human/);
@@ -470,7 +471,8 @@ describe("session persistence + refresh (task 2 / acceptance 10)", () => {
     const h = harness();
     await h.send("book a Bengali phone interpreter tomorrow at 3pm");
     await h.send("blarghzoop");
-    const r = await h.send("qwertyuiop"); // 2 unknowns -> handoff
+    await h.send("qwertyuiop");
+    const r = await h.send("zxcvbnm"); // 3 unknowns (Phase 3C threshold) -> handoff
     expect(h.handoffs).toHaveLength(1);
     expect(h.state.flow).toBe("booking");
     expect(h.state.fields.date).toBe("2026-12-07");

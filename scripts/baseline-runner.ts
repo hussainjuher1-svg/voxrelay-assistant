@@ -30,6 +30,7 @@
  */
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import {
   runDialog,
   freshState,
@@ -52,7 +53,25 @@ function mulberry32(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-Math.random = mulberry32(20261206);
+
+/**
+ * Phase 3C (item 6): fresh deps per eval row — each row gets its OWN store
+ * and a stub handoff (`t-eval-N`), so the runner shares no counters/tickets
+ * between questions and can NEVER create a real ticket (no DB, no network).
+ */
+export function createEvalDeps(): DialogDeps {
+  let evalHandoffCounter = 0;
+  return {
+    store: new MemoryBookingStore(),
+    now: () => new Date(2026, 11, 6, 10, 0, 0),
+    handoff: async () => `t-eval-${++evalHandoffCounter}`,
+  };
+}
+
+/** Fresh session id for row i — every question runs in its own session. */
+export function evalConversationId(i: number): string {
+  return `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
+}
 
 /* ------------------------------------------------------------------ */
 /* minimal CSV parser (BOM, CRLF, quoted fields, "" escapes)          */
@@ -326,6 +345,9 @@ const CLASSES: Klass[] = [
 /* ------------------------------------------------------------------ */
 
 async function main() {
+  // deterministic PRNG (variant picks are random in the engine) — seeded
+  // here, not at module scope, so importing this file in tests is inert
+  Math.random = mulberry32(20261206);
   const csvPath = path.join(
     process.cwd(),
     "evals",
@@ -334,13 +356,6 @@ async function main() {
   );
   const rows = parseCsv(readFileSync(csvPath, "utf8"));
   console.log(`loaded ${rows.length} questions`);
-
-  let handoffCounter = 0;
-  const deps: DialogDeps = {
-    store: new MemoryBookingStore(),
-    now: () => new Date(2026, 11, 6, 10, 0, 0),
-    handoff: async () => `t-base-${++handoffCounter}`,
-  };
 
   const raw: Array<Omit<Result, "class">> = [];
   const t0 = Date.now();
@@ -351,10 +366,13 @@ async function main() {
     const isFollowUp = category === "Follow-up and context handling";
     const previous = isFollowUp && i > 0 ? rows[i - 1]! : null;
 
+    // Phase 3C (item 6): fresh session state per question — no shared
+    // counters/tickets across rows.
+    const deps = createEvalDeps();
     let state = freshState();
     let history: string[] = [];
     let last: string | null = null;
-    const cid = `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
+    const cid = evalConversationId(i);
 
     // turn 1: the preceding row (multi-turn mode only)
     if (previous) {
@@ -761,7 +779,14 @@ async function main() {
   console.log(`\nwrote docs/agent-upgrade/baseline-001.md + evals/reports/baseline-001.json`);
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+// Run main() only when executed directly (`npx tsx scripts/baseline-runner.ts`);
+// importing this module (tests) must not start a run.
+const isMain =
+  process.argv[1] !== undefined &&
+  import.meta.url === pathToFileURL(process.argv[1]).href;
+if (isMain) {
+  main().catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
+}

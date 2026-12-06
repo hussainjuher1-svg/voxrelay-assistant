@@ -15,8 +15,9 @@ import { classify } from "../rules/classify";
 import { decideReply, trailingSameIntentCount } from "../rules/reply";
 import { normalize } from "../rules/normalize";
 import { knowledgeReply, type KnowledgeAnswer } from "../knowledge/answer";
+import { canonicalize } from "../knowledge/tokenize";
 import { getKnowledge } from "../knowledge/loader";
-import { loadIntents } from "../rules/load";
+import { loadComplaintLexicon, loadIntents, loadVocab } from "../rules/load";
 import {
   TOPICS,
   asksForTopic,
@@ -276,6 +277,24 @@ export async function runDialog(
     }
   };
 
+  /* ---------- Phase 3C (fix 7): session state expires after inactivity ---------- */
+  if (state.lastActiveAt) {
+    const ageMs = now.getTime() - Date.parse(state.lastActiveAt);
+    if (
+      Number.isFinite(ageMs) &&
+      ageMs > assistantConfig.dialog.stateTtlMinutes * 60_000
+    ) {
+      state = freshState();
+      push({
+        step: "update_session_state",
+        action: "session_expired",
+        durationMs: 0,
+        success: true,
+        note: `idle>${assistantConfig.dialog.stateTtlMinutes}m`,
+      });
+    }
+  }
+
   /* ---------- phase A: normalize ---------- */
   const clean = sanitizeUserText(input.text, 500);
   await timed("normalize", { note: `chars=${clean.length}` }, () => undefined);
@@ -343,7 +362,20 @@ export async function runDialog(
     "update_session_state",
     { intent },
     () => {
-      if (cls.intent === "unknown") state.unknownCount += 1;
+      if (cls.intent === "unknown") {
+        // Phase 3C (fix 4): gibberish is neutral for frustration and only
+        // counts toward unknown_count once every gibberishCountEvery turns.
+        if (!isGibberish(clean)) {
+          state.unknownCount += 1;
+        } else if (
+          state.lastGibberishCountedTurn === null ||
+          state.turn - state.lastGibberishCountedTurn >=
+            assistantConfig.rules.gibberishCountEvery
+        ) {
+          state.unknownCount += 1;
+          state.lastGibberishCountedTurn = state.turn;
+        }
+      }
       if (cls.intent === "insult_frustration") state.frustrationCount += 1;
       state.lastIntent = cls.intent;
     },
@@ -382,7 +414,7 @@ export async function runDialog(
       .map((h) => sanitizeUserText(h, 60))
       .join(" | ");
     return sanitizeUserText(
-      `flow=${state.flow}; awaiting=${state.awaiting}; fields: ${describeFields(state.fields)}; lastIntent=${state.lastIntent}; unknowns=${state.unknownCount}; frustrations=${state.frustrationCount}; recent: ${recent}`,
+      `flow=${state.flow}; awaiting=${state.awaiting}; fields: ${describeFields(state.fields)}; lastIntent=${state.lastIntent}; unknowns=${state.unknownCount}; frustrations=${state.frustrationCount}; handoff=${state.handoffState ?? "none"}${state.handoffTicket ? `:${state.handoffTicket}` : ""}; recent: ${recent}`,
       500,
     );
   };
@@ -398,16 +430,24 @@ export async function runDialog(
   const decideIdle = (current: string): Decision => {
     const trailing = trailingSameIntentCount(history, intent);
     if (intent === "unknown") {
-      // Phase 3B: knowledge answers don't count as "not understanding" —
-      // only consecutive turns WITHOUT an answer escalate.
-      if (state.unansweredUnknowns + 1 >= assistantConfig.rules.escalateAfter) {
+      // Phase 3C (fix 4): gibberish gets a friendly nudge — never a handoff,
+      // never frustration, and it must not preempt retrieval of real questions.
+      if (isGibberish(current)) {
+        push({
+          step: "build_reply",
+          action: "gibberish_nudge",
+          durationMs: 0,
+          success: true,
+        });
         return {
-          kind: "handoff",
-          reason: "repeated_unrecognized_messages",
-          apology: "I'm sorry — I keep not understanding, and I don't want to keep you stuck.",
-          action: "handoff",
+          kind: "reply",
+          text: GIBBERISH_NUDGE,
+          action: "gibberish_nudge",
         };
       }
+      // Phase 3C (fix 1): ALWAYS attempt retrieval first. A message that
+      // matches a knowledge entry gets its normal answer — the handoff (if
+      // the threshold is met) is decided in consume() only after a miss.
       return {
         kind: "tool",
         tool: "search_knowledge",
@@ -1104,10 +1144,29 @@ export async function runDialog(
   let terminal: string | null = null;
   let lastTool: { name: string; result: ToolResult; decision: Decision } | null = null;
 
+  /** Phase 3C (fix 3): the short "already handed off" notice (with ticket id). */
+  const handoffNotice = (): string =>
+    state.handoffTicket
+      ? `A person has your chat (ticket ${state.handoffTicket}). You can keep asking me things here meanwhile.`
+      : "A person has your chat. You can keep asking me things here meanwhile.";
+
   const executeHandoff = async (
     reason: string,
     apology: string,
   ): Promise<string> => {
+    // Phase 3C (fix 3): ONE ticket per conversation — while a handoff is
+    // open, repeat the notice instead of filing (and apologising) again.
+    if (state.handoffState === "open") {
+      push({
+        step: "execute",
+        tool: "handoff_to_human",
+        action: "already_open",
+        durationMs: 0,
+        success: true,
+        note: state.handoffTicket ?? "no-ticket",
+      });
+      return handoffNotice();
+    }
     const t0 = Date.now();
     const args = {
       reason,
@@ -1135,6 +1194,8 @@ export async function runDialog(
     });
     const ticket =
       result.ok && result.data.ticket ? String(result.data.ticket) : null;
+    state.handoffState = "open";
+    state.handoffTicket = ticket;
     return handoffReply(apology, ticket);
   };
 
@@ -1289,6 +1350,28 @@ export async function runDialog(
   async function routeTurn(
     _last: null,
   ): Promise<Decision> {
+    /* Phase 3C (fix 5): leaving the handoff state — "never mind" /
+     * "continue" / "talk to bot" mark it user-resumed and clear counters,
+     * then the message is processed normally (a clear question is answered). */
+    if (state.handoffState === "open") {
+      const resumed =
+        /\bnever ?mind\b|\bnevermind\b|\bcontinue\b|\btalk to bot\b/.test(
+          normalize(clean),
+        );
+      if (resumed) {
+        state.handoffState = "user_resumed";
+        state.unansweredUnknowns = 0;
+        state.unknownCount = 0;
+        state.frustrationCount = 0;
+        push({
+          step: "update_session_state",
+          action: "handoff_user_resumed",
+          durationMs: 0,
+          success: true,
+        });
+      }
+    }
+
     /* Phase 3B (fix 8): style feedback works everywhere, even mid-flow */
     if (intent === "meta_style") {
       const style = pickStyle(clean);
@@ -1501,19 +1584,36 @@ export async function runDialog(
       });
       tone = d.tone;
       escalated = d.escalated;
-      if (
-        intent === "unknown" &&
-        state.unansweredUnknowns + 1 >= assistantConfig.rules.escalateAfter
-      ) {
-        return {
-          kind: "handoff",
-          reason: "repeated_unrecognized_messages",
-          apology: "I'm sorry — I keep not understanding, and I don't want to keep you stuck.",
-          action: "handoff",
-        };
-      }
       const suffix =
         consumed.decision.kind === "tool" ? (consumed.decision.backSuffix ?? "") : "";
+      if (intent === "unknown") {
+        // Phase 3C (fix 1/3): handoff only after a retrieval miss — and only
+        // ONCE per conversation; while it is open, later unknowns get the
+        // short notice (no second ticket, no repeated apology).
+        if (state.handoffState === "open") {
+          push({
+            step: "build_reply",
+            action: "handoff_notice",
+            durationMs: 0,
+            success: true,
+          });
+          return {
+            kind: "reply",
+            text: handoffNotice() + suffix,
+            action: "handoff_notice",
+          };
+        }
+        if (
+          state.unansweredUnknowns + 1 >= assistantConfig.rules.handoffAfter
+        ) {
+          return {
+            kind: "handoff",
+            reason: "repeated_unrecognized_messages",
+            apology: APOLOGY_STICKY,
+            action: "handoff",
+          };
+        }
+      }
       let fallback = d.text;
       const defsF = excludedDefs();
       if (defsF.length) fallback = stripMentions(fallback, defsF) ?? EXCLUDED_FALLBACK;
@@ -1536,13 +1636,19 @@ export async function runDialog(
   });
 
   state = appendSteps(state, steps);
-  // Phase 3B: track unknown turns that produced no knowledge answer
-  // (a successful knowledge retrieval, or any other intent, resets it).
-  if (intent === "unknown" && !retrieval) {
-    state.unansweredUnknowns += 1;
-  } else {
+  // Phase 3C (fix 2): counters reset after ANY confidently understood message
+  // (a knowledge answer or a known intent). Gibberish is neutral: it never
+  // touches frustration or the handoff counter (unknownCount was already
+  // bumped sparsely in phase C). Non-gibberish unknowns without an answer
+  // count toward the handoff threshold (decided in consume()).
+  if (intent !== "unknown" || retrieval) {
     state.unansweredUnknowns = 0;
+    state.unknownCount = 0;
+    if (intent !== "insult_frustration") state.frustrationCount = 0;
+  } else if (!isGibberish(clean)) {
+    state.unansweredUnknowns += 1;
   }
+  state.lastActiveAt = now.toISOString();
   state = { ...state, lastReply: outText };
 
   return {
@@ -1567,3 +1673,50 @@ export async function runDialog(
 // re-export for convenience in tests / provider
 export { normalizeState, freshState };
 export type { DialogState };
+
+/* ---------- Phase 3C: sticky-handoff-loop fixes (bug fix only) ---------- */
+
+/** Sticky-handoff apology — shown at most once per conversation (then notices). */
+const APOLOGY_STICKY =
+  "I'm sorry — I keep not understanding, and I don't want to keep you stuck.";
+
+/** Friendly nudge for inputs with no real words — never a handoff, never frustration. */
+const GIBBERISH_NUDGE =
+  "I didn't catch that. Try a word or two, like 'book' or 'interpretation'";
+
+/**
+ * Phase 3C (fix 4): gibberish = the message contains no real word.
+ * "Real" = any token appearing in the intent patterns / variants / knowledge
+ * terms / complaint lexicon (normalized), or its canonical stem. Single-token
+ * inputs need a real token of length >= 2; long fragments (> 6 chars) are
+ * always treated as real words so loop-prone probes still count as unknowns.
+ */
+const isGibberish = (text: string): boolean => {
+  const words = normalize(text)
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+  if (words.length === 0) return true;
+  if (words.some((w) => w.length > 6)) return false;
+  const anchor = new Set<string>();
+  const add = (t: string): void => {
+    for (const w of normalize(t).split(" ").filter(Boolean)) anchor.add(w);
+  };
+  for (const w of loadVocab()) add(w);
+  const lex = loadComplaintLexicon();
+  for (const w of lex.words) add(w);
+  for (const p of lex.phrases) add(p);
+  for (const def of loadIntents()) {
+    for (const v of [
+      ...def.patterns,
+      ...(def.variants.casual ?? []),
+      ...(def.variants.formal ?? []),
+      ...(def.variants.escalated ?? []),
+    ]) {
+      add(v);
+    }
+  }
+  const real = (w: string): boolean =>
+    anchor.has(w) || anchor.has(canonicalize([w])[0]);
+  if (words.length === 1) return !(words[0].length >= 2 && real(words[0]));
+  return !words.some(real);
+};

@@ -119,6 +119,10 @@ export const assistantConfig = {
     },
     /** After N frustrations/unknowns in a row, offer the human handoff. */
     escalateAfter: 2,
+    /** Phase 3C: consecutive unknowns (with no knowledge answer) before handoff. */
+    handoffAfter: 3,
+    /** Phase 3C: gibberish inputs count toward unknown_count only every Nth turn. */
+    gibberishCountEvery: 3,
     /** Word-by-word simulated stream delay (ms); env override for tests. */
     streamDelayMs: Number(process.env.RULES_STREAM_DELAY_MS ?? 12),
   },
@@ -150,6 +154,8 @@ export const assistantConfig = {
     toolRetries: 1,
     /** an invalid field value is re-asked once, then handoff */
     invalidFieldReasks: 1,
+    /** Phase 3C: dialog state expires after this many minutes of inactivity. */
+    stateTtlMinutes: 30,
     rateLimit: {
       sessionPerMin: Number(process.env.DIALOG_RATE_LIMIT_SESSION ?? 30),
       ipPerMin: Number(process.env.DIALOG_RATE_LIMIT_IP ?? 120),

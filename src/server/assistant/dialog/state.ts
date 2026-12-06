@@ -82,6 +82,14 @@ export type DialogState = {
   recentAnswers: Array<{ kind: string; id: string; turn: number }>;
   /** consecutive UNKNOWN turns that produced no knowledge answer */
   unansweredUnknowns: number;
+  /** Phase 3C: handoff lifecycle — one open ticket per conversation */
+  handoffState: "open" | "user_resumed" | null;
+  /** Phase 3C: ticket id of the conversation's (single) open handoff */
+  handoffTicket: string | null;
+  /** Phase 3C: last turn a gibberish input counted toward unknownCount */
+  lastGibberishCountedTurn: number | null;
+  /** Phase 3C: ISO timestamp of last activity — state expires after TTL */
+  lastActiveAt: string | null;
 };
 
 export function freshState(): DialogState {
@@ -112,6 +120,10 @@ export function freshState(): DialogState {
     awaitingTerm: false,
     recentAnswers: [],
     unansweredUnknowns: 0,
+    handoffState: null,
+    handoffTicket: null,
+    lastGibberishCountedTurn: null,
+    lastActiveAt: null,
   };
 }
 
@@ -190,6 +202,15 @@ export function normalizeState(raw: unknown): DialogState {
     unansweredUnknowns: Number.isFinite(r.unansweredUnknowns)
       ? Number(r.unansweredUnknowns)
       : 0,
+    handoffState:
+      r.handoffState === "open" || r.handoffState === "user_resumed"
+        ? r.handoffState
+        : null,
+    handoffTicket: typeof r.handoffTicket === "string" ? r.handoffTicket : null,
+    lastGibberishCountedTurn: Number.isFinite(r.lastGibberishCountedTurn)
+      ? Number(r.lastGibberishCountedTurn)
+      : null,
+    lastActiveAt: typeof r.lastActiveAt === "string" ? r.lastActiveAt : null,
   };
 }
 
