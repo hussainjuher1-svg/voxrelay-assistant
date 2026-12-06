@@ -70,6 +70,16 @@ const NOT_A_LANGUAGE = new Set([
   "interpreter", "interpreters", "interpreting", "translation", "translator",
   "translators", "language", "languages", "speaking", "speak", "someone",
   "available", "confirm", "confirmed", "request", "requesting", "send",
+  /* Phase 5: the verb in front of "interpreter" is not a language name */
+  "do", "does", "did", "you", "we", "they", "i", "support", "supports",
+  "offer", "offers", "cover", "covers", "provide", "provides", "arrange",
+  "available", "supported", "need", "needs", "use", "using", "hire",
+  "why", "how", "when", "where", "what", "which", "who", "if", "and", "or",
+  /* Phase 5: romanized South-Asian function words are not language names
+   * ("amar ekjon interpreter lagbe" asked for one, it did not name "Ekjon"). */
+  "ekjon", "ekta", "ek", "amar", "amake", "ami", "apni", "apnar", "lagbe",
+  "lagbo", "dorkar", "chai", "chaiy", "koro", "korte", "kotha", "bolun",
+  "kal", "aj", "dupure", "bikal", "somoy", "tar", "ami", "please", "kindly",
 ]);
 
 function cap(s: string): string {

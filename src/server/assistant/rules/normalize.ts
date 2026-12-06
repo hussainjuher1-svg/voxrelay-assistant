@@ -63,6 +63,12 @@ const CASUAL_MARKERS = new Set([
 export function basicNormalize(text: string): string {
   return text
     .toLowerCase()
+    /* Phase 5: "sick of this" is an idiom, not an illness. */
+    .replace(/\bsick\s+(?:and\s+)?(?:tired\s+)?of\b/g, "tired of")
+    /* Phase 5: "no-show" is a booking term, not the word "no" — keep it as one
+     * token so "what is a no-show" reaches the knowledge base instead of the
+     * negative intent. */
+    .replace(/\bno[-\s]?shows?\b/g, (m) => (m.endsWith("s") ? "noshows" : "noshow"))
     .replace(/[’']/g, "")
     .replace(/[^\p{L}\p{N}\s]/gu, " ")
     .replace(/\s+/g, " ")

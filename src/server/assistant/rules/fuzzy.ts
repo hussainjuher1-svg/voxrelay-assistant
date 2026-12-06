@@ -98,7 +98,24 @@ export function fuzzyMatch(
   if (word.length < pattern.length) return false;
   if (repeatExtension(pattern, word)) return true;
 
+  /* Phase 5: short pattern tokens carry too little signal to fuzz freely.
+   * "dose" fuzzing to "does" turned "how much does it cost" into a medicine
+   * question. 4-letter patterns may take ONE substitution ("what" ~ "whst"),
+   * 3 letters or fewer must be exact or a plain elongation ("hi" <- "hii"). */
+  if (pattern.length <= 3) return false;
+
   const distance = editDistance(pattern, word);
+  if (pattern.length === 4) {
+    if (distance > 1) return false;
+    /* A swap of the last two letters is almost always a different word
+     * ("dose" / "does", "from" / "form"), while a swap in the middle is the
+     * classic typo ("waht" / "what"). Only the middle swap passes. */
+    const lastTwoSwap =
+      pattern.slice(0, 2) === word.slice(0, 2) &&
+      pattern[2] === word[3] &&
+      pattern[3] === word[2];
+    if (lastTwoSwap) return false;
+  }
   const maxDistance =
     pattern.length < thresholds.minWordLength
       ? thresholds.maxDistanceShort

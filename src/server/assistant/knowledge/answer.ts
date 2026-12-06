@@ -13,6 +13,7 @@
 import { retrieve, type RetrievalHit } from "./retriever";
 import { tokenizeText } from "./tokenize";
 import { getKnowledge } from "./loader";
+import { editDistance } from "../rules/fuzzy";
 
 export type KnowledgeAnswer = {
   text: string;
@@ -145,6 +146,10 @@ export function distinctionTerms(query: string): [string, string] | null {
   if (!m) return null;
   const clean = (t: string) =>
     t
+      // "what is X" / "define X" / "the meaning of X" are a delivery
+      // wrapper, not part of the term
+      .replace(/^(?:what(?:'s| is| are)|tell me about|define|explain)\s+/i, "")
+      .replace(/^(?:the\s+)?(?:meaning|definition)\s+of\s+/i, "")
       .replace(/^(?:the|a|an)\s+/i, "")
       .replace(/[.?!,;:]+$/g, "")
       .replace(/^["'“”]|["'“”]$/g, "")
@@ -152,8 +157,40 @@ export function distinctionTerms(query: string): [string, string] | null {
   const a = clean(m[1] ?? "");
   const b = clean(m[2] ?? "");
   if (!a || !b || a.length > 40 || b.length > 40) return null;
+  if (a.split(/\s+/).length > 4 || b.split(/\s+/).length > 4) return null;
   if (!VS_CUE.test(text) && !text.includes("between")) return null;
   return [a, b];
+}
+
+/** Does this term reach a real entry at all? */
+function resolveSide(term: string): boolean {
+  const hit = retrieve(term, null);
+  return Boolean(hit.top) && hit.tier !== "low" && hit.overlap > 0;
+}
+
+/**
+ * Closest word in the knowledge base to a misspelled term (one or two edits,
+ * same first letter, length >= 5). Used only to rescue the two sides of a
+ * "difference between X and Y" question — never to invent an answer.
+ */
+function nearestKnowledgeWord(term: string): string | null {
+  const lower = term.toLowerCase().trim();
+  if (lower.length < 5) return null;
+  const words = new Set<string>();
+  for (const e of getKnowledge().entries) {
+    for (const w of `${e.title} ${e.keywords.join(" ")}`.toLowerCase().split(/[^a-z]+/)) {
+      if (w.length >= 5) words.add(w);
+    }
+  }
+  let best: { word: string; d: number } | null = null;
+  for (const w of words) {
+    if (w[0] !== lower[0]) continue;
+    const d = editDistance(lower, w);
+    if (d <= (lower.length >= 8 ? 2 : 1) && (!best || d < best.d)) {
+      best = { word: w, d };
+    }
+  }
+  return best?.word ?? null;
 }
 
 /** First sentence of an entry's answer, case-normalised for inline use. */
@@ -187,7 +224,12 @@ export function distinctionReply(
     if (!/compared with|difference|versus| vs /i.test(e.title)) return false;
     const a = first.toLowerCase().slice(0, 4);
     const b = second.toLowerCase().slice(0, 4);
-    return title.includes(a) && title.includes(b);
+    const a2 = (nearestKnowledgeWord(first) ?? first).toLowerCase().slice(0, 4);
+    const b2 = (nearestKnowledgeWord(second) ?? second).toLowerCase().slice(0, 4);
+    return (
+      (title.includes(a) || title.includes(a2)) &&
+      (title.includes(b) || title.includes(b2))
+    );
   });
   if (authored) {
     const text = authored.answer.startsWith("[TODO")
@@ -209,16 +251,24 @@ export function distinctionReply(
   }
 
   const pass = { ...(opts ?? {}), excludeEntryIds: contrastIds };
-  const a = retrieve(first, null, pass);
-  const b = retrieve(second, null, pass);
+  /* A typo on one or both sides must not turn into a two-entry dump:
+   * "interpretaion vs translation" is still the interpretation question. */
+  const fixSide = (term: string): string => {
+    if (resolveSide(term)) return term;
+    return nearestKnowledgeWord(term) ?? term;
+  };
+  const aTerm = fixSide(first);
+  const bTerm = fixSide(second);
+  const a = retrieve(aTerm, null, pass);
+  const b = retrieve(bTerm, null, pass);
   if (!a.top || !b.top) return null;
   if (a.top.entryId === b.top.entryId) return null;
   if (a.overlap === 0 || b.overlap === 0) return null;
   if (a.tier === "low" || b.tier === "low") return null;
 
   const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-  const lineA = `${cap(first)}: ${gist(a.top.answer)}`;
-  const lineB = `${cap(second)}: ${gist(b.top.answer)}`;
+  const lineA = `${cap(aTerm)}: ${gist(a.top.answer)}`;
+  const lineB = `${cap(bTerm)}: ${gist(b.top.answer)}`;
   const sources = Array.from(
     new Set([a.top.fileTitle, b.top.fileTitle]),
   ).join("; ");

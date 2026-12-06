@@ -17,6 +17,18 @@ patterns:
   - reserve
   - schedule an appointment
   - need a translator
+  # Phase 5: romanized / Spanish requests for an interpreter
+  - necesito un interprete
+  - necesito interprete
+  - necesito un traductor
+  - necesito traductor
+  - quiero un interprete
+  - interprete
+  - traductor
+  - interpreter lagbe
+  - interpreter chai
+  - dobor
+  - dobhasi
 variants:
   casual:
     - Sure — let's get that started. What do you need?

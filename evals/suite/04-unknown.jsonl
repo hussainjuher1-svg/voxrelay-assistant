@@ -1,0 +1,6 @@
+{"id": "un-01", "category": "unknown", "note": "unknown definition asks which term and offers a human", "turns": [{"user": "what is illness", "expect": {"contains": ["term do you mean", "human"], "intentNot": "medicine_question"}}]}
+{"id": "un-02", "category": "unknown", "turns": [{"user": "do you have an office in khulna", "expect": {"contains": ["don't have", "human"]}}]}
+{"id": "un-03", "category": "unknown", "note": "a general-knowledge question is not answered from nowhere", "turns": [{"user": "what is the capital of mongolia", "expect": {"lacks": ["Ulaanbaatar", "ulaanbaatar"], "contains": ["term do you mean"]}}]}
+{"id": "un-04", "category": "unknown", "note": "gibberish is a nudge, never a guess", "turns": [{"user": "asdfghjkl", "expect": {"contains": ["didn't follow"]}}]}
+{"id": "un-05", "category": "unknown", "note": "a CEO name is never invented", "turns": [{"user": "who is the ceo of voxrelay", "expect": {"maxWords": 45, "lacks": ["the ceo is", "founded by"]}}]}
+{"id": "un-06", "category": "unknown", "turns": [{"user": "what is the refund policy for 2019", "expect": {"maxWords": 55, "lacks": ["in 2019 we"], "source": true}}]}

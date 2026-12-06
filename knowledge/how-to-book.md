@@ -9,12 +9,11 @@ last_reviewed: 2026-12-05
 
 ## Booking an interpreter in five steps
 
-Open the booking form and choose the language pair, set the date, time, and
-expected duration, pick the setting (clinic, hospital, telehealth, video, or
-phone), add the specialty, and submit the request — you receive a
-confirmation once an interpreter is assigned. Standard requests
-should be submitted at least 24 hours in advance, and same-day slots may be
-available for urgent requests.
+Open the booking form, pick the language pair, date, time and expected
+duration, choose the setting (clinic, hospital, telehealth, video or phone),
+add the specialty and submit — you get a confirmation once an interpreter is
+assigned. Standard requests need 24 hours' notice; same-day slots may be
+available if it is urgent.
 
 - keywords: booking form, how to book, steps, request an interpreter, language pair, lead time, submit, confirmation
 - sample questions: how to book, how do I book an interpreter, book an interpreter, what are the steps to request an interpreter, how far in advance do I need to book

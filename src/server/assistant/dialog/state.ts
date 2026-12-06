@@ -59,6 +59,8 @@ export type DialogState = {
   unknownCount: number;
   /** assistant reply of the previous turn (for off-topic returns) */
   lastReply: string | null;
+  /** Phase 5: rotation counter for anti-repeat lead-ins. */
+  repeatLeads?: number;
   awaiting: AwaitTarget;
   /** snapshot of fields awaiting explicit yes/no */
   pendingConfirm: BookingFields | null;
@@ -131,6 +133,7 @@ export function freshState(): DialogState {
     frustrationCount: 0,
     unknownCount: 0,
     lastReply: null,
+    repeatLeads: 0,
     awaiting: "none",
     pendingConfirm: null,
     lastBookingId: null,
@@ -181,6 +184,7 @@ export function normalizeState(raw: unknown): DialogState {
     frustrationCount: Number.isFinite(r.frustrationCount) ? Number(r.frustrationCount) : 0,
     unknownCount: Number.isFinite(r.unknownCount) ? Number(r.unknownCount) : 0,
     lastReply: typeof r.lastReply === "string" ? r.lastReply : null,
+    repeatLeads: typeof r.repeatLeads === "number" ? r.repeatLeads : 0,
     awaiting: typeof r.awaiting === "string" ? (r.awaiting as AwaitTarget) : "none",
     pendingConfirm:
       r.pendingConfirm && typeof r.pendingConfirm === "object"

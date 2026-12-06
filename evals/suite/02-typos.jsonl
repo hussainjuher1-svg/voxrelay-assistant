@@ -1,0 +1,8 @@
+{"id": "ty-01", "category": "typos", "turns": [{"user": "waht can you help me with", "expect": {"intent": "capabilities", "contains": ["book"]}}]}
+{"id": "ty-02", "category": "typos", "note": "a one-syllable fragment gets a gentle nudge", "turns": [{"user": "bri", "expect": {"intent": "unknown", "contains": ["didn't catch"]}}]}
+{"id": "ty-03", "category": "typos", "note": "a bare topic word starts the flow", "turns": [{"user": "bookings", "expect": {"intent": "booking_request", "contains": ["on-site"]}}]}
+{"id": "ty-04", "category": "typos", "note": "'how to book' stays on the knowledge path", "turns": [{"user": "how to book", "expect": {"source": true, "contains": ["language pair"]}}]}
+{"id": "ty-05", "category": "typos", "note": "misspelled knowledge question still reaches the entry", "turns": [{"user": "wat is interpertation", "expect": {"source": true, "contains": ["interpreting"]}}]}
+{"id": "ty-06", "category": "typos", "note": "'how 2 book interprtr' reads as a request", "turns": [{"user": "how 2 book interprtr", "expect": {"intent": "booking_request", "contains": ["language"]}}]}
+{"id": "ty-07", "category": "typos", "note": "hours are honestly unconfirmed, never invented", "turns": [{"user": "whst r ur hours", "expect": {"source": true, "lacks": ["9am", "9 am", "monday to friday"]}}]}
+{"id": "ty-08", "category": "typos", "turns": [{"user": "cn u help me bookk an interpretor", "expect": {"intent": "booking_request", "contains": ["on-site"]}}]}

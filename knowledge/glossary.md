@@ -21,11 +21,9 @@ referral is a request to see another specialist.
 ## Interpretation compared with translation
 
 Interpretation is spoken and happens in real time, while translation is
-written text that is worked on after the fact. An interpreter renders what
-someone is saying as they say it, in the room, on the phone or on video; a
-translator works from a document and produces a written version. Interpreting
-keeps the register and the intent of the speaker, and translation keeps the
-written form of the source text.
+written text worked on after the fact. An interpreter renders what someone is
+saying as they say it — in the room, on the phone or on video. A translator
+works from a document and produces a written version.
 
 - keywords: interpretation, translation, interpreter, translator, difference, distinction, spoken, written, compared, real time
 - sample questions: what is the difference between interpretation and translation, interpretation vs translation, how is interpreting different from translating, is translation the same as interpretation

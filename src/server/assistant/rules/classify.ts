@@ -144,6 +144,20 @@ export function classify(
  *  - top-2 both plausible but below threshold -> unknown + clarify pair
  *  - otherwise -> plain unknown (retrieval path stays intact)
  */
+/**
+ * Phase 3E/5: a farewell needs a farewell word.
+ * The statistical model learned "goodbye" from "see you tomorrow" and therefore
+ * called a bare "tomorrow" a goodbye (0.87) — which kills a booking when the
+ * user answers the date question. A goodbye prediction is only accepted when
+ * the message actually says goodbye.
+ */
+const FAREWELL_CUE =
+  /\b(?:bye|byes|goodbye|good ?night|goodnight|night|cya|ttyl|cheers|farewell|see (?:you|ya)|talk (?:to you )?(?:later|soon|tomorrow)|catch you later|take care|later|gotta go|i'?m off)\b/i;
+
+function farewellPlausible(text: string): boolean {
+  return FAREWELL_CUE.test(text.toLowerCase());
+}
+
 function statFallback(
   text: string,
   score: number,
@@ -169,6 +183,10 @@ function statFallback(
   const unknownProb = pred.top.find((p) => p.intent === "unknown")?.prob ?? 0;
 
   if (first.intent !== "unknown" && first.prob >= cfg.nluMinProb) {
+    if (first.intent === "goodbye_goodnight" && !farewellPlausible(text)) {
+      // "tomorrow" / "next week" are dates, not goodbyes
+      return { ...base, intent: "unknown", confidence: 0.45, matchedPattern: null };
+    }
     return {
       intent: first.intent,
       confidence: Math.round(first.prob * 100) / 100,

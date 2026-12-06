@@ -14,6 +14,7 @@ sudo pg_ctlcluster 16 main start   # or your Postgres service
 npx drizzle-kit migrate
 npm run db:seed               # 11 SAMPLE documents (idempotent)
 npm test
+npm run eval                  # deterministic evaluation suite (Phase 5)
 npm run dev                   # http://localhost:3000  (chat)
                               # http://localhost:3000/admin (documents)
 ```
@@ -127,6 +128,35 @@ multi-part answers; capabilities offers are matched on the next message;
 sets `session.style` and re-answers immediately; terminology requests go
 to the glossary; casual/lowercase messages get casual replies; "good
 night" gets a casual goodnight.
+
+## Evaluation (Phase 5, no LLM judge)
+
+```bash
+npm run eval                  # 64 cases, 260 turns, deterministic
+npm run eval -- --self-test   # adds 3 control cases that MUST fail
+```
+
+The suite replays real conversations through the real dialog machine with a
+frozen clock and a seeded store. Each turn can assert the intent, required and
+forbidden phrases, tool calls, handoff, the `Source:` line, length, quick
+replies and whether a booking exists. On top of that, every reply must pass the
+"must never" rules: no placeholder or `[TODO]` markers, no mock/provider
+wording, no invented prices (every figure must exist in the knowledge base), no
+prompt or configuration leaks, under 60 words, no identical consecutive reply,
+no unprompted menu.
+
+Datasets live in `evals/suite/*.jsonl` (six or more cases per category:
+smalltalk, typos, faq, unknown, frustration, booking, injection,
+mixed_language, long_conversation). Real transcripts live in
+`evals/transcripts/*.jsonl` and are replayed end to end as regression cases —
+**any failure there is a must-never failure**. Drop a new transcript in that
+folder and it becomes a permanent guard on the next run.
+
+The runner prints a per-category table, writes
+`evals/reports/eval-<timestamp>.json` plus `evals/reports/latest.json`, and
+exits non-zero below a 90 % pass rate or on any must-never failure. CI
+(`.github/workflows/ci.yml`) runs typecheck, tests and the eval on every push.
+See `docs/agent-upgrade/07-phase5-eval.md` for the before/after record.
 
 ## Layout
 

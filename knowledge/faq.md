@@ -58,7 +58,7 @@ fields.
 ## Who runs VoxRelay
 
 I'm the VoxRelay chat bot — I handle bookings, terminology questions, and
-the first line of support. A human team looks after interpreter supply,
+the first line of support; a human team looks after interpreter supply,
 scheduling and accounts. [TODO: confirm with owner] who owns and runs
 VoxRelay, so I can answer that properly.
 

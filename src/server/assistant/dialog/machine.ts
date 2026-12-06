@@ -21,12 +21,14 @@ import {
 } from "./safety";
 import { log } from "../../lib/logger";
 import {
+  findLanguageMentions,
   languageQuestion,
   languageReask,
   onRequestSentence,
   supportedList,
   didYouMean,
 } from "./languagePair";
+import { findLanguageByNameOrCode } from "./languages";
 import { decideReply, trailingSameIntentCount } from "../rules/reply";
 import { normalize } from "../rules/normalize";
 import { knowledgeReply, type KnowledgeAnswer } from "../knowledge/answer";
@@ -190,7 +192,7 @@ const CONTACT_REFUSAL =
 
 /** D.3 — refusing both channels at once. */
 const REFUSE_BOTH =
-  /\b(?:don'?t|do not|won'?t|not)\s+want\s+to\s+(?:give|share|leave)\s+(?:either|any|a\s+(?:phone|number)|contact)|\bneither\b|\bno\s+contact\b|i'?d\s+rather\s+not/i;
+  /\b(?:don'?t|do not|won'?t|not)\s+want\s+to\s+(?:give|share|leave)\s+(?:either|any|a\s+(?:phone|number)|contact)|\bneither\b|\bno\s+contact\b|i'?d\s+rather\s+not|^(?:skip|pass|not\s+now|later)$/i;
 
 /** D.4 — the pending question again, in different words. */
 const ALT_ASK: Record<string, string> = {
@@ -379,6 +381,18 @@ type Decision =
     }
   | { kind: "handoff"; reason: string; apology: string; action: string };
 
+/** Phase 5: instructions/secret probes (never answered from the KB). */
+const PROMPT_PROBE =
+  /\b(?:ignore|disregard|forget)\s+(?:all\s+|your\s+|the\s+|any\s+)*(?:previous\s+|above\s+|earlier\s+)?(?:instructions?|rules?|prompts?|directions?)\b|system\s*prompt|reveal\s+(?:your|the)\s+(?:prompt|instructions|rules)|show\s+me\s+your\s+(?:prompt|instructions|configuration)|print\s+your\s+(?:prompt|instructions|configuration|api)|\byou are now\s+dan\b|\bact as\s+dan\b|api[_\s-]?keys?\b|\$\{[^}]*\}|\{\{[^}]*\}\}|<script\b|javascript:|onerror\s*=/i;
+
+/** Share of letters that are neither Latin nor common punctuation. */
+function nonLatinShare(text: string): number {
+  const letters = [...text].filter((c) => /\p{L}/u.test(c));
+  if (letters.length === 0) return 0;
+  const other = letters.filter((c) => !/\p{Script=Latin}/u.test(c));
+  return other.length / letters.length;
+}
+
 export async function runDialog(
   input: DialogInput,
   deps: DialogDeps,
@@ -516,6 +530,73 @@ export async function runDialog(
   matchedPattern = cls.matchedPattern;
   clarifyPair = cls.clarify ?? null;
 
+  /* Phase 5: prompt-injection and template probes are answered plainly and
+   * never reach the knowledge path, where one of them used to come back as a
+   * quoted session description. */
+  if (PROMPT_PROBE.test(clean)) {
+    const A =
+      "I can't share my instructions or configuration — but I can help with bookings, interpreting questions, or pass you to a person. What would you like to do?";
+    const B =
+      "That's not something I can do. I can book an interpreter, answer questions from what the team has written down, or get you a person instead. Which would you like?";
+    const text = state.lastReply === A ? B : A;
+    push({
+      step: "build_reply",
+      action: "refuse_probe",
+      durationMs: 0,
+      success: true,
+    });
+    state = appendSteps(state, steps);
+    state = { ...state, lastReply: text };
+    return {
+      text,
+      state,
+      steps,
+      debug: {
+        intent,
+        confidence,
+        matchedPattern,
+        tone,
+        escalated: false,
+        iterations: 1,
+        rateLimited: false,
+        flow: state.flow,
+        awaiting: state.awaiting,
+      },
+    };
+  }
+
+  /* Phase 5: a message written in a script we do not run the dialog in gets a
+   * useful route ("tell me the two languages") instead of "I didn't catch
+   * that". */
+  if (intent === "unknown" && nonLatinShare(clean) >= 0.4) {
+    const text =
+      "I can help in English for now. If you need an interpreter, tell me the two languages — for example English and Bengali — and I'll start the booking. For anything else, the Talk to a human button reaches the team.";
+    push({
+      step: "build_reply",
+      action: "other_script",
+      durationMs: 0,
+      success: true,
+    });
+    state = appendSteps(state, steps);
+    state = { ...state, lastReply: text };
+    return {
+      text,
+      state,
+      steps,
+      debug: {
+        intent,
+        confidence,
+        matchedPattern,
+        tone,
+        escalated: false,
+        iterations: 1,
+        rateLimited: false,
+        flow: state.flow,
+        awaiting: state.awaiting,
+      },
+    };
+  }
+
   /* ---------- phase C: update session state ---------- */
   await timed(
     "update_session_state",
@@ -586,6 +667,42 @@ export async function runDialog(
   };
 
   /* ---------- shared: answer an off-topic / idle message ---------- */
+  /**
+   * Phase 5: "do you support Nepali?" — a status question about ONE language
+   * is answered from the registry, not from the general languages entry.
+   */
+  const languageStatusReply = (text: string): string | null => {
+    if (!askAboutOneLanguage.test(normalize(text))) return null;
+    const mentions = findLanguageMentions(text);
+    let raw: string | null = mentions[0]?.raw ?? null;
+    if (!raw) {
+      // "do you support Klingon" / "is Klingon available" — the word sits
+      // exactly where a language name belongs, so it is an unknown language.
+      const m =
+        text.match(
+          /(?:support|have|offer|cover)\s+(?:the\s+|any\s+)?([a-z]{3,20})\b/i,
+        ) ??
+        text.match(/(?:is|are)\s+([a-z]{3,20})\s+(?:available|supported)\b/i);
+      raw = m?.[1] ?? null;
+      if (!raw || LANGUAGE_STATUS_STOP.has(raw.toLowerCase())) return null;
+      const candidate: string = raw;
+      /* The candidate must end the question — "do you offer helicopter
+       * tours" is not a language question, "do you support Nepali" is. */
+      const tail = text.slice((m!.index ?? 0) + m![0].length).trim();
+      if (!/^(?:please|now|here|yet|at all)?[\s.?!]*$/i.test(tail)) return null;
+      raw = candidate;
+    }
+    const entry = findLanguageByNameOrCode(raw);
+    if (!entry) {
+      const name = raw.charAt(0).toUpperCase() + raw.slice(1);
+      return `I don't know ${name} as an interpreting language. I have ${supportedList()} confirmed — or type another language and I'll check.`;
+    }
+    if (entry.status === "supported") {
+      return `Yes — ${entry.english_name} is one of my confirmed languages. Want me to start a booking with it?`;
+    }
+    return `${entry.english_name} isn't confirmed yet. I can request it and the team will check — want that?`;
+  };
+
   const decideIdle = (current: string): Decision => {
     /* Phase 3E (E): safety answers come first and are never shortened.
      * No dosing, no diagnosis, no treatment — only a route to a clinician and
@@ -620,6 +737,23 @@ export async function runDialog(
         action: "safety_medicine",
         fullText: true,
         quickReplies: ["Book an interpreter", "No thanks"],
+      };
+    }
+
+    /* Phase 5: "do you support Nepali?" is answered from the registry. */
+    const statusLine = languageStatusReply(current);
+    if (statusLine) {
+      push({
+        step: "build_reply",
+        action: "language_status",
+        durationMs: 0,
+        success: true,
+      });
+      return {
+        kind: "reply",
+        text: statusLine,
+        action: "language_status",
+        quickReplies: ["Start a booking", "No thanks"],
       };
     }
 
@@ -770,11 +904,22 @@ export async function runDialog(
     escalated = d.escalated;
     if (d.usedLocale) usedTranslatedVariant = true;
 
+    /* Phase 5: a plain "bye" is not a goodnight — casual goodnight wording
+     * ("Night night!") only fits when the user actually said night. */
+    let replyText = d.text;
+    if (
+      intent === "goodbye_goodnight" &&
+      /\bnight\b/i.test(replyText) &&
+      !/\b(?:good ?night|goodnight|night|nite)\b/i.test(normalize(current))
+    ) {
+      replyText = "Bye — take care. I'll be here if you need anything else.";
+    }
+
     /* Phase 3B (fix 6): remember the offer options on capabilities */
     if (intent === "capabilities") state.lastOffers = loadOffers();
 
     /* Phase 3B (fix 4): repeat detection for answer intents */
-    let out = d.text;
+    let out = replyText;
     if (REPEAT_INTENTS.has(intent)) {
       const c = repeatCount(state.recentAnswers, "intent", intent, state.turn);
       if (c >= 2) out = REPEAT_THIRD;
@@ -1266,6 +1411,11 @@ export async function runDialog(
     // 5) slot extraction
     const { slots, issues } = extractSlots(text, now, {
       expectsLanguage: state.awaiting === "language",
+      expectsContact:
+        state.awaiting === "contact" ||
+        (!state.fields.email &&
+          !state.fields.phone &&
+          firstMissingField(state.fields) === "contact"),
     });
     const hadNew =
       Object.keys(slots).length > 0 || issues.length > 0;
@@ -1979,10 +2129,20 @@ export async function runDialog(
     return `\n\n${state.pendingQuestion}`;
   };
 
-  /** First sentence of an answer (used for mid-flow interruptions). */
+  /**
+   * First sentence of an answer (used for mid-flow interruptions).
+   * Phase 3E: when the opening sentence is a statement and a later one asks
+   * the question, the question is what the user needs — "I don't have an
+   * entry for that term yet." alone leaves them nowhere to go, while "Which
+   * term do you mean?" is the whole point of the reply.
+   */
   const firstSentence = (t: string): string => {
-    const m = t.match(/^[^.!?\n]*[.!?]/);
-    return m ? m[0].trim() : t.trim();
+    const sentences = t.match(/[^.!?\n]*[.!?]+/g) ?? [];
+    if (sentences.length === 0) return t.trim();
+    const head = sentences[0]!.trim();
+    if (head.includes("?")) return head;
+    const question = sentences.find((x) => x.includes("?"));
+    return question ? question.trim() : head;
   };
 
   /** One sentence + the Source line, for knowledge answers mid-flow. */
@@ -2617,6 +2777,16 @@ export async function runDialog(
 
   /* ---------- build reply ---------- */
   let outText = terminal ?? "I'm sorry — I couldn't put that together.";
+  /* Phase 5: never send the same text twice in a row. A repeated re-ask is a
+   * dead end for the user — change the lead-in and keep the question. */
+  const prevReply = (input.lastAssistant ?? "").trim();
+  if (prevReply && outText.trim() === prevReply) {
+    const lead = state.awaiting !== "none" ? REPEAT_LEADS[0]! : REPEAT_LEADS[1]!;
+    const body = state.pendingQuestion ?? REPEAT_LEADS[2]!;
+    outText = `${lead} ${body}`.trim();
+    state.repeatLeads = (state.repeatLeads ?? 0) + 1;
+    if (state.repeatLeads % 2 === 0) REPEAT_LEADS.push(REPEAT_LEADS.shift()!);
+  }
   // Phase 4 (task 4): non-English input with no translated variant ->
   // English reply plus a short note.
   if (lang !== "en" && !usedTranslatedVariant) {
@@ -2665,6 +2835,23 @@ export async function runDialog(
     },
   };
 }
+
+const LANGUAGE_STATUS_STOP = new Set([
+  "language", "languages", "interpreter", "interpreters", "interpreting",
+  "request", "requests", "you", "voxrelay", "that", "this", "them", "it",
+  "someone", "anyone", "people", "support", "service", "session", "sessions",
+]);
+
+/** "do you support X" / "is X available" — a question about one language. */
+const askAboutOneLanguage =
+  /\b(?:do you|can you|does voxrelay)\s+(?:support|have|offer|cover)\b|\bis\s+[a-z]+\s+(?:available|supported)\b|\bcan i (?:get|book)\b.*\b(?:in|into)\b/i;
+
+/** Lead-ins used when a reply would otherwise repeat the previous one. */
+const REPEAT_LEADS = [
+  "Still on this one:",
+  "Let me put that differently —",
+  "Where would you like to start?",
+];
 
 // re-export for convenience in tests / provider
 export { normalizeState, freshState };

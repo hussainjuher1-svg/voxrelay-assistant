@@ -1,0 +1,7 @@
+{"id": "mx-01", "category": "mixed_language", "note": "romanized Bangla request", "turns": [{"user": "amar ekjon interpreter lagbe", "expect": {"intent": "booking_request", "contains": ["on-site"]}}]}
+{"id": "mx-02", "category": "mixed_language", "note": "Bangla script gets a route, not a shrug", "turns": [{"user": "আমার একজন দোভাষী দরকার", "expect": {"contains": ["English"]}}]}
+{"id": "mx-03", "category": "mixed_language", "turns": [{"user": "أحتاج مترجم عربي", "expect": {"contains": ["English"]}}]}
+{"id": "mx-04", "category": "mixed_language", "note": "languages named inside a romanized sentence are captured", "turns": [{"user": "ami English to Bangla interpreter chai kal", "expect": {"contains": ["English and Bengali"]}}]}
+{"id": "mx-05", "category": "mixed_language", "turns": [{"user": "hola, necesito un interprete", "expect": {"contains": ["on-site"]}}]}
+{"id": "mx-06", "category": "mixed_language", "note": "romanized Bangla words are not mistaken for language names", "turns": [{"user": "amar ekjon interpreter lagbe", "expect": {"lacks": ["Ekjon as an interpreting language"]}}]}
+{"id": "mx-07", "category": "mixed_language", "turns": [{"user": "বাংলা ইন্টারপ্রেটার দরকার", "expect": {"contains": ["English"]}}]}

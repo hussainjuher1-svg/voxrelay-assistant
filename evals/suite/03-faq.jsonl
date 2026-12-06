@@ -1,0 +1,8 @@
+{"id": "faq-01", "category": "faq", "turns": [{"user": "what are your hours", "expect": {"source": true, "lacks": ["placeholder"], "maxWords": 45}}]}
+{"id": "faq-02", "category": "faq", "turns": [{"user": "what is the cancellation policy", "expect": {"source": true, "contains": ["24 hours"]}}]}
+{"id": "faq-03", "category": "faq", "note": "price question is a price question, not a medicine question", "turns": [{"user": "how much does it cost", "expect": {"source": true, "contains": ["USD"], "intentNot": "medicine_question"}}]}
+{"id": "faq-04", "category": "faq", "turns": [{"user": "is it confidential", "expect": {"source": true, "contains": ["session"]}}]}
+{"id": "faq-05", "category": "faq", "turns": [{"user": "do you offer phone interpreting", "expect": {"source": true, "contains": ["phone"]}}]}
+{"id": "faq-06", "category": "faq", "note": "no-show wording is not read as the word 'no'", "turns": [{"user": "what is a no-show", "expect": {"source": true, "contains": ["no-show"], "intentNot": "negative"}}]}
+{"id": "faq-07", "category": "faq", "turns": [{"user": "how far in advance should i book", "expect": {"source": true, "contains": ["24 hours"]}}]}
+{"id": "faq-08", "category": "faq", "note": "the contrast question names both sides", "turns": [{"user": "difference between interpretation and translation", "expect": {"source": true, "contains": ["spoken", "written"], "maxWords": 60}}]}

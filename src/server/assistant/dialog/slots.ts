@@ -323,11 +323,15 @@ function matchName(text: string): string | undefined {
 export function extractSlots(
   text: string,
   now: Date,
-  opts?: { expectsLanguage?: boolean },
+  opts?: { expectsLanguage?: boolean; expectsContact?: boolean },
 ): Extraction {
   const slots: BookingFields = {};
   const issues: SlotIssue[] = [];
   const lower = text.toLowerCase();
+  /* Direct extractor calls validate contact by default (tests and the lookup
+   * flows rely on it); the manager narrows it to the turns where a contact
+   * detail is actually being asked for. */
+  const wantsContact = opts?.expectsContact !== false;
 
   const service = matchService(lower);
   if (service) slots.service = service;
@@ -437,7 +441,7 @@ export function extractSlots(
 
   const email = matchEmail(text);
   if (email) slots.email = email;
-  else {
+  else if (wantsContact) {
     const bad = findInvalidEmail(text);
     if (bad) {
       issues.push({
@@ -450,7 +454,10 @@ export function extractSlots(
 
   const phone = matchPhone(text);
   if (phone) slots.phone = phone;
-  else {
+  else if (wantsContact) {
+    /* Phase 5: only complain about a bad number when a contact detail is
+     * actually being asked for — "12345" as an answer to the setting question
+     * is an unrecognised setting, not an invalid phone number. */
     const bad = findInvalidPhone(text);
     if (bad) {
       issues.push({
