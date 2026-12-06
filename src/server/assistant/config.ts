@@ -63,6 +63,16 @@ export const assistantConfig = {
   },
   /** §17: message retention. */
   retentionDays: Number(process.env.RETENTION_DAYS ?? 90),
+  /**
+   * Phase 6 (launch hardening): one user turn must answer inside this budget
+   * or the chat gets a clear, retryable message instead of a spinner.
+   */
+  turnTimeoutMs: Number(process.env.TURN_TIMEOUT_MS ?? 20_000),
+  /** Phase 6: a conversation stops accepting turns after this many replies. */
+  maxTurnsPerConversation: Number(process.env.MAX_TURNS ?? 80),
+  /** Phase 6: user-visible notice shown under the composer. */
+  privacyNotice:
+    "Automated assistant — not a person. Chats are stored for quality and deleted after the retention period.",
   /** §9: upload size limit. */
   upload: {
     maxBytes: 10 * 1024 * 1024,

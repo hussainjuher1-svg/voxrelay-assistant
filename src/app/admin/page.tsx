@@ -216,7 +216,7 @@ export default function AdminPage() {
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Cancellation Policy (SAMPLE)"
+                  placeholder="e.g. Cancellation Policy"
                   required
                   maxLength={300}
                 />

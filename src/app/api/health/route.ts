@@ -1,19 +1,35 @@
 import { getSql } from "@/db";
 import { providerStatus } from "@/server/assistant/providers";
 import { sampleReview } from "@/server/assistant/knowledge/loader";
+import { assistantConfig } from "@/server/assistant/config";
+import {
+  dataFileVersions,
+  engineVersion,
+  knowledgeIndexVersion,
+} from "@/server/assistant/version";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const startedAt = Date.now();
+
 /**
- * GET /api/health — database, extension and provider status (§12).
- * 200 ok | 200 degraded (extension missing) | 503 down (no database).
+ * GET /api/health — what is running, and with which knowledge (§12, §18).
+ *
+ * 200 ok        database, pgvector and knowledge present
+ * 200 degraded  something is missing but the assistant still answers
+ * 503 down      no database
+ *
+ * The body is deliberately boring for monitoring and complete for launch:
+ * engine version, knowledge index version, data file versions, provider,
+ * limits and retention.
  */
 export async function GET() {
   const timestamp = new Date().toISOString();
   const providers = providerStatus();
   // Phase 3B: (SAMPLE) review status is shown HERE and in the debug panel only.
   const sample = sampleReview();
+  const knowledge = knowledgeIndexVersion();
 
   let database: {
     connected: boolean;
@@ -42,18 +58,64 @@ export async function GET() {
     };
   }
 
-  if (!database.connected) {
-    return Response.json(
-      { status: "down", database, providers, sampleReview: sample, timestamp },
-      { status: 503 },
-    );
+  const engine = {
+    version: engineVersion(),
+    provider: providers.llm,
+    /** the engine is deterministic and local; nothing here calls a model */
+    networkCalls: 0,
+  };
+
+  const knowledgeIndex = {
+    ...knowledge,
+    /** hash over every entry — changes when any answer changes */
+    version: knowledge.version,
+    note: "sha256 over all knowledge entries, in load order",
+  };
+
+  const limits = {
+    maxMessageLength: assistantConfig.maxMessageLength,
+    maxTurnsPerConversation: assistantConfig.maxTurnsPerConversation,
+    perSessionPerMinute: assistantConfig.dialog.rateLimit.sessionPerMin,
+    perIpPerMinute: assistantConfig.dialog.rateLimit.ipPerMin,
+    turnTimeoutMs: assistantConfig.turnTimeoutMs,
+  };
+
+  const privacy = {
+    retentionDays: assistantConfig.retentionDays,
+    storedMessagesRedacted: true,
+    logsRedactEmailsAndPhones: true,
+  };
+
+  const warnings: string[] = [];
+  if (sample.count > 0) {
+    warnings.push(`${sample.count} knowledge entries are still marked sample (owner review pending)`);
   }
-  const status = database.pgvector ? "ok" : "degraded";
-  return Response.json({
-    status,
+  for (const f of dataFileVersions()) {
+    if (f.sha256 === null) warnings.push(`${f.file} is missing`);
+  }
+
+  const uptimeSeconds = Math.round((Date.now() - startedAt) / 1000);
+
+  const body = {
+    status: "ok" as "ok" | "degraded" | "down",
+    engine,
+    knowledgeIndex,
+    dataFiles: dataFileVersions(),
+    limits,
+    privacy,
+    uptimeSeconds,
+    warnings,
     database,
     providers,
     sampleReview: sample,
     timestamp,
-  });
+  };
+
+  if (!database.connected) {
+    return Response.json({ ...body, status: "down" }, { status: 503 });
+  }
+  if (!database.pgvector || knowledge.entries === 0) {
+    body.status = "degraded";
+  }
+  return Response.json(body);
 }

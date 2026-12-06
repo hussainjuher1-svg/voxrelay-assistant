@@ -630,7 +630,11 @@ export default function Chat() {
       await fetch("/api/feedback", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messageId, rating }),
+        body: JSON.stringify({
+          messageId,
+          rating,
+          ...(conversationId ? { conversationId } : {}),
+        }),
       });
     } catch {
       /* feedback is best-effort */
@@ -649,6 +653,22 @@ export default function Chat() {
   }, []);
 
   const dir = locale === "ar" ? "rtl" : "ltr";
+  /** Phase 6: retention shown to the user, from the health endpoint. */
+  const [retentionDays, setRetentionDays] = useState(90);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/health")
+      .then((r) => r.json())
+      .then((h: { privacy?: { retentionDays?: number } }) => {
+        if (alive && typeof h.privacy?.retentionDays === "number") {
+          setRetentionDays(h.privacy.retentionDays);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
   const lastIdx = messages.length - 1;
   const nearLimit = input.length >= 900;
 
@@ -928,7 +948,12 @@ export default function Chat() {
             </button>
           )}
         </div>
-        <p className="footer-notice">Sample content, not VoxRelay policy</p>
+        <p className="footer-notice">
+          <strong>Automated assistant</strong> — replies come from a bot, not a
+          person. This chat is stored so the team can review quality, and is
+          deleted after {retentionDays} days. Do not paste patient names or
+          record numbers.
+        </p>
       </div>
     </div>
   );

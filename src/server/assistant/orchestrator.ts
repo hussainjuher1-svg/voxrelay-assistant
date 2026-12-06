@@ -185,6 +185,28 @@ export async function* runAssistant(
     // Load history BEFORE persisting the current message so the current
     // turn appears exactly once (history + explicit append below).
     const history = await loadHistory(conversation.id);
+
+    /* Phase 6: max conversation length. A runaway chat (or a script) is
+     * stopped politely with the human route, not with an error. */
+    const assistantTurns = history.filter((m) => m.role === "assistant").length;
+    if (assistantTurns >= assistantConfig.maxTurnsPerConversation) {
+      const text =
+        "This conversation has reached its length limit, so I'll stop here to keep it manageable. " +
+        "Start a new chat for anything else, or use Talk to a human and the team will pick it up.";
+      const [limitRow] = await db
+        .insert(schema.messages)
+        .values({ conversationId: conversation.id, role: "assistant", content: text, mode })
+        .returning({ id: schema.messages.id });
+      log("assistant.turn_limit", {
+        requestId,
+        conversationId: conversation.id,
+        turns: assistantTurns,
+        limit: assistantConfig.maxTurnsPerConversation,
+      });
+      yield { type: "token", text };
+      yield { type: "done", usage: { promptTokens: 0, completionTokens: 0 }, latencyMs: Date.now() - startedAt, provider: "limit", debug: { limitReached: true, intent: "limit", assistantMessageId: limitRow?.id } };
+      return;
+    }
     await db.insert(schema.messages).values({
       conversationId: conversation.id,
       role: "user",
@@ -206,7 +228,10 @@ export async function* runAssistant(
 
     const temperature = assistantConfig.temperature[mode] ?? 0.6;
     let completion = "";
-    for await (const chunk of provider.stream({
+    /* Phase 6: a hard budget per turn. The stream is raced against a timer so a
+     * stalled provider cannot hang the UI. */
+    const deadline = Date.now() + assistantConfig.turnTimeoutMs;
+    const iterator = provider.stream({
       messages: llmMessages,
       temperature,
       // Phase 3: dialog session state flows in from topicTrail so a page
@@ -220,7 +245,32 @@ export async function* runAssistant(
         // raw text for slot extraction (stored messages stay redacted, §12)
         userTextRaw: input.message,
       },
-    })) {
+    });
+    while (true) {
+      if (Date.now() > deadline) {
+        throw new AssistantError(
+          "That took longer than expected. Please try again.",
+          "turn_timeout",
+          true,
+          504,
+        );
+      }
+      const next = await Promise.race([
+        iterator.next(),
+        new Promise<null>((resolve) =>
+          setTimeout(() => resolve(null), Math.max(0, deadline - Date.now())),
+        ),
+      ]);
+      if (next === null) {
+        throw new AssistantError(
+          "That took longer than expected. Please try again.",
+          "turn_timeout",
+          true,
+          504,
+        );
+      }
+      if (next.done) break;
+      const chunk = next.value;
       completion += chunk;
       yield { type: "token", text: chunk };
     }
@@ -300,7 +350,53 @@ export async function* runAssistant(
       redacted: redacted !== input.message,
     });
 
-    yield { type: "done", usage, latencyMs, provider: provider.name, debug: debugInfo };
+    /* Phase 6: every "unknown" turn goes into the review queue with its step
+     * log, so unknowns can become intents, knowledge entries or eval cases.
+     * Stored text is the redacted copy — never the raw message. */
+    const turnIntent =
+      debugInfo && typeof debugInfo === "object"
+        ? (debugInfo["intent"] as string | undefined)
+        : undefined;
+    if (turnIntent === "unknown" && assistantRow?.id) {
+      try {
+        await db.insert(schema.feedback).values({
+          messageId: assistantRow.id,
+          conversationId: conversation.id,
+          kind: "unknown",
+          rating: null,
+          intent: turnIntent,
+          userTextRedacted: redacted,
+          stepLog: {
+            intent: turnIntent,
+            confidence:
+              debugInfo && typeof debugInfo === "object"
+                ? debugInfo["confidence"]
+                : null,
+            steps:
+              (debugInfo &&
+                typeof debugInfo === "object" &&
+                ((debugInfo["dialog"] as Record<string, unknown> | undefined)
+                  ?.steps as unknown)) ??
+              null,
+          },
+        });
+      } catch (e) {
+        // the queue is best-effort; the reply must never fail because of it
+        log("review_queue.failed", {
+          requestId,
+          conversationId: conversation.id,
+          error: e instanceof Error ? e.name : "unknown",
+        });
+      }
+    }
+
+    yield {
+      type: "done",
+      usage,
+      latencyMs,
+      provider: provider.name,
+      debug: { ...(debugInfo ?? {}), assistantMessageId: assistantRow?.id, conversationId: conversation.id },
+    };
   } catch (err) {
     if (err instanceof AssistantError) {
       log("assistant.error", {

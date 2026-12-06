@@ -1,0 +1,1 @@
+{"id":"5c0e9af4-79c8-449b-9e1e-5398572f0548","kind":"rating","createdAt":"2026-12-06T17:03:54.780Z","rating":-1,"comment":null,"intent":null,"user":null,"reply":null,"stepLog":null,"conversationId":null,"transcript":[],"eval_suggestion":{"user":null,"expect":{"intent":"<the intent this should be>","contains":["<what it must say>"]}}}

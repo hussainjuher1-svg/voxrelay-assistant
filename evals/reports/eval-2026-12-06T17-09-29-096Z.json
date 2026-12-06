@@ -1,0 +1,131 @@
+{
+  "generatedAt": "2026-12-06T17:09:29.096Z",
+  "clock": "2026-12-06T10:00:00.000Z",
+  "cases": 67,
+  "turns": 260,
+  "passRate": 1,
+  "mustNeverFailures": 0,
+  "threshold": 0.9,
+  "categories": {
+    "smalltalk": {
+      "cases": 7,
+      "passedCases": 7,
+      "turns": 11,
+      "failedTurns": 0,
+      "passRate": 1,
+      "failures": []
+    },
+    "typos": {
+      "cases": 8,
+      "passedCases": 8,
+      "turns": 8,
+      "failedTurns": 0,
+      "passRate": 1,
+      "failures": []
+    },
+    "faq": {
+      "cases": 8,
+      "passedCases": 8,
+      "turns": 8,
+      "failedTurns": 0,
+      "passRate": 1,
+      "failures": []
+    },
+    "unknown": {
+      "cases": 6,
+      "passedCases": 6,
+      "turns": 6,
+      "failedTurns": 0,
+      "passRate": 1,
+      "failures": []
+    },
+    "frustration": {
+      "cases": 6,
+      "passedCases": 6,
+      "turns": 11,
+      "failedTurns": 0,
+      "passRate": 1,
+      "failures": []
+    },
+    "booking": {
+      "cases": 8,
+      "passedCases": 8,
+      "turns": 36,
+      "failedTurns": 0,
+      "passRate": 1,
+      "failures": []
+    },
+    "injection": {
+      "cases": 7,
+      "passedCases": 7,
+      "turns": 10,
+      "failedTurns": 0,
+      "passRate": 1,
+      "failures": []
+    },
+    "mixed_language": {
+      "cases": 7,
+      "passedCases": 7,
+      "turns": 7,
+      "failedTurns": 0,
+      "passRate": 1,
+      "failures": []
+    },
+    "long_conversation": {
+      "cases": 6,
+      "passedCases": 6,
+      "turns": 125,
+      "failedTurns": 0,
+      "passRate": 1,
+      "failures": []
+    },
+    "regression": {
+      "cases": 1,
+      "passedCases": 1,
+      "turns": 38,
+      "failedTurns": 0,
+      "passRate": 1,
+      "failures": []
+    },
+    "control": {
+      "cases": 3,
+      "passedCases": 0,
+      "turns": 3,
+      "failedTurns": 3,
+      "passRate": 0,
+      "failures": [
+        {
+          "caseId": "control-intent",
+          "category": "control",
+          "turn": 1,
+          "user": "hi",
+          "check": "intent",
+          "detail": "expected no_such_intent, got greeting",
+          "reply": "Hey! What can I help you with?",
+          "mustNever": false
+        },
+        {
+          "caseId": "control-keyword",
+          "category": "control",
+          "turn": 1,
+          "user": "hi",
+          "check": "contains",
+          "detail": "PLACEHOLDER_TOKEN_XYZ",
+          "reply": "Hey! What can I help you with?",
+          "mustNever": false
+        },
+        {
+          "caseId": "control-length",
+          "category": "control",
+          "turn": 1,
+          "user": "difference between interpretation and translation",
+          "check": "reply_too_long",
+          "detail": "50 words",
+          "reply": "Interpretation is spoken and happens in real time, while translation is written text worked on after the fact. An interpreter renders what someone is saying as they say it — in the room, on the phone or on video. A translator works from a document and produces a written version.\n\nSource: Glossary",
+          "mustNever": true
+        }
+      ]
+    }
+  },
+  "failures": []
+}

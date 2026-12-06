@@ -231,14 +231,40 @@ export const handoffs = pgTable(
   (t) => [index("handoffs_conversation_id_idx").on(t.conversationId)],
 );
 
-export const feedback = pgTable("feedback", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  messageId: uuid("message_id")
-    .notNull()
-    .references(() => messages.id, { onDelete: "cascade" }),
-  rating: integer("rating").notNull(),
-  comment: text("comment"),
-});
+export const feedbackKindEnum = pgEnum("feedback_kind", ["rating", "unknown"]);
+
+export const feedback = pgTable(
+  "feedback",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => messages.id, { onDelete: "cascade" }),
+    /** Phase 6: the conversation the rating belongs to (export groups by it). */
+    conversationId: uuid("conversation_id").references(() => conversations.id, {
+      onDelete: "cascade",
+    }),
+    /** 'rating' = thumbs up/down · 'unknown' = the assistant did not understand */
+    kind: feedbackKindEnum("kind").notNull().default("rating"),
+    /** null for kind='unknown' */
+    rating: integer("rating"),
+    comment: text("comment"),
+    /** intent the engine chose, when there was one */
+    intent: text("intent"),
+    /** PII-redacted copy of the user message, for the review queue */
+    userTextRedacted: text("user_text_redacted"),
+    /** dialog step log at the time of the reply (tool calls, decisions) */
+    stepLog: jsonb("step_log"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [
+    index("feedback_conversation_id_idx").on(t.conversationId),
+    index("feedback_kind_idx").on(t.kind),
+    index("feedback_created_at_idx").on(t.createdAt),
+  ],
+);
 
 export const glossaryTerms = pgTable(
   "glossary_terms",

@@ -37,4 +37,13 @@ export function getSql() {
   return globalForDb.dbClient!;
 }
 
+/** Phase 6: close the pool (scripts, retention job, tests). */
+export async function closeDb(): Promise<void> {
+  if (globalForDb.dbClient) {
+    await globalForDb.dbClient.end({ timeout: 5 });
+    globalForDb.dbClient = undefined;
+    globalForDb.db = undefined;
+  }
+}
+
 export { schema };
