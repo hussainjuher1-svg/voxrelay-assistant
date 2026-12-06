@@ -1,30 +1,31 @@
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
+import {
+  findOwnedConversation,
+  readSessionCookie,
+} from "@/server/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** GET /api/conversations/:id — full history (§12). */
+/**
+ * GET /api/conversations/:id — full history (§12).
+ *
+ * Phase R0 (IDOR fix): the id must belong to the signed session cookie.
+ * A missing cookie, an unsigned/forged cookie, a non-UUID id and someone
+ * else's conversation all return the SAME 404 — so ids cannot be probed and
+ * the response says nothing about whether the id exists.
+ */
 export async function GET(
-  _req: Request,
+  req: Request,
   ctx: { params: Promise<{ id: string }> },
 ) {
   const { id } = await ctx.params;
-  const db = getDb();
+  const sessionId = readSessionCookie(req);
 
-  let conversation;
-  try {
-    [conversation] = await db
-      .select()
-      .from(schema.conversations)
-      .where(eq(schema.conversations.id, id))
-      .limit(1);
-  } catch {
-    return Response.json(
-      { error: { code: "invalid_id", message: "Invalid conversation id", retryable: false } },
-      { status: 400 },
-    );
-  }
+  const conversation = await findOwnedConversation(id, sessionId).catch(
+    () => null,
+  );
   if (!conversation) {
     return Response.json(
       { error: { code: "not_found", message: "Conversation not found", retryable: false } },
@@ -32,6 +33,7 @@ export async function GET(
     );
   }
 
+  const db = getDb();
   const messages = await db
     .select({
       id: schema.messages.id,
@@ -43,7 +45,7 @@ export async function GET(
       createdAt: schema.messages.createdAt,
     })
     .from(schema.messages)
-    .where(eq(schema.messages.conversationId, id))
+    .where(eq(schema.messages.conversationId, conversation.id))
     .orderBy(schema.messages.createdAt);
 
   return Response.json({

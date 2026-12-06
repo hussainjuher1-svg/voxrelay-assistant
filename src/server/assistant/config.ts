@@ -64,6 +64,12 @@ export const assistantConfig = {
   /** §17: message retention. */
   retentionDays: Number(process.env.RETENTION_DAYS ?? 90),
   /**
+   * R0: X-Forwarded-For is attacker-controlled unless a proxy sets it.
+   * Set TRUST_PROXY=1 only when the deployment sits behind a proxy/CDN that
+   * overwrites the header.
+   */
+  trustProxy: process.env.TRUST_PROXY === "1",
+  /**
    * Phase 6 (launch hardening): one user turn must answer inside this budget
    * or the chat gets a clear, retryable message instead of a spinner.
    */
@@ -202,8 +208,15 @@ export const assistantConfig = {
     /** Phase 3C: dialog state expires after this many minutes of inactivity. */
     stateTtlMinutes: 30,
     rateLimit: {
+      /** per session (signed cookie) — unchanged by R0 */
       sessionPerMin: Number(process.env.DIALOG_RATE_LIMIT_SESSION ?? 30),
-      ipPerMin: Number(process.env.DIALOG_RATE_LIMIT_IP ?? 120),
+      /**
+       * per client IP. R0: raised from 120 and made configurable, because a
+       * whole office/NAT behind one address shares it. Only applied when the
+       * deployment declares a trusted proxy (TRUST_PROXY=1); otherwise the
+       * real client IP is unknowable and the IP limit is not enforced.
+       */
+      ipPerMin: Number(process.env.DIALOG_RATE_LIMIT_IP ?? 240),
     },
   },
 } as const;

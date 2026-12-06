@@ -21,7 +21,7 @@
     "train:nlu": "tsx scripts/train-nlu.ts"
   },
   "dependencies": {
-    "drizzle-orm": "^0.44.0",
+    "drizzle-orm": "^0.45.4",
     "libphonenumber-js": "^1.13.18",
     "mammoth": "^1.13.1",
     "next": "^15.3.0",
@@ -30,17 +30,20 @@
     "react-dom": "^19.0.0",
     "unpdf": "^2.2.3",
     "yaml": "^2.9.1",
-    "zod": "^3.24.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "dotenv": "^16.4.0",
-    "drizzle-kit": "^0.31.0",
+    "drizzle-kit": "^0.31.11",
     "playwright": "^1.65.2",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0",
-    "vitest": "^3.0.0"
+    "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "postcss": "^8.5.23"
   }
 }

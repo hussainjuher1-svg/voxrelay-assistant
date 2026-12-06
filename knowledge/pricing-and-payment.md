@@ -9,19 +9,20 @@ last_reviewed: 2026-12-05
 
 ## How pricing works
 
-Sessions are billed in 15-minute blocks with a 15-minute minimum, and video
-and phone sessions are billed the same way.
-Invoices are issued weekly for the previous week's sessions, with each line
-listing date, duration, language pair, and setting.
+Currently listed as: sessions billed in 15-minute blocks with a 15-minute
+minimum, video and phone billed the same way, and invoices issued weekly for
+the previous week's sessions — not confirmed yet, to be confirmed by the
+team. Each invoice line lists date, duration, language pair, and setting.
 
 - keywords: pricing, how much, cost, billing, invoice, 15-minute block, minimum, payment, charges, weekly
 - sample questions: how much does it cost, what are your prices, how does billing work, when do I get an invoice, do you charge per minute
 
 ## Current rates
 
-The rates shown here are USD 12 per 15-minute block (USD 48 hourly
-equivalent), a USD 15 late-cancellation fee, and a USD 25 no-show fee.
-These figures are not confirmed, so ask a human for current pricing.
+Currently listed as USD 12 per 15-minute block (USD 48 hourly equivalent),
+a USD 15 late-cancellation fee and a USD 25 no-show fee. These figures are
+not confirmed yet — they are to be confirmed by the team, so ask a human for
+current pricing before quoting them to a client.
 [TODO: confirm with owner] these rates have not been signed off.
 
 - keywords: rates, price list, hourly, usd, late cancellation fee, no-show fee, how much per hour

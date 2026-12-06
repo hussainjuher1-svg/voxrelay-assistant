@@ -758,9 +758,15 @@ select {
   transition: box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
 
+/* R0: focus must be obvious with keyboard only (WCAG 2.4.7). The previous
+   ring was 22% accent and got lost against the composer shadow. */
 .chat-composer:focus-within {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
-  box-shadow: var(--shadow-2), 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 75%, var(--border));
+  box-shadow:
+    var(--shadow-2),
+    0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .chat-composer textarea {

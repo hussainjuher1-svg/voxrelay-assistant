@@ -15,12 +15,15 @@ patterns:
 examples:
   - can I talk to a human
   - I want a real person
+# R0: no wording here may promise that a person will respond. Until R1 ships a
+# real notification channel the button saves the request in the database, and
+# that is all the copy is allowed to claim.
 variants:
   casual:
-    - "Sure — hit the Talk to a human button and I'll raise a ticket for the team."
-    - "No problem — use the Talk to a human button and someone from the team will pick it up."
-    - "You got it — tap Talk to a human and I'll log a ticket."
+    - "Sure — tap the Talk to a human button and I'll save your request for the team."
+    - "No problem — use the Talk to a human button and I'll save your request for the team."
+    - "You got it — tap Talk to a human and I'll save your request for the team."
   formal:
-    - "Of course — please use the Talk to a human button to raise a ticket with the team."
-    - "Certainly — the Talk to a human button will create a ticket for our team."
-    - "Yes — select Talk to a human and a ticket will be raised for you."
+    - "Of course — please use the Talk to a human button to save a request for the team."
+    - "Certainly — the Talk to a human button saves a request for our team."
+    - "Yes — select Talk to a human and your request is saved for the team."

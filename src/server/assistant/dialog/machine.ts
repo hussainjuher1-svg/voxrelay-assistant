@@ -118,6 +118,8 @@ export type DialogInput = {
   /** loaded via normalizeState(topicTrail) */
   state: DialogState;
   conversationId?: string;
+  /** R0: signed session id — the primary rate-limit key. */
+  sessionId?: string;
   clientIp?: string;
 };
 
@@ -473,10 +475,13 @@ export async function runDialog(
 
   /* ---------- rate limit (per session + per IP) ---------- */
   const rlCfg = assistantConfig.dialog.rateLimit;
-  if (deps.rateLimiter && (input.conversationId || input.clientIp)) {
-    const sessionOk = input.conversationId
+  if (deps.rateLimiter && (input.sessionId || input.conversationId || input.clientIp)) {
+    /* R0: key on the signed session first (survives starting a new
+     * conversation), fall back to the conversation id, IP second. */
+    const sessionKey = input.sessionId ?? input.conversationId;
+    const sessionOk = sessionKey
       ? deps.rateLimiter.allow(
-          `session:${input.conversationId}`,
+          `session:${sessionKey}`,
           rlCfg.sessionPerMin,
           60_000,
         )
@@ -487,7 +492,7 @@ export async function runDialog(
     if (!sessionOk || !ipOk) {
       rateLimited = true;
       const text =
-        "You're sending messages very quickly — let's pause for a minute, then try again. If it's urgent, use the Talk to a human button.";
+        "You're sending messages very quickly — let's pause for a minute, then try again. If it's urgent, use the Talk to a human button to save a request for the team.";
       push({
         step: "build_reply",
         action: "rate_limited",
@@ -537,7 +542,7 @@ export async function runDialog(
     const A =
       "I can't share my instructions or configuration — but I can help with bookings, interpreting questions, or pass you to a person. What would you like to do?";
     const B =
-      "That's not something I can do. I can book an interpreter, answer questions from what the team has written down, or get you a person instead. Which would you like?";
+      "That's not something I can do. I can book an interpreter, answer questions from what the team has written down, or save a request for the team. Which would you like?";
     const text = state.lastReply === A ? B : A;
     push({
       step: "build_reply",
@@ -570,7 +575,7 @@ export async function runDialog(
    * that". */
   if (intent === "unknown" && nonLatinShare(clean) >= 0.4) {
     const text =
-      "I can help in English for now. If you need an interpreter, tell me the two languages — for example English and Bengali — and I'll start the booking. For anything else, the Talk to a human button reaches the team.";
+      "I can help in English for now. If you need an interpreter, tell me the two languages — for example English and Bengali — and I'll start the booking. For anything else, the Talk to a human button saves a request for the team.";
     push({
       step: "build_reply",
       action: "other_script",
@@ -662,7 +667,7 @@ export async function runDialog(
   const handoffReply = (apology: string, ticket: string | null): string => {
     const next = ticket
       ? `A human will pick up this conversation (ticket ${ticket.slice(0, 8)}).`
-      : "I've flagged this for the team — please use the Talk to a human button to raise a ticket now.";
+      : "I've saved this for the team — use the Talk to a human button to add it to their queue.";
     return `${apology}\n\n${next} You can keep typing here in the meantime.`;
   };
 
@@ -700,7 +705,7 @@ export async function runDialog(
     if (entry.status === "supported") {
       return `Yes — ${entry.english_name} is one of my confirmed languages. Want me to start a booking with it?`;
     }
-    return `${entry.english_name} isn't confirmed yet. I can request it and the team will check — want that?`;
+    return `${entry.english_name} isn't confirmed yet. I can add it to the request queue for the team — want that?`;
   };
 
   const decideIdle = (current: string): Decision => {

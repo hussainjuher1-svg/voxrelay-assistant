@@ -25,11 +25,34 @@ const SUGGESTIONS = [
   { text: "What's your cancellation policy?", icon: "clock" },
 ] as const;
 
-const LOCALES = [
+/**
+ * R0 (UI honesty): a locale is only offered when a full translation exists.
+ * বাংলা/العربية had no translated strings and no reply path — offering them
+ * produced mirrored English. Enable them here once the translation lands:
+ *   NEXT_PUBLIC_LOCALES_ENABLED=en,bn,ar
+ */
+const ALL_LOCALES = [
   { id: "en", label: "English" },
   { id: "bn", label: "বাংলা" },
   { id: "ar", label: "العربية" },
 ] as const;
+
+const ENABLED_LOCALE_IDS = (process.env.NEXT_PUBLIC_LOCALES_ENABLED ?? "en")
+  .split(",")
+  .map((v) => v.trim())
+  .filter(Boolean);
+
+const LOCALES = ALL_LOCALES.filter((l) => ENABLED_LOCALE_IDS.includes(l.id));
+
+/**
+ * R0: double-submit CSRF token. The middleware sets a readable `voxrelay_csrf`
+ * cookie; every state-changing request must echo it in `x-csrf-token`.
+ */
+function csrfHeaders(): Record<string, string> {
+  if (typeof document === "undefined") return {};
+  const match = document.cookie.match(/(?:^|;\s*)voxrelay_csrf=([^;]+)/);
+  return match?.[1] ? { "x-csrf-token": match[1] } : {};
+}
 
 function parseSseBlock(block: string): SseEvent | null {
   const lines = block.split("\n");
@@ -474,7 +497,7 @@ export default function Chat() {
       try {
         const res = await fetch("/api/chat", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...csrfHeaders() },
           body: JSON.stringify({
             message: trimmed,
             conversationId: conversationId ?? undefined,
@@ -610,7 +633,7 @@ export default function Chat() {
     try {
       const res = await fetch("/api/handoff", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...csrfHeaders() },
         body: JSON.stringify({
           conversationId: conversationId ?? undefined,
           reason: "user_requested",
@@ -629,7 +652,7 @@ export default function Chat() {
     try {
       await fetch("/api/feedback", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...csrfHeaders() },
         body: JSON.stringify({
           messageId,
           rating,
@@ -688,6 +711,7 @@ export default function Chat() {
           <label className="visually-hidden" htmlFor="lang-select">
             Language
           </label>
+          {LOCALES.length > 1 ? (
           <span className="quiet-btn">
             <select
               id="lang-select"
@@ -704,6 +728,7 @@ export default function Chat() {
               ))}
             </select>
           </span>
+          ) : null}
           <button
             type="button"
             className="quiet-btn icon-only"
@@ -724,7 +749,7 @@ export default function Chat() {
             onClick={() => void sendHandoff()}
             disabled={handoffState === "sending"}
           >
-            {handoffState === "sent" ? "Ticket raised ✓" : "Talk to a human"}
+            {handoffState === "sent" ? "Request saved ✓" : "Talk to a human"}
           </button>
         </div>
       </header>

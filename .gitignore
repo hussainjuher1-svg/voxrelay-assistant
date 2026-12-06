@@ -18,3 +18,28 @@ data/*
 !data/languages.yaml
 !data/drug_names.yaml
 !src/server/assistant/rules/data/
+
+# --- Phase R0: never track machine state or generated output ---
+# npm cache + logs (they were committed by accident since the first commit;
+# see docs/agent-upgrade/repo-cleanup.md for the history rewrite plan)
+.npm/
+.npmrc
+.cache/
+.local/
+.config/
+
+# Next.js build output and deps
+node_modules/
+.next/
+out/
+
+# generated eval output (keep the folder, not the runs)
+evals/reports/*.json
+evals/reports/shots/
+!evals/reports/.gitkeep
+
+# local runtime data (bookings, uploads, training exports)
+data/*.json
+
+# local backups of this repo (never commit)
+.backups/

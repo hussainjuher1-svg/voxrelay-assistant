@@ -5,6 +5,7 @@ import {
   runAssistant,
 } from "@/server/assistant/orchestrator";
 import { assistantConfig } from "@/server/assistant/config";
+import { sessionSigningStatus } from "@/server/session";
 import { log } from "@/server/lib/logger";
 
 export const runtime = "nodejs";
@@ -47,19 +48,39 @@ export async function POST(req: Request) {
     );
   }
 
-  // Session identity via HttpOnly cookie (spec body stays {conversationId?, message, locale?}).
+  /* Phase R0: the session cookie is signed. Without a signing secret in
+   * production the server refuses to issue one — better a clear 503 than a
+   * cookie nobody can verify. */
+  const signing = sessionSigningStatus();
+  if (!signing.configured) {
+    return Response.json(
+      {
+        error: {
+          code: "session_unavailable",
+          message: "Chat is not configured on this server. Please try later.",
+          retryable: true,
+        },
+      },
+      { status: 503 },
+    );
+  }
+
+  // Session identity via signed HttpOnly cookie (body stays {conversationId?, message, locale?}).
   let setCookie: string | null = null;
   let sessionId = readSessionCookie(req);
   if (!sessionId) {
     sessionId = crypto.randomUUID();
-    setCookie = newSessionCookie();
+    setCookie = newSessionCookie(sessionId);
   }
 
-  // Phase 3: client IP for the per-IP dialog rate limit.
-  const clientIp =
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    req.headers.get("x-real-ip") ||
-    undefined;
+  /* Phase R0: X-Forwarded-For is only trusted when the deployment declares a
+   * proxy (TRUST_PROXY=1). Otherwise the header is attacker-controlled and the
+   * IP is unknown — the dialog then rate-limits on the session alone. */
+  const clientIp = assistantConfig.trustProxy
+    ? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      req.headers.get("x-real-ip") ||
+      undefined
+    : undefined;
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({

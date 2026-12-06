@@ -2,6 +2,7 @@ import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { eq } from "drizzle-orm";
 import { log } from "@/server/lib/logger";
+import { findOwnedConversation, readSessionCookie } from "@/server/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,6 +38,9 @@ export async function POST(req: Request) {
   }
 
   const db = getDb();
+  /* Phase R0: a rating may only be filed against a message in the caller's
+   * own conversation. Resolve the conversation first, then check ownership. */
+  const sessionId = readSessionCookie(req);
   try {
     /* Phase 6: snapshot the step log and intent from the rated message, so a
      * thumbs-down always arrives with what the engine actually did — even when
@@ -62,6 +66,13 @@ export async function POST(req: Request) {
         stepLog = stepLog ?? dialog?.["steps"] ?? null;
         intent = (rules?.["intent"] as string | undefined) ?? null;
       }
+    }
+
+    if (!conversationId || !(await findOwnedConversation(conversationId, sessionId))) {
+      return Response.json(
+        { error: { code: "not_found", message: "Message not found", retryable: false } },
+        { status: 404 },
+      );
     }
 
     const [row] = await db

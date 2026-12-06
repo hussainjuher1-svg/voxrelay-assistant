@@ -6,6 +6,7 @@ import {
   readSessionCookie,
 } from "@/server/assistant/orchestrator";
 import { log } from "@/server/lib/logger";
+import { findOwnedConversation } from "@/server/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -43,19 +44,21 @@ export async function POST(req: Request) {
   let sessionId = readSessionCookie(req);
   if (!sessionId) {
     sessionId = crypto.randomUUID();
-    setCookie = newSessionCookie();
+    setCookie = newSessionCookie(sessionId);
   }
 
   const db = getDb();
   let conversationId = body.conversationId;
   try {
     if (conversationId) {
-      const [existing] = await db
-        .select({ id: schema.conversations.id })
-        .from(schema.conversations)
-        .where(eq(schema.conversations.id, conversationId))
-        .limit(1);
-      if (!existing) conversationId = undefined;
+      /* R0: a ticket may only be filed against the caller's own conversation. */
+      const owned = await findOwnedConversation(conversationId, sessionId);
+      if (!owned) {
+        return Response.json(
+          { error: { code: "not_found", message: "Conversation not found", retryable: false } },
+          { status: 404 },
+        );
+      }
     }
     if (!conversationId) {
       const [created] = await db

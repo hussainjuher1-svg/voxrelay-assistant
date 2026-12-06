@@ -9,37 +9,39 @@ last_reviewed: 2026-12-05
 
 ## Cancelling and rescheduling
 
-Cancellation is free more than 24 hours before the start time, and
-rescheduling more than 24 hours ahead is also free. Inside 24 hours it
-counts as a cancellation plus a new booking, with a late-cancellation fee
-of USD 15.
+Currently listed as: cancellation is free more than 24 hours before the
+start time, and rescheduling that far ahead is also free. Inside 24 hours it
+counts as a cancellation plus a new booking, with a late cancellation fee of
+USD 15. Not confirmed yet — to be confirmed by the team.
 
 - keywords: cancel, cancellation, reschedule, change booking, 24 hours, late fee, free cancellation
 - sample questions: how do I cancel, can I cancel for free, how do I reschedule, what is the cancellation policy, is late cancellation free
 
 ## No-shows
 
-If nobody joins the session within 15 minutes of the start time, it is
-recorded as a no-show, and a no-show fee of USD 25 applies. Use the Cancel
-button on the booking or reply to the confirmation email with the booking
-reference.
+Currently listed as: if nobody joins the session within 15 minutes of the
+start time it is recorded as a no-show and a no-show fee of USD 25 applies —
+not confirmed yet, to be confirmed by the team. Use the Cancel button on the
+booking or reply to the confirmation email with the booking reference.
 
 - keywords: no-show, nobody joined, missed session, fee, cancel button, confirmation email
 - sample questions: what is a no-show, what happens if I miss my session, how do I cancel a booking, how long until it is a no-show
 
 ## Lead times
 
-Standard requests should be submitted at least 24 hours in advance, urgent
-same-day slots may be available, and recurring appointments can be booked as
-a full series at once.
+Currently listed as: standard requests should be submitted 24 hours ahead
+(how much notice you need), urgent same-day slots may be available, and
+recurring appointments can be booked as a full series at once — not
+confirmed yet, to be confirmed by the team.
 
-- keywords: lead time, advance, 24 hours, urgent, same day, recurring, series, last minute
-- sample questions: how far in advance do I book, can I get a same-day interpreter, can I book a series of appointments, do you take urgent bookings
+- keywords: lead time, advance, notice, how much notice, how far ahead, 24 hours, urgent, same day, recurring, series, last minute
+- sample questions: how much notice do you need, how far in advance do I book, can I get a same-day interpreter, can I book a series of appointments, do you take urgent bookings
 
 ## Business hours
 
-Opening hours and service windows aren't confirmed here yet. Use the Talk to
-a human button and the team will tell you what is open when you need it.
+Opening hours and service windows are not confirmed anywhere in this
+knowledge base — currently listed as not yet confirmed, to be confirmed by
+the team. Use the Talk to a human button to save a request for opening hours.
 [TODO: confirm with owner] hours are not in the repository knowledge yet.
 
 - keywords: hours, opening hours, business hours, service hours, when are you open, time zone

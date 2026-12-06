@@ -93,6 +93,7 @@ export class RulesProvider implements LLMProvider {
         lastAssistant,
         state: normalizeState(meta.dialogState),
         conversationId: meta.conversationId,
+        sessionId: meta.sessionId,
         clientIp: meta.clientIp,
       },
       defaultDialogDeps(),

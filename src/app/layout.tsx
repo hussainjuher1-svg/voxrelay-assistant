@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { Inter, Newsreader } from "next/font/google";
 import "./globals.css";
 
@@ -31,15 +32,18 @@ const themeScript = `try {
   document.documentElement.dataset.theme = t;
 } catch (e) { document.documentElement.dataset.theme = "light"; }`;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  /* R0: the pre-paint theme script is inline, so it must carry the CSP nonce
+   * that src/middleware.ts minted for this request. */
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang="en" className={`${sans.variable} ${serif.variable}`} suppressHydrationWarning>
       <body>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeScript }} />
         {children}
       </body>
     </html>

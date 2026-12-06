@@ -8,6 +8,7 @@ import { z } from "zod";
 import { and, desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { sampleReview } from "@/server/assistant/knowledge/loader";
+import { findOwnedConversation, readSessionCookie } from "@/server/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,14 +35,14 @@ export async function GET(req: Request) {
 
   try {
     const db = getDb();
-    const [conversation] = await db
-      .select({
-        id: schema.conversations.id,
-        topicTrail: schema.conversations.topicTrail,
-      })
-      .from(schema.conversations)
-      .where(eq(schema.conversations.id, parsed.data.conversationId))
-      .limit(1);
+    /* Phase R0: dev panel is still scoped to the caller's own conversation. */
+    const owned = await findOwnedConversation(
+      parsed.data.conversationId,
+      readSessionCookie(req),
+    );
+    const [conversation] = owned
+      ? [{ id: owned.id, topicTrail: owned.topicTrail }]
+      : [];
     if (!conversation) {
       return Response.json(
         { error: { message: "conversation not found" } },

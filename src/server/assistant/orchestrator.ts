@@ -52,19 +52,13 @@ export type RunAssistantInput = {
   clientIp?: string;
 };
 
-const SESSION_COOKIE = "voxrelay_session";
-
-export function readSessionCookie(req: Request): string | null {
-  const cookie = req.headers.get("cookie") ?? "";
-  const match = cookie.match(
-    new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([^;]+)`),
-  );
-  return match?.[1] ?? null;
-}
-
-export function newSessionCookie(): string {
-  return `${SESSION_COOKIE}=${crypto.randomUUID()}; Path=/; Max-Age=2592000; HttpOnly; SameSite=Lax`;
-}
+/* Phase R0: session identity lives in src/server/session.ts (signed cookie).
+ * Re-exported here so existing route imports keep working. */
+export {
+  readSessionCookie,
+  newSessionCookie,
+  SESSION_COOKIE,
+} from "@/server/session";
 
 export class AssistantError extends Error {
   constructor(
@@ -104,6 +98,16 @@ async function findOrCreateConversation(
       .from(schema.conversations)
       .where(eq(schema.conversations.id, conversationId))
       .limit(1);
+    /* Phase R0: a conversation belongs to the session that created it.
+     * Another session's id is treated as not found (never "adopted"). */
+    if (existing && existing.sessionId !== sessionId) {
+      throw new AssistantError(
+        "Conversation not found",
+        "conversation_not_found",
+        false,
+        404,
+      );
+    }
     if (existing) return existing;
   }
   // No conversationId yet: continue this session's latest conversation (§15).
@@ -192,7 +196,7 @@ export async function* runAssistant(
     if (assistantTurns >= assistantConfig.maxTurnsPerConversation) {
       const text =
         "This conversation has reached its length limit, so I'll stop here to keep it manageable. " +
-        "Start a new chat for anything else, or use Talk to a human and the team will pick it up.";
+        "Start a new chat for anything else, or use Talk to a human to save a request for the team.";
       const [limitRow] = await db
         .insert(schema.messages)
         .values({ conversationId: conversation.id, role: "assistant", content: text, mode })
