@@ -44,6 +44,7 @@ import {
   extractSlots,
   hasContact,
   contactOf,
+  maskContact,
   sanitizeUserText,
   type BookingFields,
 } from "./slots";
@@ -196,7 +197,7 @@ function fieldLines(f: BookingFields): string[] {
   if (f.time) lines.push(`Time: ${f.time}`);
   if (f.durationMinutes) lines.push(`Duration: ${f.durationMinutes} minutes`);
   const c = contactOf(f);
-  if (c) lines.push(`Contact: ${c}`);
+  if (c) lines.push(`Contact: ${maskContact(c)}`);
   if (f.name) lines.push(`Name: ${f.name}`);
   return lines;
 }
@@ -209,6 +210,7 @@ function summaryText(f: BookingFields): string {
 }
 
 function describeFields(f: BookingFields): string {
+  // fieldLines already masks the contact — debug never shows full values
   const parts = fieldLines(f);
   return parts.length > 0 ? parts.join("; ") : "none yet";
 }

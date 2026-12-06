@@ -108,7 +108,7 @@ describe("one field at a time, natural order (task 4)", () => {
     const r = await h.send("user@example.com");
     expect(r.text).toContain("booking summary");
     expect(r.text).toContain("Bengali");
-    expect(r.text).toContain("user@example.com");
+    expect(r.text).toContain("u•••@example.com"); // Phase 3D: masked in summary
     expect(r.state.awaiting).toBe("confirm");
     expect(r.state.pendingConfirm?.date).toBe("2026-12-07");
   });

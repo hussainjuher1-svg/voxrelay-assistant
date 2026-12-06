@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "drizzle-orm": "^0.44.0",
+    "libphonenumber-js": "^1.13.18",
     "mammoth": "^1.13.1",
     "next": "^15.3.0",
     "postgres": "^3.4.0",

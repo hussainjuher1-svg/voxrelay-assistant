@@ -13,6 +13,7 @@ import {
   type ParsedDate,
   type ParsedTime,
 } from "./datetime";
+import { parsePhoneNumberFromString } from "libphonenumber-js";
 
 export type ServiceType = "on-site" | "phone" | "video";
 
@@ -70,7 +71,9 @@ export const SUPPORTED_LANGUAGES: Array<{ name: string; aliases: string[] }> = [
 
 export const SUPPORTED_LANGUAGE_NAMES = SUPPORTED_LANGUAGES.map((l) => l.name);
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+/** Phase 3D (change 4): proper email shape (local@domain.tld). */
+const EMAIL_RE =
+  /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
 const PHONE_RE = /^\+?[\d][\d\s\-()]{7,}\d$/;
 
 /** Strip control characters and cap length — user text is data, never code. */
@@ -245,6 +248,15 @@ export function findInvalidEmail(text: string): string | undefined {
 const NOT_A_PHONE =
   /^(?:\d{4}-\d{2}-\d{2}|\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?)/;
 
+/** Phase 3D (change 4): parse + validate a phone, return E.164 when valid. */
+export function toE164(value: string): string | null {
+  const parsed = parsePhoneNumberFromString(
+    value,
+    assistantConfig.booking.defaultRegion,
+  );
+  return parsed && parsed.isValid() ? parsed.number : null;
+}
+
 function matchPhone(text: string): string | undefined {
   const m = text.match(/(\+?\d[\d\s\-()]{7,}\d)/);
   if (!m) return undefined;
@@ -252,7 +264,18 @@ function matchPhone(text: string): string | undefined {
   if (NOT_A_PHONE.test(value)) return undefined;
   const digits = value.replace(/\D/g, "");
   if (digits.length < 8 || digits.length > 15) return undefined;
-  return PHONE_RE.test(value) ? value : undefined;
+  if (!PHONE_RE.test(value)) return undefined;
+  // Phase 3D: must be a real number for the default region -> store E.164
+  return toE164(value) ?? undefined;
+}
+
+/** A phone-like value rejected by validation — with a concrete example. */
+function invalidPhoneReason(value: string): string {
+  const region = assistantConfig.booking.defaultRegion;
+  const example = assistantConfig.booking.examplePhone;
+  const ex = toE164(example);
+  const exIntl = ex ? ` or ${ex}` : "";
+  return `"${value}" isn't a valid phone number — please give a full ${region} number like ${example}${exIntl}.`;
 }
 
 /** Phone-like token that failed validation. */
@@ -263,10 +286,11 @@ export function findInvalidPhone(text: string): string | undefined {
   // dates (12/12, 2026-12-01) and lone years are not contact attempts
   if (NOT_A_PHONE.test(value)) return undefined;
   const digits = value.replace(/\D/g, "");
-  if (digits.length >= 8 && digits.length <= 15 && PHONE_RE.test(value)) {
-    return undefined;
-  }
   if (digits.length < 5) return undefined;
+  if (digits.length >= 8 && digits.length <= 15 && PHONE_RE.test(value)) {
+    // shape is fine but the region parser rejects it -> invalid with example
+    return toE164(value) ? undefined : value;
+  }
   return value;
 }
 
@@ -375,7 +399,7 @@ export function extractSlots(text: string, now: Date): Extraction {
       issues.push({
         field: "phone",
         value: bad,
-        reason: `"${bad}" doesn't look like a valid phone number — please give me a number with at least 8 digits.`,
+        reason: invalidPhoneReason(bad),
       });
     }
   }
@@ -384,6 +408,32 @@ export function extractSlots(text: string, now: Date): Extraction {
   if (name) slots.name = name;
 
   return { slots, issues };
+}
+
+/**
+ * Phase 3D (change 4): masked contact for every user-visible summary.
+ * The full value stays in storage only.
+ */
+export function maskContact(value: string): string {
+  if (value.includes("@")) {
+    const at = value.indexOf("@");
+    const user = value.slice(0, at);
+    const domain = value.slice(at + 1);
+    return `${user.slice(0, 1)}•••@${domain}`;
+  }
+  const parsed = parsePhoneNumberFromString(
+    value,
+    assistantConfig.booking.defaultRegion,
+  );
+  if (parsed && parsed.isValid()) {
+    const national = parsed.nationalNumber;
+    const head = national.slice(0, 2);
+    const tail = national.slice(-4);
+    return `+${parsed.countryCallingCode} ${head}•• ••• ${tail}`;
+  }
+  const digits = value.replace(/\D/g, "");
+  if (digits.length >= 9) return `${value.slice(0, 5)}•••${value.slice(-4)}`;
+  return "•••";
 }
 
 /** The contact slot is satisfied by either an email or a phone number. */

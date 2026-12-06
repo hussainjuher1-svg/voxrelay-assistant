@@ -93,9 +93,10 @@ describe("date + time + duration", () => {
 
 describe("email + phone + name", () => {
   it("valid email and phone", () => {
-    const r = extractSlots("reach me at user@example.com or +1 555 123 4567", NOW);
+    const r = extractSlots("reach me at user@example.com or +1 415 555 2671", NOW);
     expect(r.slots.email).toBe("user@example.com");
-    expect(r.slots.phone).toBe("+1 555 123 4567");
+    // Phase 3D (change 4): stored as E.164 after libphonenumber validation
+    expect(r.slots.phone).toBe("+14155552671");
     expect(hasContact(r.slots)).toBe(true);
     expect(contactOf(r.slots)).toBe("user@example.com");
   });
