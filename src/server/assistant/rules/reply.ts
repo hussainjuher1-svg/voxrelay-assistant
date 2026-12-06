@@ -22,10 +22,26 @@ export type ReplyDecision = {
   usedLocale?: boolean;
 };
 
+/** Deterministic FNV-1a + LCG so reply variants never depend on Math.random. */
+function seededRng(seedStr: string): () => number {
+  let h = 2166136261;
+  for (let i = 0; i < seedStr.length; i++) {
+    h ^= seedStr.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  let s = h >>> 0;
+  return () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
 export function pickVariant(
   candidates: string[],
   lastAssistantReply: string | null,
-  rng: () => number = Math.random,
+  rng: () => number = seededRng(
+    `${lastAssistantReply ?? ""}\u0001${candidates.join("\u0002")}`,
+  ),
 ): string {
   if (candidates.length === 0) {
     throw new Error("no reply variants for intent/tone");
