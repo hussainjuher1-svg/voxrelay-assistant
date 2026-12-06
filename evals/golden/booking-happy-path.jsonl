@@ -1,0 +1,11 @@
+{"turn":1,"user":"bro what's up","reply":"Yo! What can I help you with?"}
+{"turn":2,"user":"how to book","reply":"Open the booking form and choose the language pair, set the date, time, and expected duration, pick the setting (clinic, hospital, telehealth, video, or phone), add the specialty, and submit the request — you receive a confirmation once an interpreter is assigned. Standard requests should be submitted at least 24 hours in advance, and same-day slots may be available for urgent requests.\n\nSource: How to Book\n\nWant me to start a booking for you? Just say yes."}
+{"turn":3,"user":"yes","reply":"What do you need — an on-site, phone, or video interpreter?"}
+{"turn":4,"user":"i need booking you say to say yes","reply":"Sure — let's get that started. What do you need?\n\n(Back to your booking: What do you need — an on-site, phone, or video interpreter?)"}
+{"turn":5,"user":"video","reply":"Which language should the interpreter speak?"}
+{"turn":6,"user":"English","reply":"What date works for you? (for example: tomorrow, next Monday, or 12 Dec)"}
+{"turn":7,"user":"today afternoon","reply":"What time should it start? (for example: 3pm or 15:00)"}
+{"turn":8,"user":"2:50pm","reply":"What's the best email or phone number to reach you?"}
+{"turn":9,"user":"+8801712345678","reply":"Here's your booking summary:\n• Service: video\n• Language: English\n• Date: Sun, Dec 6, 2026\n• Time: 14:50\n• Contact: +8801712345678\n\nDoes everything look right? Reply \"yes\" to confirm, or tell me what to change."}
+{"turn":10,"user":"yes","reply":"Done — your booking is confirmed: BK-MXBS4PBR-1 — Service: video, Language: English, Date: Sun, Dec 6, 2026, Time: 14:50, Contact: +8801712345678. Anything else I can help with?"}
+{"turn":11,"user":"thank you","reply":"Happy to help — anything else you need?"}
