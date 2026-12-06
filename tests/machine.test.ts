@@ -496,6 +496,23 @@ describe("cancel flow (task 4/5)", () => {
   });
 });
 
+describe("thanks tone (Phase 3D change 9)", () => {
+  it('casual "thank you" -> warm variant with no unprompted question', async () => {
+    const h = harness();
+    const r = await h.send("thanks");
+    expect(r.text).not.toContain("?");
+    expect(r.text).toMatch(/welcome|happy to help|glad|anytime|here for/i);
+  });
+
+  it("a second thanks still answers warmly (variant rotation)", async () => {
+    const h = harness();
+    await h.send("thanks");
+    const r = await h.send("thank you");
+    expect(r.text).not.toContain("?");
+    expect(r.text).toMatch(/welcome|happy to help|glad|anytime|here for/i);
+  });
+});
+
 describe("off-topic + frustration (tasks 4/6)", () => {
   it("answers off-topic then returns to the pending question", async () => {
     const h = harness();
