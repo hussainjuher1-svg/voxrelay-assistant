@@ -97,6 +97,10 @@ export const assistantConfig = {
     maxAttempts: 3,
     baseDelayMs: 500,
   },
+  /** LLM output cap per request. */
+  llm: {
+    maxOutputTokens: 1024,
+  },
 } as const;
 
 export type AssistantConfig = typeof assistantConfig;

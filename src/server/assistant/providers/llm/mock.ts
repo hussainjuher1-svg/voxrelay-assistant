@@ -11,17 +11,53 @@ export { estimateTokens };
 
 /**
  * Deterministic mock LLM (§11): canned conversational replies, no network.
- * Used when no API key is configured and in CI.
+ * Used when no API key is configured, and in CI/tests.
+ *
+ * Replies are CATEGORY-aware (greeting / name / goodnight / thanks /
+ * frustration / general) so offline behaviour is sensible — but they are
+ * still canned: platform questions get no facts here (those flow through
+ * retrieval at Phase 3, or a real model).
  */
 
-/** Canned replies — friendly, zero platform facts (safe for any mode). */
-const REPLIES: readonly string[] = [
-  "Hey! I'm the VoxRelay Assistant, currently running on the mock provider — no live model is connected yet. The full chat pipeline works end to end though. What would you like to explore: bookings, interpreting terms, or something else?",
-  "Hi there! Mock provider here, so my answers are canned for now. Once a real model key is added I'll be much more useful. In the meantime, try sending a message and watch it stream — or ask me anything to see the pipeline in action.",
-  "Hello! You've reached the VoxRelay Assistant on the mock provider. I can stream replies, keep history, and track the conversation. Real answering power switches on with an API key. What can I help with?",
-  "Thanks for your message! This reply comes from the built-in mock provider — deterministic and offline by design. The real model arrives in milestone M4. Anything you'd like to test in the chat meanwhile?",
-  "Got it! I'm the VoxRelay Assistant in mock mode: friendly, brief, and canned. Add an LLM API key later and I'll answer real questions with citations. What would you like to try next?",
-];
+type Category =
+  | "greeting"
+  | "name"
+  | "goodnight"
+  | "thanks"
+  | "frustration"
+  | "general";
+
+const BANK: Record<Category, readonly string[]> = {
+  greeting: [
+    "Hey! Good to see you. What can I help with today — bookings, interpreting terms, or something else?",
+    "Hi there! What's on your mind?",
+    "Hello! What can I do for you today?",
+  ],
+  name: [
+    "I'm the VoxRelay Assistant — your helper for bookings and interpreting questions. What would you like to know?",
+    "I'm the VoxRelay Assistant. You can ask me about bookings, interpreting modes, or platform questions. What can I help with?",
+  ],
+  goodnight: [
+    "Good night! Sleep well — I'll be here whenever you need help again.",
+    "Good night! Take care, and see you next time.",
+  ],
+  thanks: [
+    "You're welcome! Anything else I can help with?",
+    "Happy to help! Let me know if you need anything else.",
+    "Anytime! Anything else you'd like to check?",
+  ],
+  frustration: [
+    "Sorry I missed the mark — let's fix that. Tell me what you need in a few words, or I can hand you to a human. Which would you prefer?",
+    "Fair enough, and sorry for the frustration. Give me one more try with what you're after — or I can raise a ticket for a human. Your call.",
+  ],
+  general: [
+    "I'm the VoxRelay Assistant running offline on the mock provider — my replies are canned until a model key is added. What would you like to explore?",
+    "Got it! I'm in mock mode right now, so this reply is canned. Add an LLM API key and I'll answer properly. What can I help with meanwhile?",
+    "Thanks for your message! This comes from the built-in mock provider — deterministic and offline by design. What would you like to try next?",
+    "Hello! You've reached the VoxRelay Assistant in mock mode. Real answering power switches on with an API key. Anything you'd like to test?",
+    "Hi! Mock provider here — canned but friendly. Once a key is configured I'll be much more useful. What can I help with?",
+  ],
+};
 
 /** FNV-1a — stable across runs and platforms. */
 export function fnv1a(text: string): number {
@@ -33,9 +69,33 @@ export function fnv1a(text: string): number {
   return h >>> 0;
 }
 
-function pickReply(lastUserMessage: string): string {
-  const normalized = lastUserMessage.trim().toLowerCase();
-  return REPLIES[fnv1a(normalized) % REPLIES.length]!;
+/** Input-aware category detection (offline fallback only — no facts). */
+export function classifyMockInput(text: string): Category {
+  const t = text.toLowerCase();
+  if (/\b(dumb|stupid|useless|idiot|trash|hate you|sucks?)\b/.test(t)) {
+    return "frustration";
+  }
+  if (/\b(good\s*night|goodnight|bye\s*now|going to bed|gnight)\b/.test(t)) {
+    return "goodnight";
+  }
+  if (/\b(thanks|thank you|thx|cheers|appreciate)\b/.test(t)) {
+    return "thanks";
+  }
+  if (/\b(your\s+name|who\s+are\s+you|introduce\s+yourself)\b/.test(t)) {
+    return "name";
+  }
+  if (/\b(hi|hello|hey|howdy|salam|assalamu|good\s+morning|good\s+afternoon)\b/.test(t)) {
+    return "greeting";
+  }
+  if (/\b(how\s+are\s+you|how('?s|\s+is)\s+it\s+going|what'?s?\s+up|wassup|what'?up|bro\b)/.test(t)) {
+    return "greeting";
+  }
+  return "general";
+}
+
+function pick(category: Category, seedText: string): string {
+  const bank = BANK[category];
+  return bank[fnv1a(seedText.trim().toLowerCase()) % bank.length]!;
 }
 
 function streamDelayMs(): number {
@@ -56,7 +116,7 @@ export class MockLLMProvider implements LLMProvider {
     const lastUser = [...request.messages]
       .reverse()
       .find((m) => m.role === "user")?.content;
-    const reply = pickReply(lastUser ?? "");
+    const reply = pick(classifyMockInput(lastUser ?? ""), lastUser ?? "");
     const parts = reply.match(/\S+\s*/g) ?? [reply];
     const delay = streamDelayMs();
     for (const part of parts) {
@@ -78,10 +138,6 @@ export class MockLLMProvider implements LLMProvider {
     if (signal?.aborted) {
       throw new ProviderError("Request aborted", "provider_timeout", true);
     }
-    const lastUser = [...request.messages]
-      .reverse()
-      .find((m) => m.role === "user")?.content ?? "";
-    // Heuristic canned payload; M5 registers mode/safety-specific payloads.
     const candidate = {
       mode: "general",
       confidence: 0.9,
@@ -101,7 +157,6 @@ export class MockLLMProvider implements LLMProvider {
       request.messages.map((m) => m.content).join("\n"),
     );
     const completionTokens = estimateTokens(JSON.stringify(candidate));
-    void lastUser;
     return {
       value: parsed.data,
       usage: { promptTokens, completionTokens },

@@ -19,7 +19,7 @@ export type TokenUsage = {
 
 /**
  * §11: all vendor LLM code sits behind this interface.
- * Implementations: mock (mandatory), openai-compatible, anthropic.
+ * Implementations: mock (offline fallback + tests), openai-compatible, anthropic.
  */
 export interface LLMProvider {
   readonly name: string;
@@ -32,6 +32,12 @@ export interface LLMProvider {
     schema: z.ZodType<T>,
     signal?: AbortSignal,
   ): Promise<{ value: T; usage: TokenUsage }>;
+  /**
+   * Usage reported by the provider for the most recent stream()
+   * (null when the provider did not report usage — caller falls back
+   * to estimates). Optional so the mock can omit it.
+   */
+  getLastUsage?(): TokenUsage | null;
 }
 
 /**
@@ -52,6 +58,7 @@ export class ProviderError extends Error {
     message: string,
     readonly code:
       | "provider_not_configured"
+      | "provider_auth"
       | "provider_timeout"
       | "provider_rate_limited"
       | "provider_unavailable"

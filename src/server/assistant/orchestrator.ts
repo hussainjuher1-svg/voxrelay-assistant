@@ -116,16 +116,19 @@ async function findOrCreateConversation(
   return created!;
 }
 
-/** §15: last 4 turns (8 messages) verbatim, oldest first. */
+/**
+ * Full conversation history, oldest first.
+ * Owner override of §15's 4-turn window: the LLM receives the ENTIRE
+ * history on every call (no summary compaction yet).
+ */
 async function loadHistory(conversationId: string) {
   const db = getDb();
   const rows = await db
     .select()
     .from(schema.messages)
     .where(eq(schema.messages.conversationId, conversationId))
-    .orderBy(desc(schema.messages.createdAt))
-    .limit(assistantConfig.memory.historyTurns * 2);
-  return rows.reverse();
+    .orderBy(schema.messages.createdAt);
+  return rows;
 }
 
 export async function* runAssistant(
@@ -170,6 +173,9 @@ export async function* runAssistant(
     };
 
     const db = getDb();
+    // Load history BEFORE persisting the current message so the current
+    // turn appears exactly once (history + explicit append below).
+    const history = await loadHistory(conversation.id);
     await db.insert(schema.messages).values({
       conversationId: conversation.id,
       role: "user",
@@ -178,7 +184,6 @@ export async function* runAssistant(
       language,
     });
 
-    const history = await loadHistory(conversation.id);
     const provider = getLLMProvider();
 
     const llmMessages = [
@@ -201,7 +206,9 @@ export async function* runAssistant(
     }
 
     const latencyMs = Date.now() - startedAt;
-    const usage: TokenUsage = {
+    // Prefer provider-reported usage; fall back to estimates (§11).
+    const reported = provider.getLastUsage?.() ?? null;
+    const usage: TokenUsage = reported ?? {
       promptTokens: estimateTokens(
         llmMessages.map((m) => m.content).join("\n"),
       ),
@@ -264,12 +271,24 @@ export async function* runAssistant(
         retryable: err.retryable,
         provider: providerStatus().llm,
       });
+      // err.message is constructed by our adapters and never contains keys.
+      const messages: Record<string, string> = {
+        provider_not_configured:
+          "The model is not configured. Set LLM_API_KEY for a real model, or LLM_PROVIDER=mock for offline mode.",
+        provider_auth:
+          "The model rejected the API key. Check LLM_API_KEY in your environment.",
+        provider_timeout: "The model timed out. Please try again.",
+        provider_rate_limited:
+          "The model service is rate limiting requests. Please try again shortly.",
+        provider_unavailable:
+          "The model is temporarily unavailable. Please try again.",
+        provider_bad_response:
+          "The model returned an unexpected response. Please try again.",
+      };
       yield {
         type: "error",
         code: err.code,
-        message: err.retryable
-          ? "The model is temporarily unavailable. Please try again."
-          : "The model is not configured. Set LLM_PROVIDER=mock or add an API key.",
+        message: messages[err.code] ?? err.message,
         retryable: err.retryable,
       };
       return;

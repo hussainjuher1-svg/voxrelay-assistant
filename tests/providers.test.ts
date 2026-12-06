@@ -43,7 +43,7 @@ describe("MockLLMProvider (§11: deterministic, offline)", () => {
       }),
     );
     expect(reply).not.toMatch(/\$\d/);
-    expect(reply.toLowerCase()).toContain("mock provider");
+    expect(reply.toLowerCase()).toMatch(/mock (provider|mode)/);
   });
 
   it("estimates tokens as a positive integer", () => {
