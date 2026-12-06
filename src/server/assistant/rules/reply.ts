@@ -61,13 +61,15 @@ export function decideReply(opts: {
   lastAssistantReply: string | null;
   intents?: IntentDef[];
   rng?: () => number;
+  /** Phase 3B: force a tone (e.g. lowercase casual messages) */
+  tone?: "casual" | "formal";
 }): ReplyDecision {
   const intents = opts.intents ?? loadIntents();
   const normalized = normalize(opts.currentMessage);
   const cls = classify(opts.currentMessage, { intents, normalized });
   const intentDef = intents.find((i) => i.id === cls.intent)!;
 
-  const tone = detectTone(normalized);
+  const tone = opts.tone ?? detectTone(normalized);
   const trailing = trailingSameIntentCount(opts.historyUserMessages, cls.intent);
   const escalateable =
     cls.intent === "insult_frustration" || cls.intent === "unknown";

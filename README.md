@@ -106,6 +106,28 @@ Every reply is produced by a deterministic state machine
   the session state and the step log (intent, action, tool, duration,
   success) of the last reply. In production this endpoint returns 404.
 
+## Phase 3B: real-log fixes
+
+`evals/transcripts/log-001.jsonl` (38 turns) is replayed by
+`npx tsx scripts/phase3b-acceptance.ts` — it asserts intent, forbidden
+text, no identical consecutive replies, and no booking mentions while
+booking is excluded, printing each reply before/after
+(`docs/agent-upgrade/04-phase3b-acceptance.txt`).
+
+Behaviour fixes: the `(SAMPLE)` marker moved to the `status: sample`
+front-matter flag (visible only in `/api/health` and `/api/debug/dialog`
+as "N sample entries need owner review"); negation messages
+("no booking", "don't need languages") exclude a topic for 4 turns;
+complaint cues (profanity, "answer me", "be serious") map to a complaint
+intent with an ownership + fix-question reply; repeated answers switch to
+numbered steps, then a start/hand-off offer; "next/more/continue" continue
+multi-part answers; capabilities offers are matched on the next message;
+"i can't find it" routes to help-locating with UI paths
+(`rules/data/ui-paths.yaml`); style feedback ("shorter", "step by step")
+sets `session.style` and re-answers immediately; terminology requests go
+to the glossary; casual/lowercase messages get casual replies; "good
+night" gets a casual goodnight.
+
 ## Layout
 
 See §18 of the Master Engineering Specification: `src/app` (thin routes),
@@ -115,8 +137,10 @@ See §18 of the Master Engineering Specification: `src/app` (thin routes),
 
 ## Sample content
 
-All seeded documents are clearly titled **(SAMPLE)** — placeholder text, not
-VoxRelay policy. The chat header repeats this.
+Placeholder knowledge content carries `status: sample` in its front
+matter (Phase 3B) — the `(SAMPLE)` marker no longer appears in chat
+replies. `/api/health` reports "N sample entries need owner review", and
+the staff admin upload form still suggests titling new docs "(SAMPLE)".
 
 ## Known limitations
 

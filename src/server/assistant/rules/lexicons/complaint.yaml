@@ -1,0 +1,36 @@
+# Profanity / frustration lexicon (Phase 3B, fix 3).
+# Loaded by rules/classify.ts — used to (a) fire the complaint intent and
+# (b) block greeting/smalltalk when complaint cues are present.
+words:
+  - wtf
+  - wtf?
+  - omg
+  - mf
+  - fml
+  - damn
+  - dammit
+  - hell
+  - crap
+  - bullshit
+  - fuck
+  - fucking
+  - shit
+  - stupid
+  - ridiculous
+  - kidding
+  - heck
+  - ugh
+  - seriously
+phrases:
+  - answer me
+  - be serious
+  - what the heck
+  - what the hell
+  - r u kidding
+  - are you kidding
+  - kidding me
+  - what is wrong
+  - this is stupid
+  - not funny
+  - do something
+  - get serious

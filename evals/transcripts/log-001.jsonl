@@ -1,0 +1,38 @@
+{"turn": 1, "user": "hi", "expected_intent": "greeting", "note": "baseline greeting"}
+{"turn": 2, "user": "what can you do", "expected_intent": "capabilities", "note": "offer turn: bookings / the interpreting profession / how VoxRelay works -> session.last_offers"}
+{"turn": 3, "user": "the interpreting profession", "expected_intent": "unknown", "expect_source": true, "note": "offer-following: profession overview, NOT the hospital session entry"}
+{"turn": 4, "user": "what is interpretation", "expected_intent": "unknown", "expect_source": true, "note": "clean knowledge answer (style target later)"}
+{"turn": 5, "user": "no booking", "expected_intent": "negation", "note": "excluded_topics=[booking] for 4 turns (6-9); short ack + ask what instead"}
+{"turn": 6, "user": "what languages do you support", "expected_intent": "unknown", "expect_no_booking": true, "note": "booking excluded -> reply must not mention booking"}
+{"turn": 7, "user": "i don't want booking", "expected_intent": "negation", "note": "re-set exclusion (turns 8-11)"}
+{"turn": 8, "user": "bro what", "expected_intent": "complaint", "note": "was smalltalk_slang"}
+{"turn": 9, "user": "wtf", "expected_intent": "complaint", "note": "was unknown + handoff"}
+{"turn": 10, "user": "omg", "expected_intent": "complaint", "note": "was unknown + handoff"}
+{"turn": 11, "user": "how to book", "expected_intent": "booking_request", "expect_source": true, "note": "classified booking_request; how-shape guard returns the knowledge answer (Phase 3 rule)"}
+{"turn": 12, "user": "next", "expected_intent": "continuation", "note": "next section of how-to-book"}
+{"turn": 13, "user": "more", "expected_intent": "continuation", "note": "next section"}
+{"turn": 14, "user": "then?", "expected_intent": "continuation", "note": "no more parts -> say so + 2 concrete options"}
+{"turn": 15, "user": "how to book", "expected_intent": "booking_request", "expect_repeat_format": "steps", "note": "classified booking_request; how-shape guard returns the knowledge answer (Phase 3 rule)"}
+{"turn": 16, "user": "how to book", "expected_intent": "booking_request", "expect_repeat_format": "handoff_offer", "note": "classified booking_request; how-shape guard returns the knowledge answer (Phase 3 rule)"}
+{"turn": 17, "user": "answer me bro", "expected_intent": "complaint", "note": "was smalltalk_slang"}
+{"turn": 18, "user": "r u kidding me", "expected_intent": "complaint", "note": "was unknown"}
+{"turn": 19, "user": "what the heck r u doing", "expected_intent": "complaint", "note": "was unknown + handoff"}
+{"turn": 20, "user": "mf", "expected_intent": "complaint", "note": "profanity lexicon"}
+{"turn": 21, "user": "bro be serious", "expected_intent": "complaint", "note": "was smalltalk_slang"}
+{"turn": 22, "user": "reply in a better way, natural", "expected_intent": "meta_style", "note": "ack <=5 words, set style=simple, re-answer previous question immediately"}
+{"turn": 23, "user": "shorter", "expected_intent": "meta_style", "note": "style=concise"}
+{"turn": 24, "user": "step by step", "expected_intent": "meta_style", "note": "style=steps"}
+{"turn": 25, "user": "i can't find it", "expected_intent": "help_locate", "note": "UI path info or honest fallback + way to a human"}
+{"turn": 26, "user": "where is it", "expected_intent": "help_locate", "note": "2nd within 5 turns -> steps format if multi-sentence"}
+{"turn": 27, "user": "no and i can't find it and how", "expected_intent": "help_locate", "note": "3rd -> offer start or handoff"}
+{"turn": 28, "user": "i need terminology", "expected_intent": "terminology_request", "note": "must NOT hit how-to-book; glossary entry or ask Which term or topic?"}
+{"turn": 29, "user": "don't need languages", "expected_intent": "negation", "note": "generalized exclusion (turns 30-33)"}
+{"turn": 30, "user": "what languages do you support", "expected_intent": "unknown", "expect_source": true, "note": "user asks for it again -> exclusion lifted, answer returned"}
+{"turn": 31, "user": "ok", "expected_intent": "affirmative", "note": "casual tone: never Understood./Very well./Thank you for..."}
+{"turn": 32, "user": "thanks", "expected_intent": "thanks", "note": "casual tone for lowercase thanks"}
+{"turn": 33, "user": "good night", "expected_intent": "goodbye_goodnight", "note": "casual goodnight, never Goodbye \u2014 take care"}
+{"turn": 34, "user": "I wanna book", "expected_intent": "booking_request", "note": "Phase 3 booking flow starts"}
+{"turn": 35, "user": "cancel", "expected_intent": "cancel_request", "note": "mid-flow command aborts the booking"}
+{"turn": 36, "user": "book", "expected_intent": "booking_request", "note": "starts the flow again"}
+{"turn": 37, "user": "like claude", "expected_intent": "meta_style", "note": "style feedback works mid-flow too"}
+{"turn": 38, "user": "simpler", "expected_intent": "meta_style", "note": "style=simple"}

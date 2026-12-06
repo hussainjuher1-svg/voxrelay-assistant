@@ -64,6 +64,24 @@ export type DialogState = {
   cancelTarget: { id: string; service: string; date: string; time: string; contact: string } | null;
   /** last few step logs for the debug endpoint */
   lastSteps: StepLog[];
+  /** Phase 3B: topics excluded for the next N turns (negation handling) */
+  excluded: Array<{ topic: string; untilTurn: number }>;
+  /** monotonic turn counter (one per runDialog call) */
+  turn: number;
+  /** Phase 3B: last offers made to the user (offer-following) */
+  lastOffers: Array<{ label: string; query: string }> | null;
+  /** Phase 3B: last full knowledge answer (for style re-answers) */
+  lastKnowledge: { query: string; text: string; turn: number } | null;
+  /** Phase 3B: knowledge continuation pointer (file + entry index) */
+  continuation: { fileId: string; index: number } | null;
+  /** Phase 3B: chosen reply style (concise | steps | simple) */
+  style: "concise" | "steps" | "simple" | null;
+  /** Phase 3B: pending "which term?" follow-up after a terminology ask */
+  awaitingTerm: boolean;
+  /** Phase 3B: recent knowledge/intent answers for repeat detection */
+  recentAnswers: Array<{ kind: string; id: string; turn: number }>;
+  /** consecutive UNKNOWN turns that produced no knowledge answer */
+  unansweredUnknowns: number;
 };
 
 export function freshState(): DialogState {
@@ -85,6 +103,15 @@ export function freshState(): DialogState {
     offeredAlternatives: [],
     cancelTarget: null,
     lastSteps: [],
+    excluded: [],
+    turn: 0,
+    lastOffers: null,
+    lastKnowledge: null,
+    continuation: null,
+    style: null,
+    awaitingTerm: false,
+    recentAnswers: [],
+    unansweredUnknowns: 0,
   };
 }
 
@@ -128,6 +155,41 @@ export function normalizeState(raw: unknown): DialogState {
     lastSteps: Array.isArray(r.lastSteps)
       ? r.lastSteps.filter((s): s is StepLog => Boolean(s && typeof s === "object")).slice(-40)
       : [],
+    excluded: Array.isArray(r.excluded)
+      ? r.excluded.filter(
+          (e): e is { topic: string; untilTurn: number } =>
+            Boolean(e && typeof e === "object" && typeof e.topic === "string"),
+        )
+      : [],
+    turn: Number.isFinite(r.turn) ? Number(r.turn) : 0,
+    lastOffers: Array.isArray(r.lastOffers)
+      ? r.lastOffers.filter(
+          (o): o is { label: string; query: string } =>
+            Boolean(o && typeof o.label === "string" && typeof o.query === "string"),
+        )
+      : null,
+    lastKnowledge:
+      r.lastKnowledge && typeof r.lastKnowledge === "object"
+        ? { ...(r.lastKnowledge as DialogState["lastKnowledge"])! }
+        : null,
+    continuation:
+      r.continuation && typeof r.continuation === "object"
+        ? { ...(r.continuation as DialogState["continuation"])! }
+        : null,
+    style:
+      r.style === "concise" || r.style === "steps" || r.style === "simple"
+        ? r.style
+        : null,
+    awaitingTerm: Boolean(r.awaitingTerm),
+    recentAnswers: Array.isArray(r.recentAnswers)
+      ? r.recentAnswers.filter(
+          (a): a is { kind: string; id: string; turn: number } =>
+            Boolean(a && typeof a === "object" && typeof a.kind === "string" && typeof a.id === "string"),
+        )
+      : [],
+    unansweredUnknowns: Number.isFinite(r.unansweredUnknowns)
+      ? Number(r.unansweredUnknowns)
+      : 0,
   };
 }
 

@@ -1,0 +1,25 @@
+# Phase 3B (fix 7): user cannot find something in the product/UI.
+# Uses UI path info from rules/data/ui-paths.yaml; unknown paths stay
+# [TODO: confirm UI path] there and the reply offers a human honestly.
+id: help_locate
+priority: 86
+patterns:
+  - i can't find it
+  - cant find it
+  - where is it
+  - can't find
+  - where is
+  - cannot find
+examples:
+  - i can't find it
+  - where is it
+  - no and i can't find it and how
+variants:
+  casual:
+    - "You're in the chat on the home page — just type here. If it's about a specific booking, the fastest route is the Talk to a human button and I'll raise a ticket."
+    - "Everything happens right here in the chat. Still can't find it? Hit Talk to a human and I'll pass your question to the team."
+    - "This chat is the main place to ask. If you still can't find what you need, use Talk to a human — I'll raise a ticket with the details."
+  formal:
+    - "You are in the chat on the home page — please type your question here. For anything booking-specific, the Talk to a human button raises a ticket immediately."
+    - "Everything runs through this chat. If you still cannot find what you need, use Talk to a human and I will pass your request to the team."
+    - "This chat is the primary place to ask. Should you still not find it, the Talk to a human button will raise a ticket for you."

@@ -29,6 +29,8 @@ export type KbEntry = {
   fileTitle: string;
   title: string;
   answer: string;
+  /** front-matter flag: "sample" = placeholder content awaiting owner review */
+  status?: string;
   keywords: string[];
   sampleQuestions: string[];
   tags: string[];
@@ -65,6 +67,8 @@ function slug(title: string): string {
 type FrontMatter = {
   id?: string;
   title?: string;
+  /** "sample" marks placeholder content that needs owner review (Phase 3B) */
+  status?: string;
   tags?: string[];
   keywords?: string[];
   last_reviewed?: string;
@@ -78,6 +82,7 @@ type ParsedFile = {
     answer: string;
     keywords: string[];
     sampleQuestions: string[];
+    status?: string;
   }>;
 };
 
@@ -98,6 +103,7 @@ export function parseKnowledgeFile(filePath: string): ParsedFile {
   const entries = sections.map((section) => {
     const lines = section.split("\n");
     const title = lines[0]!.trim();
+    const status = front.status;
     let answerLines: string[] = [];
     let keywords: string[] = [];
     let sampleQuestions: string[] = [];
@@ -122,7 +128,7 @@ export function parseKnowledgeFile(filePath: string): ParsedFile {
     if (keywords.length === 0 || sampleQuestions.length === 0) {
       throw new Error(`knowledge: entry "${title}" needs keywords and sample questions in ${filePath}`);
     }
-    return { title, answer, keywords, sampleQuestions };
+    return { title, answer, keywords, sampleQuestions, status };
   });
   return { fileId: front.id, front, entries };
 }
@@ -194,6 +200,7 @@ function buildIndex(): KnowledgeData {
         fileTitle,
         title: e.title,
         answer: e.answer,
+        ...(e.status ? { status: e.status } : {}),
         keywords: e.keywords,
         sampleQuestions: e.sampleQuestions,
         tags,
@@ -225,4 +232,27 @@ export function getKnowledge(): KnowledgeData {
   const data = buildIndex();
   cache = { signature, data };
   return data;
+}
+
+/**
+ * Entries whose file carries `status: sample` in front matter (Phase 3B).
+ * The (SAMPLE) marker lives ONLY here + the health endpoint — never in
+ * user-visible replies.
+ */
+export function sampleReview(): {
+  count: number;
+  files: string[];
+  message: string;
+} {
+  const { entries } = getKnowledge();
+  const sampleEntries = entries.filter((e) => e.status === "sample");
+  const files = [...new Set(sampleEntries.map((e) => e.fileId))].sort();
+  return {
+    count: sampleEntries.length,
+    files,
+    message:
+      sampleEntries.length > 0
+        ? `${sampleEntries.length} sample entries need owner review`
+        : "no sample entries pending review",
+  };
 }

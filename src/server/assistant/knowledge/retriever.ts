@@ -76,9 +76,16 @@ export function tierForConfidence(
 export function retrieve(
   query: string,
   previousUserText?: string | null,
+  opts?: { excludeFileIds?: Set<string> },
 ): RetrievalHit {
   const data = getKnowledge();
   if (data.entries.length === 0) return emptyHit();
+
+  // Phase 3B: topics excluded by negation are never retrieved
+  const entries = opts?.excludeFileIds?.size
+    ? data.entries.filter((e) => !opts.excludeFileIds!.has(e.fileId))
+    : data.entries;
+  if (entries.length === 0) return emptyHit();
 
   const qTerms = tokenizeQuery(query, data.rawVocab);
   if (qTerms.length === 0) return emptyHit();
@@ -90,7 +97,7 @@ export function retrieve(
     prevTerms = tokenizeQuery(previousUserText, data.rawVocab);
     if (prevTerms.length > 0) {
       let best = -1;
-      for (const entry of data.entries) {
+      for (const entry of entries) {
         const s = bm25(prevTerms, entry, data);
         if (s > best) {
           best = s;
@@ -100,7 +107,7 @@ export function retrieve(
     }
   }
 
-  const scored = data.entries.map((entry) => {
+  const scored = entries.map((entry) => {
     let raw = bm25(qTerms, entry, data);
     if (prevTerms.length > 0 && raw > 0) {
       let overlap = 0;

@@ -15,6 +15,28 @@ import { classify } from "../rules/classify";
 import { decideReply, trailingSameIntentCount } from "../rules/reply";
 import { normalize } from "../rules/normalize";
 import { knowledgeReply, type KnowledgeAnswer } from "../knowledge/answer";
+import { getKnowledge } from "../knowledge/loader";
+import { loadIntents } from "../rules/load";
+import {
+  TOPICS,
+  asksForTopic,
+  detectNegation,
+  stripMentions,
+  type TopicDef,
+} from "./negation";
+import {
+  EXCLUDED_FALLBACK,
+  REPEAT_INTENTS,
+  REPEAT_THIRD,
+  applyStyle,
+  isContinuationWord,
+  loadOffers,
+  matchOffer,
+  repeatCount,
+  styleAck,
+  pickStyle,
+  toSteps,
+} from "./phase3b";
 import {
   extractSlots,
   hasContact,
@@ -55,6 +77,7 @@ export type DialogDeps = {
   knowledge?: (
     query: string,
     previous: string | null,
+    opts?: { excludeFileIds?: Set<string> },
   ) => { text: string; debug: Record<string, unknown> } | null;
   rateLimiter?: RateLimiter;
   maxSteps?: number;
@@ -334,13 +357,14 @@ export async function runDialog(
     injectResults: deps.injectResults,
     previousUserText: prevUserText,
     knowledge: (q, prev) => {
+      const excludes = excludedFileIds();
       const fn =
         deps.knowledge ??
         ((query: string, p: string | null) => {
-          const a = knowledgeReply(query, p);
+          const a = knowledgeReply(query, p, { excludeFileIds: excludes });
           return a ? { text: a.text, debug: a.debug as Record<string, unknown> } : null;
         });
-      return fn(q, prev);
+      return fn(q, prev, { excludeFileIds: excludes });
     },
     handoff: async (args) =>
       deps.handoff
@@ -374,7 +398,9 @@ export async function runDialog(
   const decideIdle = (current: string): Decision => {
     const trailing = trailingSameIntentCount(history, intent);
     if (intent === "unknown") {
-      if (trailing >= assistantConfig.rules.escalateAfter) {
+      // Phase 3B: knowledge answers don't count as "not understanding" —
+      // only consecutive turns WITHOUT an answer escalate.
+      if (state.unansweredUnknowns + 1 >= assistantConfig.rules.escalateAfter) {
         return {
           kind: "handoff",
           reason: "repeated_unrecognized_messages",
@@ -399,14 +425,61 @@ export async function runDialog(
         };
       }
     }
+    /* Phase 3B (fix 12): "good night" -> casual goodnight, never the
+     * formal "Goodbye — take care" line */
+    if (
+      intent === "goodbye_goodnight" &&
+      /\bgood ?night\b|\bgoodnight\b|\bgud nite\b/.test(normalize(current))
+    ) {
+      const def = loadIntents().find((i) => i.id === "goodbye_goodnight");
+      const pool = (def?.variants.casual ?? []).filter((v) =>
+        /night/i.test(v),
+      );
+      const pick =
+        pool.find((v) => v !== input.lastAssistant) ?? pool[0] ?? null;
+      if (pick) {
+        tone = "casual";
+        push({
+          step: "build_reply",
+          action: "goodnight_casual",
+          durationMs: 0,
+          success: true,
+        });
+        return { kind: "reply", text: pick, action: "goodnight_casual" };
+      }
+    }
+
+    /* Phase 3B (fix 11): all-lowercase messages get casual replies */
+    const casualTone =
+      current.length > 0 && current === current.toLowerCase() && /[a-z]/.test(current);
     const d = decideReply({
       currentMessage: current,
       historyUserMessages: history,
       lastAssistantReply: input.lastAssistant,
+      ...(casualTone ? { tone: "casual" as const } : {}),
     });
     tone = d.tone;
     escalated = d.escalated;
-    return { kind: "reply", text: d.text, action: "reply" };
+
+    /* Phase 3B (fix 6): remember the offer options on capabilities */
+    if (intent === "capabilities") state.lastOffers = loadOffers();
+
+    /* Phase 3B (fix 4): repeat detection for answer intents */
+    let out = d.text;
+    if (REPEAT_INTENTS.has(intent)) {
+      const c = repeatCount(state.recentAnswers, "intent", intent, state.turn);
+      if (c >= 2) out = REPEAT_THIRD;
+      else if (c === 1) out = toSteps(out);
+      state.recentAnswers.push({ kind: "intent", id: intent, turn: state.turn });
+    }
+
+    /* Phase 3B (fix 2): never mention excluded topics */
+    const defs = excludedDefs();
+    if (defs.length) {
+      const stripped = stripMentions(out, defs);
+      out = stripped ?? EXCLUDED_FALLBACK;
+    }
+    return { kind: "reply", text: out, action: "reply" };
   };
 
   /* ---------- booking helpers ---------- */
@@ -893,6 +966,25 @@ export async function runDialog(
       // other message: fall through to normal idle handling
     }
 
+    /* Phase 3B (fix 9): terminology -> glossary, never how-to-book */
+    if (state.awaitingTerm) {
+      state.awaitingTerm = false;
+      return {
+        kind: "tool",
+        tool: "search_knowledge",
+        args: { query: clean },
+        action: "retrieve",
+      };
+    }
+    if (intent === "terminology_request") {
+      return {
+        kind: "tool",
+        tool: "search_knowledge",
+        args: { query: "terminology glossary" },
+        action: "retrieve",
+      };
+    }
+
     // idempotent double-yes
     const n = normalize(clean);
     if (AFFIRM.test(n) && state.lastBookingId) {
@@ -993,6 +1085,21 @@ export async function runDialog(
     return { kind: "reply", text: d.text + backLine(), action: "reply_and_return" };
   };
 
+  /* ---------- Phase 3B: turn counter, exclusions (fix 2) ---------- */
+  state.turn += 1;
+  state.excluded = state.excluded.filter((e) => e.untilTurn >= state.turn);
+
+  const excludedDefs = (): TopicDef[] =>
+    state.excluded
+      .map((e) => TOPICS.find((t) => t.id === e.topic))
+      .filter((t): t is TopicDef => Boolean(t));
+  const excludedFileIds = (): Set<string> =>
+    new Set(
+      excludedDefs()
+        .map((t) => t.fileId)
+        .filter((f): f is string => Boolean(f)),
+    );
+
   /* ---------- main loop ---------- */
   let terminal: string | null = null;
   let lastTool: { name: string; result: ToolResult; decision: Decision } | null = null;
@@ -1030,6 +1137,44 @@ export async function runDialog(
       result.ok && result.data.ticket ? String(result.data.ticket) : null;
     return handoffReply(apology, ticket);
   };
+
+  /* ---------- Phase 3B (fix 2): negation sets excluded_topics ---------- */
+  const negation = detectNegation(clean);
+  if (negation) {
+    state.excluded = [
+      ...state.excluded.filter((e) => e.topic !== negation.topic.id),
+      { topic: negation.topic.id, untilTurn: state.turn + 4 },
+    ];
+    intent = "negation";
+    confidence = 0.95;
+    matchedPattern = "negation-lexicon";
+    push({
+      step: "update_session_state",
+      action: `exclude_topic:${negation.topic.id}`,
+      durationMs: 0,
+      success: true,
+      note: `untilTurn=${state.turn + 4}`,
+    });
+    terminal = `Got it — I'll set ${negation.topic.label} aside for now. What would you like help with instead?`;
+  } else {
+    // the user explicitly asks for an excluded topic again -> lift it
+    const before = state.excluded.length;
+    state.excluded = state.excluded.filter(
+      (e) => {
+        const t = TOPICS.find((x) => x.id === e.topic);
+        return !t || !asksForTopic(clean, t);
+      },
+    );
+    if (state.excluded.length < before) {
+      push({
+        step: "update_session_state",
+        action: "lift_excluded_topic",
+        durationMs: 0,
+        success: true,
+        note: `remaining=${state.excluded.length}`,
+      });
+    }
+  }
 
   while (terminal === null) {
     if (iterations >= maxSteps) {
@@ -1144,6 +1289,95 @@ export async function runDialog(
   async function routeTurn(
     _last: null,
   ): Promise<Decision> {
+    /* Phase 3B (fix 8): style feedback works everywhere, even mid-flow */
+    if (intent === "meta_style") {
+      const style = pickStyle(clean);
+      state.style = style;
+      const casual =
+        clean.length > 0 && clean === clean.toLowerCase() && /[a-z]/.test(clean);
+      const ack = styleAck(casual, input.lastAssistant);
+      const body = state.lastKnowledge
+        ? "\n\n" + applyStyle(state.lastKnowledge.text, style)
+        : "\n\nWhat would you like me to answer again?";
+      tone = casual ? "casual" : "formal";
+      push({
+        step: "update_session_state",
+        action: `set_style:${style}`,
+        durationMs: 0,
+        success: true,
+      });
+      return { kind: "reply", text: ack + body, action: "set_style" };
+    }
+
+    /* Phase 3B (fix 5): continuation words continue the last answer */
+    if (isContinuationWord(normalize(clean)) && state.flow === "none") {
+      intent = "continuation";
+      confidence = 0.95;
+      matchedPattern = "continuation-word";
+      const offers = state.lastOffers ?? loadOffers();
+      const options = `${offers[0]?.label ?? "bookings"} or ${offers[1]?.label ?? "how VoxRelay works"}`;
+      const cont = state.continuation;
+      if (cont) {
+        const entries = getKnowledge().entries.filter(
+          (e) => e.fileId === cont.fileId,
+        );
+        const next = entries[cont.index + 1];
+        if (next) {
+          state.continuation = { fileId: cont.fileId, index: cont.index + 1 };
+          let text = `${next.answer}\n\nSource: ${next.fileTitle}`;
+          const defs = excludedDefs();
+          if (defs.length) text = stripMentions(text, defs) ?? EXCLUDED_FALLBACK;
+          if (state.style) text = applyStyle(text, state.style);
+          state.recentAnswers.push({
+            kind: "entry",
+            id: next.id,
+            turn: state.turn,
+          });
+          push({
+            step: "build_reply",
+            action: "continue_answer",
+            durationMs: 0,
+            success: true,
+            note: next.id,
+          });
+          return { kind: "reply", text, action: "continue_answer" };
+        }
+      }
+      const reply = cont
+        ? `That's the last part — I can also help with ${options}. Which one?`
+        : `There's nothing to continue yet — I can help with ${options}. Which one?`;
+      push({
+        step: "build_reply",
+        action: "continuation_exhausted",
+        durationMs: 0,
+        success: true,
+      });
+      return { kind: "reply", text: reply, action: "continuation_exhausted" };
+    }
+
+    /* Phase 3B (fix 6): match the next message against the last offers */
+    if (state.lastOffers) {
+      const offers = state.lastOffers;
+      state.lastOffers = null;
+      const matched = matchOffer(clean, offers);
+      if (matched) {
+        push({
+          step: "build_reply",
+          action: "offer_follow",
+          durationMs: 0,
+          success: true,
+          note: matched.label,
+        });
+        return {
+          kind: "tool",
+          tool: "search_knowledge",
+          args: { query: matched.query },
+          action: "offer_follow",
+          ...(state.flow !== "none" ? { backSuffix: backLine() } : {}),
+        };
+      }
+    }
+
     if (state.flow === "booking") {
       // booking turn with no pending tool result: check off-topic first
       const { slots, issues } = extractSlots(clean, now);
@@ -1195,6 +1429,61 @@ export async function runDialog(
         const dbg = r.data.debug as KnowledgeAnswer["debug"] | null;
         if (dbg) retrieval = dbg;
         let text = r.data.reply as string;
+
+        /* Phase 3B (fix 9): terminology must land on the glossary */
+        if (
+          intent === "terminology_request" &&
+          dbg &&
+          !String(dbg.entryId ?? "").startsWith("glossary#")
+        ) {
+          state.awaitingTerm = true;
+          const d0 = decideReply({
+            currentMessage: clean,
+            historyUserMessages: history,
+            lastAssistantReply: input.lastAssistant,
+          });
+          return { kind: "reply", text: d0.text, action: "ask_for_term" };
+        }
+
+        /* Phase 3B (fix 4): repeat detection on knowledge entries */
+        const entryId = dbg ? String(dbg.entryId) : "";
+        const isContinuationAnswer = consumed.decision.action === "continue_answer";
+        let c = 0;
+        if (entryId) {
+          c = repeatCount(state.recentAnswers, "entry", entryId, state.turn);
+          if (c >= 2) text = REPEAT_THIRD;
+          else if (c === 1) text = toSteps(text);
+          else if (state.style) text = applyStyle(text, state.style);
+          state.recentAnswers.push({ kind: "entry", id: entryId, turn: state.turn });
+        }
+
+        /* remember the full answer for later style re-answers (fix 8) */
+        if (entryId && c === 0) {
+          state.lastKnowledge = {
+            query: clean,
+            text: (r.data.reply as string),
+            turn: state.turn,
+          };
+        }
+
+        /* continuation pointer (fix 5) */
+        if (entryId) {
+          const fileId = entryId.split("#")[0] ?? "";
+          const entries = getKnowledge().entries.filter((e) => e.fileId === fileId);
+          const idx = entries.findIndex((e) => e.id === entryId);
+          if (fileId && idx >= 0) {
+            state.continuation = { fileId, index: idx };
+          }
+        }
+        void isContinuationAnswer;
+
+        /* Phase 3B (fix 2): never mention excluded topics */
+        const defs = excludedDefs();
+        if (defs.length) {
+          const stripped = stripMentions(text, defs);
+          text = stripped ?? EXCLUDED_FALLBACK;
+        }
+
         if (consumed.decision.kind === "tool" && consumed.decision.offerBooking) {
           state.knowledgeOffer = true;
           text += "\n\nWant me to start a booking for you? Just say yes.";
@@ -1214,7 +1503,7 @@ export async function runDialog(
       escalated = d.escalated;
       if (
         intent === "unknown" &&
-        trailingSameIntentCount(history, intent) >= assistantConfig.rules.escalateAfter
+        state.unansweredUnknowns + 1 >= assistantConfig.rules.escalateAfter
       ) {
         return {
           kind: "handoff",
@@ -1225,7 +1514,10 @@ export async function runDialog(
       }
       const suffix =
         consumed.decision.kind === "tool" ? (consumed.decision.backSuffix ?? "") : "";
-      return { kind: "reply", text: d.text + suffix, action: "reply" };
+      let fallback = d.text;
+      const defsF = excludedDefs();
+      if (defsF.length) fallback = stripMentions(fallback, defsF) ?? EXCLUDED_FALLBACK;
+      return { kind: "reply", text: fallback + suffix, action: "reply" };
     }
     if (state.flow === "booking") return bookingTurn(consumed);
     if (state.flow === "cancel_lookup") return cancelTurn(consumed);
@@ -1244,6 +1536,13 @@ export async function runDialog(
   });
 
   state = appendSteps(state, steps);
+  // Phase 3B: track unknown turns that produced no knowledge answer
+  // (a successful knowledge retrieval, or any other intent, resets it).
+  if (intent === "unknown" && !retrieval) {
+    state.unansweredUnknowns += 1;
+  } else {
+    state.unansweredUnknowns = 0;
+  }
   state = { ...state, lastReply: outText };
 
   return {

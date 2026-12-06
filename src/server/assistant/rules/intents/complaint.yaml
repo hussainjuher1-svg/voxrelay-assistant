@@ -1,0 +1,30 @@
+# Phase 3B (fix 3): frustration/complaint — ownership + one fix question.
+# Fires on the complaint lexicon (profanity, "answer me", "be serious",
+# "kidding", "heck", repeated punctuation) and blocks greeting/smalltalk.
+id: complaint
+priority: 93
+patterns:
+  - answer me
+  - be serious
+  - what the heck
+  - what the hell
+  - r u kidding me
+  - kidding me
+  - bro what
+  - wtf
+  - omg
+examples:
+  - bro what
+  - answer me bro
+  - r u kidding me
+variants:
+  casual:
+    - "My bad — I dropped the ball. What are you trying to do? I'll go straight to it."
+    - "Sorry, that's on me. What are you trying to do? I'll get you there."
+    - "You're right to call that out. What do you need? I'll go straight to it."
+    - "That's on me — I lost the thread. What are you trying to do? I'll go straight to it."
+  formal:
+    - "I'm sorry — that's on me. What are you trying to do? I'll go straight to it."
+    - "My apologies for the confusion. What are you trying to do? I'll take it from there."
+    - "I'm sorry I missed that. What are you trying to do? I'll go straight to it."
+    - "That was my mistake. What are you trying to do? I'll go straight to it."

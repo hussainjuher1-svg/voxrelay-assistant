@@ -7,6 +7,7 @@
 import { z } from "zod";
 import { and, desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
+import { sampleReview } from "@/server/assistant/knowledge/loader";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -76,6 +77,8 @@ export async function GET(req: Request) {
 
     return Response.json({
       conversationId: conversation.id,
+      // Phase 3B: the (SAMPLE) marker is visible here (and health) only
+      sampleReview: sampleReview(),
       state: state
         ? {
             flow: state.flow,

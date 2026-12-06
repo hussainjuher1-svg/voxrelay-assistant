@@ -4,6 +4,7 @@
 id: cancel_request
 priority: 92
 patterns:
+  - cancel
   - cancel my booking
   - cancel booking
   - cancel the booking

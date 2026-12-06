@@ -1,7 +1,12 @@
 import { assistantConfig } from "../config";
 import { normalize, tokenize } from "./normalize";
 import { subsequenceMatch } from "./fuzzy";
-import { loadIntents, loadVocab, type IntentDef } from "./load";
+import {
+  loadComplaintLexicon,
+  loadIntents,
+  loadVocab,
+  type IntentDef,
+} from "./load";
 
 /**
  * Intent classifier v1 (Phase 1, task 4): rules + keyword scoring + fuzzy.
@@ -67,7 +72,21 @@ export function classify(
     }
   }
 
+  /* Phase 3B (fix 3): complaint cues win even with no pattern score
+   * ("wtf", "mf", ... score 0) — never for insult_frustration. */
+  const cues = complaintCues(text, normalized);
+  const trigger = complaintTrigger(text, normalized);
+
   if (!top || top.score < cfg.minScore) {
+    if (trigger) {
+      return {
+        intent: "complaint",
+        confidence: 0.95,
+        score: top?.score ?? 0,
+        runnerUpScore,
+        matchedPattern: "complaint-lexicon",
+      };
+    }
     return {
       intent: "unknown",
       confidence: 0.45,
@@ -82,13 +101,66 @@ export function classify(
   const unique = top.score > runnerUpScore;
   const confidence = strong ? (unique ? 0.95 : 0.7) : unique ? 0.65 : 0.45;
 
-  return {
+  const result = {
     intent: top.id,
     confidence,
     score: top.score,
     runnerUpScore,
     matchedPattern: top.pattern,
   };
+
+  /* Phase 3B (fix 3): complaint beats greeting/smalltalk/unknown — but
+   * never replaces the stronger insult_frustration intent (handoff streak). */
+  if (trigger && top.id !== "insult_frustration") {
+    return { ...result, intent: "complaint", confidence: 0.95, matchedPattern: "complaint-lexicon" };
+  }
+  if (
+    cues.loose &&
+    (top.id === "greeting" || top.id === "smalltalk_slang")
+  ) {
+    return { ...result, intent: "complaint", confidence: 0.9, matchedPattern: "complaint-guard" };
+  }
+  return result;
+}
+
+/* ------------------------------------------------------------------ */
+/* Phase 3B (fix 3): complaint / frustration detection                */
+/* ------------------------------------------------------------------ */
+
+/** Casual address words that turn a bare "what" into a complaint. */
+const CASUAL_ADDRESS = /\b(bro|yo|dude|mate|fam|man)\b/;
+
+/**
+ * Strong = lexicon word/phrase or repeated punctuation.
+ * Loose = strong OR a standalone "what" (blocks greeting/smalltalk).
+ */
+export function complaintCues(
+  raw: string,
+  normalized: string,
+): { strong: boolean; loose: boolean } {
+  const lex = loadComplaintLexicon();
+  const tokens = normalized ? normalized.split(" ") : [];
+  const wordHit = lex.words.some((w) => tokens.includes(tokenize(w).join(" ")));
+  const phraseHit = lex.phrases.some((p) => {
+    const np = tokenize(p).join(" ");
+    return np && normalized.includes(np);
+  });
+  const repeatedPunct = /([!?])\1+/.test(raw);
+  const strong = wordHit || phraseHit || repeatedPunct;
+  // bare "what" as a complaint cue — but "what's up"/"what up" is a greeting
+  const standaloneWhat = /\bwhat\b(?!\s*(?:up|s|can|do|does|is|are|about|if|time|kind|type|way|to|you|we|they|this|that|a|an|the|for|on|in|with|languages?|voxrelay|interpret\w*))\b/.test(
+    normalized,
+  );
+  return { strong, loose: strong || standaloneWhat };
+}
+
+/** Full trigger: complaint intent fires regardless of the scored top. */
+export function complaintTrigger(raw: string, normalized: string): boolean {
+  const { strong, loose } = complaintCues(raw, normalized);
+  if (strong) return true;
+  // "bro what" — casual address + bare "what"
+  if (loose && CASUAL_ADDRESS.test(normalized)) return true;
+  return false;
 }
 
 /** Convenience: classify a raw message and return normalized text too. */

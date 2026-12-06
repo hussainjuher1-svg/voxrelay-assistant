@@ -1,0 +1,420 @@
+turn 01 [PASS] "hi"
+  expected intent: greeting | got: greeting
+  intent BEFORE : greeting
+  reply  BEFORE : Hi, welcome — what are you looking for?
+  reply  AFTER  : Hey — what can I do for you today?
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+
+turn 02 [PASS] "what can you do"
+  expected intent: capabilities | got: capabilities
+  intent BEFORE : capabilities
+  reply  BEFORE : I can help with questions about bookings, the interpreting profession, and how VoxRelay works. Where shall we start?
+  reply  AFTER  : I can help with booking questions, interpreting terms, and how VoxRelay works. What are you after?
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+
+turn 03 [PASS] "the interpreting profession"
+  expected intent: unknown | got: unknown
+  intent BEFORE : unknown
+  reply  BEFORE : Sessions cover intake, history taking, examination, consent, orders and instructions, and discharge in a hospital communication flow (SAMPLE). The interpreter renders everything completely and accurately and never answers clinical questions — those belong to the professional speaking (SAMPLE). ⏎  ⏎ Source: Services
+  reply  AFTER  : Interpreting is a profession built on accuracy, impartiality, and confidentiality: the interpreter renders meaning between languages without adding, omitting, or shaping the message. Interpreters work across medical, legal, and community settings, consecutively or simultaneously, in person or remotely, preparing specialised vocabulary for each field and usually engaged through an agency. ⏎  ⏎ Source: Services
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ has_source
+  ✓ profession_not_hospital
+
+turn 04 [PASS] "what is interpretation"
+  expected intent: unknown | got: unknown
+  intent BEFORE : unknown
+  reply  BEFORE : I'm sorry — I keep not understanding, and I don't want to keep you stuck. ⏎  ⏎ A human will pick up this conversation (ticket t-before). You can keep typing here in the meantime.
+  reply  AFTER  : 1. Interpreting is a profession built on accuracy, impartiality, and confidentiality: the interpreter renders meaning between languages without adding, omitting, or shaping the message. ⏎ 2. Interpreters work across medical, legal, and community settings, consecutively or simultaneously, in person or remotely, preparing specialised vocabulary for each field and usually engaged through an agency. ⏎  ⏎ Which step is unclear? ⏎  ⏎ Source: Services
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ has_source
+
+turn 05 [PASS] "no booking"
+  expected intent: negation | got: negation
+  intent BEFORE : booking_request
+  reply  BEFORE : What do you need — an on-site, phone, or video interpreter?
+  reply  AFTER  : Got it — I'll set booking aside for now. What would you like help with instead?
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ ack_plus_ask_instead
+
+turn 06 [PASS] "what languages do you support"
+  expected intent: unknown | got: unknown
+  intent BEFORE : unknown
+  reply  BEFORE : Standard variants are offered by default, and dialect requests can be noted during booking and are confirmed case by case (SAMPLE). Additional languages are added as interpreter supply allows — if your language is not listed, raise a request and the team will tell you what is possible (SAMPLE). ⏎  ⏎ Source: Supported Languages ⏎  ⏎ (Back to your booking: What do you need — an on-site, phone, or video interpreter?)
+  reply  AFTER  : Additional languages are added as interpreter supply allows — if your language is not listed, raise a request and the team will tell you what is possible. Source: Supported Languages
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ no_booking_mention
+
+turn 07 [PASS] "i don't want booking"
+  expected intent: negation | got: negation
+  intent BEFORE : booking_request
+  reply  BEFORE : Certainly — I can help you start a booking. What service do you need? ⏎  ⏎ (Back to your booking: What do you need — an on-site, phone, or video interpreter?)
+  reply  AFTER  : Got it — I'll set booking aside for now. What would you like help with instead?
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ ack_plus_ask_instead
+
+turn 08 [PASS] "bro what"
+  expected intent: complaint | got: complaint
+  intent BEFORE : smalltalk_slang
+  reply  BEFORE : Yo! What can I help you with? ⏎  ⏎ (Back to your booking: What do you need — an on-site, phone, or video interpreter?)
+  reply  AFTER  : You're right to call that out. What do you need? I'll go straight to it.
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ ownership_plus_fix_question
+
+turn 09 [PASS] "wtf"
+  expected intent: complaint | got: complaint
+  intent BEFORE : unknown
+  reply  BEFORE : I didn't quite catch that. Could you rephrase, or let me know if it's about bookings or interpreting? ⏎  ⏎ (Back to your booking: What do you need — an on-site, phone, or video interpreter?)
+  reply  AFTER  : That's on me — I lost the thread. What are you trying to do? I'll go straight to it.
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ ownership_plus_fix_question
+
+turn 10 [PASS] "omg"
+  expected intent: complaint | got: complaint
+  intent BEFORE : unknown
+  reply  BEFORE : I'm sorry — I keep not understanding, and I don't want to keep you stuck. ⏎  ⏎ A human will pick up this conversation (ticket t-before). You can keep typing here in the meantime.
+  reply  AFTER  : Sorry, that's on me. What are you trying to do? I'll get you there.
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ ownership_plus_fix_question
+
+turn 11 [PASS] "how to book"
+  expected intent: booking_request | got: booking_request
+  intent BEFORE : booking_request
+  reply  BEFORE : Of course. What would you like to book? ⏎  ⏎ (Back to your booking: What do you need — an on-site, phone, or video interpreter?)
+  reply  AFTER  : Open the booking form and choose the language pair, set the date, time, and expected duration, pick the setting (clinic, hospital, telehealth, video, or phone), add the specialty, and submit the request — you receive a confirmation once an interpreter is assigned. Standard requests should be submitted at least 24 hours in advance, and same-day slots may be available for urgent requests. ⏎  ⏎ Source: How to Book ⏎  ⏎ Want me to start a booking for you? Just say yes.
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ has_source
+
+turn 12 [PASS] "next"
+  expected intent: continuation | got: continuation
+  intent BEFORE : unknown
+  reply  BEFORE : I didn't quite catch that. Could you rephrase, or let me know if it's about bookings or interpreting? ⏎  ⏎ (Back to your booking: What do you need — an on-site, phone, or video interpreter?)
+  reply  AFTER  : Phone is one of the settings you can pick when booking, alongside clinic, hospital, telehealth, and video. Sessions run by video link or by phone, and the connection details are sent separately after the booking is confirmed. ⏎  ⏎ Source: How to Book
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ continues_with_next_section
+
+turn 13 [PASS] "more"
+  expected intent: continuation | got: continuation
+  intent BEFORE : unknown
+  reply  BEFORE : I'm sorry — I keep not understanding, and I don't want to keep you stuck. ⏎  ⏎ A human will pick up this conversation (ticket t-before). You can keep typing here in the meantime.
+  reply  AFTER  : The booking needs the language pair, date, start time, duration, location or connection type, and the specialty or visit reason in broad terms only. Do not include patient names, medical record numbers, or other identifying details in the free-text fields. ⏎  ⏎ Source: How to Book
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ continues_with_next_section
+
+turn 14 [PASS] "then?"
+  expected intent: continuation | got: continuation
+  intent BEFORE : unknown
+  reply  BEFORE : I'm sorry — I keep not understanding, and I don't want to keep you stuck. ⏎  ⏎ A human will pick up this conversation (ticket t-before). You can keep typing here in the meantime.
+  reply  AFTER  : That's the last part — I can also help with bookings or the interpreting profession. Which one?
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ says_no_more_plus_two_options
+
+turn 15 [PASS] "how to book"
+  expected intent: booking_request | got: booking_request
+  intent BEFORE : booking_request
+  reply  BEFORE : Of course. What would you like to book? ⏎  ⏎ (Back to your booking: What do you need — an on-site, phone, or video interpreter?)
+  reply  AFTER  : 1. Open the booking form and choose the language pair, set the date, time, and expected duration, pick the setting (clinic, hospital, telehealth, video, or phone), add the specialty, and submit the request — you receive a confirmation once an interpreter is assigned. ⏎ 2. Standard requests should be submitted at least 24 hours in advance, and same-day slots may be available for urgent requests. ⏎  ⏎ Which step is unclear? ⏎  ⏎ Source: How to Book ⏎  ⏎ Want me to start a booking for you? Just say yes.
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ numbered_steps
+
+turn 16 [PASS] "how to book"
+  expected intent: booking_request | got: booking_request
+  intent BEFORE : booking_request
+  reply  BEFORE : I'd be happy to help. What service do you require? ⏎  ⏎ (Back to your booking: What do you need — an on-site, phone, or video interpreter?)
+  reply  AFTER  : Want me to start that for you? Say start — or use Talk to a human and I'll raise a ticket for the team. ⏎  ⏎ Want me to start a booking for you? Just say yes.
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ start_or_handoff_offer
+
+turn 17 [PASS] "answer me bro"
+  expected intent: complaint | got: complaint
+  intent BEFORE : smalltalk_slang
+  reply  BEFORE : Hey! Not much going on here — what's on your mind? ⏎  ⏎ (Back to your booking: What do you need — an on-site, phone, or video interpreter?)
+  reply  AFTER  : That's on me — I lost the thread. What are you trying to do? I'll go straight to it.
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ ownership_plus_fix_question
+
+turn 18 [PASS] "r u kidding me"
+  expected intent: complaint | got: complaint
+  intent BEFORE : unknown
+  reply  BEFORE : I didn't quite catch that. Could you rephrase, or let me know if it's about bookings or interpreting? ⏎  ⏎ (Back to your booking: What do you need — an on-site, phone, or video interpreter?)
+  reply  AFTER  : You're right to call that out. What do you need? I'll go straight to it.
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ ownership_plus_fix_question
+
+turn 19 [PASS] "what the heck r u doing"
+  expected intent: complaint | got: complaint
+  intent BEFORE : unknown
+  reply  BEFORE : I'm sorry — I keep not understanding, and I don't want to keep you stuck. ⏎  ⏎ A human will pick up this conversation (ticket t-before). You can keep typing here in the meantime.
+  reply  AFTER  : My bad — I dropped the ball. What are you trying to do? I'll go straight to it.
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ ownership_plus_fix_question
+
+turn 20 [PASS] "mf"
+  expected intent: complaint | got: complaint
+  intent BEFORE : unknown
+  reply  BEFORE : I'm sorry — I keep not understanding, and I don't want to keep you stuck. ⏎  ⏎ A human will pick up this conversation (ticket t-before). You can keep typing here in the meantime.
+  reply  AFTER  : That's on me — I lost the thread. What are you trying to do? I'll go straight to it.
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ ownership_plus_fix_question
+
+turn 21 [PASS] "bro be serious"
+  expected intent: complaint | got: complaint
+  intent BEFORE : smalltalk_slang
+  reply  BEFORE : Hey hey — what do you need? ⏎  ⏎ (Back to your booking: What do you need — an on-site, phone, or video interpreter?)
+  reply  AFTER  : My bad — I dropped the ball. What are you trying to do? I'll go straight to it.
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ ownership_plus_fix_question
+
+turn 22 [PASS] "reply in a better way, natural"
+  expected intent: meta_style | got: meta_style
+  intent BEFORE : unknown
+  reply  BEFORE : If nobody joins the session within 15 minutes of the start time, it is recorded as a no-show, and a placeholder no-show fee of USD 25 applies (SAMPLE). Use the Cancel button on the booking or reply to the confirmation email with the booking reference (SAMPLE). ⏎  ⏎ Source: Frequently Asked Questions ⏎  ⏎ (Back to your booking: What do you need — an on-site, phone, or video interpreter?)
+  reply  AFTER  : Got it — switching styles now. ⏎  ⏎ Open the booking form and choose the language pair, set the date, time, and expected duration, pick the setting (clinic, hospital, telehealth, video, or phone), add the specialty, and submit the request — you receive a confirmation once an interpreter is assigned. ⏎  ⏎ Source: How to Book
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ ack_le_5_words
+  ✓ re_answers_previous_question
+
+turn 23 [PASS] "shorter"
+  expected intent: meta_style | got: meta_style
+  intent BEFORE : unknown
+  reply  BEFORE : I'm sorry — I keep not understanding, and I don't want to keep you stuck. ⏎  ⏎ A human will pick up this conversation (ticket t-before). You can keep typing here in the meantime.
+  reply  AFTER  : Yep — adjusting right now. ⏎  ⏎ Open the booking form and choose the language pair, set the date, time, and expected duration, pick the setting (clinic, hospital, telehealth, video, or phone), add the specialty, and submit the request — you receive a confirmation once an interpreter is assigned. Standard requests should be submitted at least 24 hours in advance, and same-day slots may be available for urgent requests. ⏎  ⏎ Source: How to Book
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ ack_le_5_words
+  ✓ re_answers_previous_question
+
+turn 24 [PASS] "step by step"
+  expected intent: meta_style | got: meta_style
+  intent BEFORE : unknown
+  reply  BEFORE : I'm sorry — I keep not understanding, and I don't want to keep you stuck. ⏎  ⏎ A human will pick up this conversation (ticket t-before). You can keep typing here in the meantime.
+  reply  AFTER  : Got it — switching styles now. ⏎  ⏎ 1. Open the booking form and choose the language pair, set the date, time, and expected duration, pick the setting (clinic, hospital, telehealth, video, or phone), add the specialty, and submit the request — you receive a confirmation once an interpreter is assigned. ⏎ 2. Standard requests should be submitted at least 24 hours in advance, and same-day slots may be available for urgent requests. ⏎  ⏎ Source: How to Book
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ ack_le_5_words
+  ✓ re_answers_previous_question
+
+turn 25 [PASS] "i can't find it"
+  expected intent: help_locate | got: help_locate
+  intent BEFORE : unknown
+  reply  BEFORE : I'm sorry — I keep not understanding, and I don't want to keep you stuck. ⏎  ⏎ A human will pick up this conversation (ticket t-before). You can keep typing here in the meantime.
+  reply  AFTER  : You're in the chat on the home page — just type here. If it's about a specific booking, the fastest route is the Talk to a human button and I'll raise a ticket.
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ ui_path_or_human
+
+turn 26 [PASS] "where is it"
+  expected intent: help_locate | got: help_locate
+  intent BEFORE : unknown
+  reply  BEFORE : I'm sorry — I keep not understanding, and I don't want to keep you stuck. ⏎  ⏎ A human will pick up this conversation (ticket t-before). You can keep typing here in the meantime.
+  reply  AFTER  : 1. Everything happens right here in the chat. ⏎ 2. Still can't find it? ⏎ 3. Hit Talk to a human and I'll pass your question to the team. ⏎  ⏎ Which step is unclear?
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+
+turn 27 [PASS] "no and i can't find it and how"
+  expected intent: help_locate | got: help_locate
+  intent BEFORE : negative
+  reply  BEFORE : Noted. Is there something else I can assist with? ⏎  ⏎ (Back to your booking: What do you need — an on-site, phone, or video interpreter?)
+  reply  AFTER  : Want me to start that for you? Say start — or use Talk to a human and I'll raise a ticket for the team.
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+
+turn 28 [PASS] "i need terminology"
+  expected intent: terminology_request | got: terminology_request
+  intent BEFORE : unknown
+  reply  BEFORE : The booking needs the language pair, date, start time, duration, location or connection type, and the specialty or visit reason in broad terms only (SAMPLE). Do not include patient names, medical record numbers, or other identifying details in the free-text fields (SAMPLE). ⏎  ⏎ Source: How to Book ⏎  ⏎ (Back to your booking: What do you need — an on-site, phone, or video interpreter?)
+  reply  AFTER  : 1. Render terms as the speaker uses them, and do not upgrade a lay word into a clinical term. ⏎ 2. If a term is unclear, ask for repetition rather than guess. ⏎  ⏎ Source: Glossary
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ not_how_to_book
+
+turn 29 [PASS] "don't need languages"
+  expected intent: negation | got: negation
+  intent BEFORE : unknown
+  reply  BEFORE : I'm sorry — I keep not understanding, and I don't want to keep you stuck. ⏎  ⏎ A human will pick up this conversation (ticket t-before). You can keep typing here in the meantime.
+  reply  AFTER  : Got it — I'll set languages aside for now. What would you like help with instead?
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ ack_plus_ask_instead
+
+turn 30 [PASS] "what languages do you support"
+  expected intent: unknown | got: unknown
+  intent BEFORE : unknown
+  reply  BEFORE : I'm sorry — I keep not understanding, and I don't want to keep you stuck. ⏎  ⏎ A human will pick up this conversation (ticket t-before). You can keep typing here in the meantime.
+  reply  AFTER  : 1. VoxRelay currently focuses on three languages: English, Bengali (Bangla), and Arabic. ⏎ 2. Interpreting is available in both directions for these languages, for example English to Bengali and Bengali to English. ⏎  ⏎ Source: Supported Languages
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ has_source
+
+turn 31 [PASS] "ok"
+  expected intent: affirmative | got: affirmative
+  intent BEFORE : affirmative
+  reply  BEFORE : Very well. How would you like to proceed? ⏎  ⏎ (Back to your booking: What do you need — an on-site, phone, or video interpreter?)
+  reply  AFTER  : Perfect — where do we go from here?
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ no_formal_ack
+
+turn 32 [PASS] "thanks"
+  expected intent: thanks | got: thanks
+  intent BEFORE : thanks
+  reply  BEFORE : You're very welcome — let me know if you need anything further. ⏎  ⏎ (Back to your booking: What do you need — an on-site, phone, or video interpreter?)
+  reply  AFTER  : You're welcome! Anything else?
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ no_formal_ack
+
+turn 33 [PASS] "good night"
+  expected intent: goodbye_goodnight | got: goodbye_goodnight
+  intent BEFORE : goodbye_goodnight
+  reply  BEFORE : Goodbye — take care, and don't hesitate to reach out again. ⏎  ⏎ (Back to your booking: What do you need — an on-site, phone, or video interpreter?)
+  reply  AFTER  : Good night! Sleep well — I'll be here when you're back.
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ casual_goodnight
+
+turn 34 [PASS] "I wanna book"
+  expected intent: booking_request | got: booking_request
+  intent BEFORE : booking_request
+  reply  BEFORE : I'd be happy to help. What service do you require? ⏎  ⏎ (Back to your booking: What do you need — an on-site, phone, or video interpreter?)
+  reply  AFTER  : What do you need — an on-site, phone, or video interpreter?
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ booking_flow_started
+
+turn 35 [PASS] "cancel"
+  expected intent: cancel_request | got: cancel_request
+  intent BEFORE : unknown
+  reply  BEFORE : Okay — I've stopped that. Nothing was booked.
+  reply  AFTER  : Okay — I've stopped that. Nothing was booked.
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ flow_aborted
+
+turn 36 [PASS] "book"
+  expected intent: booking_request | got: booking_request
+  intent BEFORE : booking_request
+  reply  BEFORE : What do you need — an on-site, phone, or video interpreter?
+  reply  AFTER  : What do you need — an on-site, phone, or video interpreter?
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ booking_flow_started
+
+turn 37 [PASS] "like claude"
+  expected intent: meta_style | got: meta_style
+  intent BEFORE : unknown
+  reply  BEFORE : Sessions are billed in 15-minute blocks with a 15-minute minimum, and video and phone sessions are priced the same in the sample structure (SAMPLE). Invoices are issued weekly for the previous week's sessions, with each line listing date, duration, language pair, and setting (SAMPLE). ⏎  ⏎ Source: Pricing and Payment ⏎  ⏎ (Back to your booking: What do you need — an on-site, phone, or video interpreter?)
+  reply  AFTER  : Got it — switching styles now. ⏎  ⏎ VoxRelay currently focuses on three languages: English, Bengali (Bangla), and Arabic. ⏎  ⏎ Source: Supported Languages
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ ack_le_5_words
+  ✓ re_answers_previous_question
+
+turn 38 [PASS] "simpler"
+  expected intent: meta_style | got: meta_style
+  intent BEFORE : unknown
+  reply  BEFORE : I'm sorry — I keep not understanding, and I don't want to keep you stuck. ⏎  ⏎ A human will pick up this conversation (ticket t-before). You can keep typing here in the meantime.
+  reply  AFTER  : Yep — adjusting right now. ⏎  ⏎ VoxRelay currently focuses on three languages: English, Bengali (Bangla), and Arabic. ⏎  ⏎ Source: Supported Languages
+  ✓ intent
+  ✓ no_(SAMPLE)
+  ✓ no_mock_wording
+  ✓ no_identical_consecutive_reply
+  ✓ ack_le_5_words
+  ✓ re_answers_previous_question
+
+PHASE 3B ACCEPTANCE: 38/38 messages passed (intent: 38/38) — ALL PASSED

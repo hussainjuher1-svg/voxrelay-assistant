@@ -29,6 +29,10 @@ export type KnowledgeDef = {
 
 let cachedIntents: IntentDef[] | null = null;
 let cachedVocab: Set<string> | null = null;
+let cachedComplaintLexicon: ComplaintLexicon | null = null;
+
+/** Phase 3B (fix 3): profanity / frustration lexicon. */
+export type ComplaintLexicon = { words: string[]; phrases: string[] };
 
 function intentsDir(): string {
   return path.join(process.cwd(), "src", "server", "assistant", "rules", "intents");
@@ -93,8 +97,27 @@ export function loadVocab(): Set<string> {
   return vocab;
 }
 
+/**
+ * Profanity/frustration lexicon used to fire the complaint intent and to
+ * block greeting/smalltalk (Phase 3B, fix 3).
+ */
+export function loadComplaintLexicon(): ComplaintLexicon {
+  if (cachedComplaintLexicon) return cachedComplaintLexicon;
+  const raw = readFileSync(
+    path.join(intentsDir(), "..", "lexicons", "complaint.yaml"),
+    "utf8",
+  );
+  const doc = parse(raw) as ComplaintLexicon;
+  cachedComplaintLexicon = {
+    words: (doc.words ?? []).map((w) => w.toLowerCase()),
+    phrases: (doc.phrases ?? []).map((w) => w.toLowerCase()),
+  };
+  return cachedComplaintLexicon;
+}
+
 /** Test hook: clear caches so env/data changes are picked up. */
 export function resetRulesCache(): void {
   cachedIntents = null;
   cachedVocab = null;
+  cachedComplaintLexicon = null;
 }

@@ -78,6 +78,7 @@ export function buildKnowledgeReply(
 export function knowledgeReply(
   query: string,
   previousUserText?: string | null,
+  opts?: { excludeFileIds?: Set<string> },
 ): KnowledgeAnswer | null {
-  return buildKnowledgeReply(retrieve(query, previousUserText), query);
+  return buildKnowledgeReply(retrieve(query, previousUserText, opts), query);
 }

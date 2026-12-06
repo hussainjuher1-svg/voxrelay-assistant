@@ -47,6 +47,14 @@ const CASUAL_MARKERS = new Set([
   "sup",
   "kinda",
   "sorta",
+  // Phase 3B (fix 11): casual acknowledgments
+  "ok",
+  "okay",
+  "thanks",
+  "cool",
+  "yeah",
+  "plz",
+  "pls",
 ]);
 
 /** Lowercase, strip punctuation (apostrophes included), collapse spaces. */

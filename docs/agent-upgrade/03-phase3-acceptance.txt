@@ -3,7 +3,7 @@ fixed clock: 2026-12-06T10:00:00.000Z
 
 TRANSCRIPT 1: "how to book" -> knowledge answer, then offers to start a booking
   YOU  > how to book
-  BOT  > Open the booking form and choose the language pair, set the date, time, and expected duration, pick the setting (clinic, hospital, telehealth, video, or phone), add the specialty, and submit the request — you receive a confirmation once an interpreter is assigned (SAMPLE). Standard requests should be submitted at least 24 hours in advance, and same-day slots may be available for urgent requests (SAMPLE).
+  BOT  > Open the booking form and choose the language pair, set the date, time, and expected duration, pick the setting (clinic, hospital, telehealth, video, or phone), add the specialty, and submit the request — you receive a confirmation once an interpreter is assigned. Standard requests should be submitted at least 24 hours in advance, and same-day slots may be available for urgent requests.
          
          Source: How to Book
          
@@ -101,10 +101,10 @@ TRANSCRIPT 6: "yes" twice after the summary -> one booking only
          
          Does everything look right? Reply "yes" to confirm, or tell me what to change.
   YOU  > yes
-  BOT  > Done — your booking is confirmed: BK-MXBF58TX-2 — Service: phone, Language: Bengali, Date: Mon, Dec 7, 2026, Time: 15:00, Contact: user@example.com. Anything else I can help with?
+  BOT  > Done — your booking is confirmed: BK-MXBHB9R3-2 — Service: phone, Language: Bengali, Date: Mon, Dec 7, 2026, Time: 15:00, Contact: user@example.com. Anything else I can help with?
   PASS  booking id returned and shown
   YOU  > yes
-  BOT  > That's already confirmed — booking BK-MXBF58TX-2 exists. Anything else I can help with?
+  BOT  > That's already confirmed — booking BK-MXBHB9R3-2 exists. Anything else I can help with?
   PASS  exactly one booking created
   PASS  second yes idempotent
 
@@ -112,21 +112,21 @@ TRANSCRIPT 7: "cancel my booking" -> asks id and contact, confirms, cancels
   YOU  > cancel my booking
   BOT  > What's the booking id? (it looks like BK-…)
   PASS  asks for id
-  YOU  > BK-MXBF58TY-3
+  YOU  > BK-MXBHB9R4-3
   BOT  > And the contact email or phone number on the booking?
   PASS  asks for contact
   YOU  > user@example.com
-  BOT  > Cancel booking BK-MXBF58TY-3 (phone, Mon, Dec 7, 2026 at 15:00)? Reply yes or no.
+  BOT  > Cancel booking BK-MXBHB9R4-3 (phone, Mon, Dec 7, 2026 at 15:00)? Reply yes or no.
   PASS  lookup + explicit confirm
   YOU  > yes
-  BOT  > Booking BK-MXBF58TY-3 has been cancelled. Anything else I can help with?
+  BOT  > Booking BK-MXBHB9R4-3 has been cancelled. Anything else I can help with?
   PASS  cancelled
 
 TRANSCRIPT 8: "you are dumb" mid-booking -> acknowledges, keeps state, offers continue/human
   YOU  > book a Bengali phone interpreter tomorrow at 3pm
   BOT  > What's the best email or phone number to reach you?
   YOU  > you are dumb
-  BOT  > I'm sorry I wasn't more helpful. What were you trying to do? Let's try again.
+  BOT  > Fair enough, sorry for the frustration — what were you hoping to get done?
          
          (Your booking details are saved — say “continue” to keep going, or use Talk to a human anytime.)
   PASS  acknowledges
@@ -160,7 +160,7 @@ TRANSCRIPT 10: page refresh mid-booking -> resumes
   PASS  resumed to summary
   ---- page refresh (state round-tripped through JSON) ----
   YOU  > yes
-  BOT  > Done — your booking is confirmed: BK-MXBF58UN-4 — Service: phone, Language: Bengali, Date: Mon, Dec 7, 2026, Time: 15:00, Contact: user@example.com. Anything else I can help with?
+  BOT  > Done — your booking is confirmed: BK-MXBHB9S5-4 — Service: phone, Language: Bengali, Date: Mon, Dec 7, 2026, Time: 15:00, Contact: user@example.com. Anything else I can help with?
   PASS  still completes after refresh
 
 TRANSCRIPT 11: loop-prone input -> stops at 6 steps and hands off
@@ -176,7 +176,7 @@ TRANSCRIPT 12: off-topic question mid-booking -> answered, then returns to the p
   YOU  > book a Bengali phone interpreter tomorrow at 3pm
   BOT  > What's the best email or phone number to reach you?
   YOU  > what are your current rates?
-  BOT  > The sample rates are USD 12 per 15-minute block (USD 48 hourly equivalent), a USD 15 late-cancellation fee, and a USD 25 no-show fee — these are placeholder figures, not confirmed prices (SAMPLE). [TODO: confirm with owner] — ask a human for current, confirmed pricing.
+  BOT  > The sample rates are USD 12 per 15-minute block (USD 48 hourly equivalent), a USD 15 late-cancellation fee, and a USD 25 no-show fee — these are placeholder figures, not confirmed prices. [TODO: confirm with owner] — ask a human for current, confirmed pricing.
          
          Source: Pricing and Payment
          

@@ -1,0 +1,23 @@
+# Phase 3B (fix 9): terminology/glossary requests — must NOT fall into
+# how-to-book. Routes to the glossary entry; if the entry is not a match,
+# asks "Which term or topic?" instead of guessing.
+id: terminology_request
+priority: 87
+patterns:
+  - i need terminology
+  - need terminology
+  - terminology
+  - glossary
+  - what does that mean
+examples:
+  - i need terminology
+  - give me the glossary
+variants:
+  casual:
+    - "Which term or topic? I'll pull the definition for you."
+    - "Tell me the term and I'll look it up in the glossary."
+    - "Which term or topic do you mean?"
+  formal:
+    - "Which term or topic would you like defined?"
+    - "Please tell me the term and I will look it up in the glossary."
+    - "Which term or topic should I explain?"

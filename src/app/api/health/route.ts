@@ -1,5 +1,6 @@
 import { getSql } from "@/db";
 import { providerStatus } from "@/server/assistant/providers";
+import { sampleReview } from "@/server/assistant/knowledge/loader";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,6 +12,8 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const timestamp = new Date().toISOString();
   const providers = providerStatus();
+  // Phase 3B: (SAMPLE) review status is shown HERE and in the debug panel only.
+  const sample = sampleReview();
 
   let database: {
     connected: boolean;
@@ -41,10 +44,16 @@ export async function GET() {
 
   if (!database.connected) {
     return Response.json(
-      { status: "down", database, providers, timestamp },
+      { status: "down", database, providers, sampleReview: sample, timestamp },
       { status: 503 },
     );
   }
   const status = database.pgvector ? "ok" : "degraded";
-  return Response.json({ status, database, providers, timestamp });
+  return Response.json({
+    status,
+    database,
+    providers,
+    sampleReview: sample,
+    timestamp,
+  });
 }

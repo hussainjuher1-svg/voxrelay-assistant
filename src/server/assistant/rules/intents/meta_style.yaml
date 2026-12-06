@@ -1,0 +1,29 @@
+# Phase 3B (fix 8): style feedback — acknowledge in <=5 words, set
+# session.style (concise | steps | simple), re-answer the previous
+# question in that style immediately.
+id: meta_style
+priority: 95
+patterns:
+  - reply in a better way
+  - better way
+  - like claude
+  - step by step
+  - step-by-step
+  - shorter
+  - simpler
+  - more natural
+examples:
+  - reply in a better way, natural
+  - like claude
+  - step by step
+  - shorter
+  - simpler
+variants:
+  casual:
+    - "Got it — switching styles now."
+    - "Yep — adjusting right now."
+    - "Sure — new style coming up."
+  formal:
+    - "Understood — adjusting now."
+    - "Certainly — changing style now."
+    - "Of course — adjusting now."
