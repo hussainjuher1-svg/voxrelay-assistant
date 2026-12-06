@@ -2,7 +2,7 @@ turn 01 [PASS] "hi"
   expected intent: greeting | got: greeting
   intent BEFORE : greeting
   reply  BEFORE : Hi, welcome — what are you looking for?
-  reply  AFTER  : Hey — what can I do for you today?
+  reply  AFTER  : Hi there! What's on your mind?
   ✓ intent
   ✓ no_(SAMPLE)
   ✓ no_mock_wording
@@ -11,7 +11,7 @@ turn 02 [PASS] "what can you do"
   expected intent: capabilities | got: capabilities
   intent BEFORE : capabilities
   reply  BEFORE : I can help with questions about bookings, the interpreting profession, and how VoxRelay works. Where shall we start?
-  reply  AFTER  : I can help with booking questions, interpreting terms, and how VoxRelay works. What are you after?
+  reply  AFTER  : I help with bookings, interpreting topics, and VoxRelay questions — what would you like to start with?
   ✓ intent
   ✓ no_(SAMPLE)
   ✓ no_mock_wording
@@ -77,7 +77,7 @@ turn 08 [PASS] "bro what"
   expected intent: complaint | got: complaint
   intent BEFORE : smalltalk_slang
   reply  BEFORE : Yo! What can I help you with? ⏎  ⏎ (Back to your booking: What do you need — an on-site, phone, or video interpreter?)
-  reply  AFTER  : You're right to call that out. What do you need? I'll go straight to it.
+  reply  AFTER  : Sorry, that's on me. What are you trying to do? I'll get you there.
   ✓ intent
   ✓ no_(SAMPLE)
   ✓ no_mock_wording
@@ -88,7 +88,7 @@ turn 09 [PASS] "wtf"
   expected intent: complaint | got: complaint
   intent BEFORE : unknown
   reply  BEFORE : I didn't quite catch that. Could you rephrase, or let me know if it's about bookings or interpreting? ⏎  ⏎ (Back to your booking: What do you need — an on-site, phone, or video interpreter?)
-  reply  AFTER  : That's on me — I lost the thread. What are you trying to do? I'll go straight to it.
+  reply  AFTER  : You're right to call that out. What do you need? I'll go straight to it.
   ✓ intent
   ✓ no_(SAMPLE)
   ✓ no_mock_wording
@@ -99,7 +99,7 @@ turn 10 [PASS] "omg"
   expected intent: complaint | got: complaint
   intent BEFORE : unknown
   reply  BEFORE : I'm sorry — I keep not understanding, and I don't want to keep you stuck. ⏎  ⏎ A human will pick up this conversation (ticket t-before). You can keep typing here in the meantime.
-  reply  AFTER  : Sorry, that's on me. What are you trying to do? I'll get you there.
+  reply  AFTER  : My bad — I dropped the ball. What are you trying to do? I'll go straight to it.
   ✓ intent
   ✓ no_(SAMPLE)
   ✓ no_mock_wording
@@ -176,7 +176,7 @@ turn 17 [PASS] "answer me bro"
   expected intent: complaint | got: complaint
   intent BEFORE : smalltalk_slang
   reply  BEFORE : Hey! Not much going on here — what's on your mind? ⏎  ⏎ (Back to your booking: What do you need — an on-site, phone, or video interpreter?)
-  reply  AFTER  : That's on me — I lost the thread. What are you trying to do? I'll go straight to it.
+  reply  AFTER  : My bad — I dropped the ball. What are you trying to do? I'll go straight to it.
   ✓ intent
   ✓ no_(SAMPLE)
   ✓ no_mock_wording
@@ -198,7 +198,7 @@ turn 19 [PASS] "what the heck r u doing"
   expected intent: complaint | got: complaint
   intent BEFORE : unknown
   reply  BEFORE : I'm sorry — I keep not understanding, and I don't want to keep you stuck. ⏎  ⏎ A human will pick up this conversation (ticket t-before). You can keep typing here in the meantime.
-  reply  AFTER  : My bad — I dropped the ball. What are you trying to do? I'll go straight to it.
+  reply  AFTER  : Sorry, that's on me. What are you trying to do? I'll get you there.
   ✓ intent
   ✓ no_(SAMPLE)
   ✓ no_mock_wording
@@ -220,7 +220,7 @@ turn 21 [PASS] "bro be serious"
   expected intent: complaint | got: complaint
   intent BEFORE : smalltalk_slang
   reply  BEFORE : Hey hey — what do you need? ⏎  ⏎ (Back to your booking: What do you need — an on-site, phone, or video interpreter?)
-  reply  AFTER  : My bad — I dropped the ball. What are you trying to do? I'll go straight to it.
+  reply  AFTER  : Sorry, that's on me. What are you trying to do? I'll get you there.
   ✓ intent
   ✓ no_(SAMPLE)
   ✓ no_mock_wording
@@ -267,7 +267,7 @@ turn 25 [PASS] "i can't find it"
   expected intent: help_locate | got: help_locate
   intent BEFORE : unknown
   reply  BEFORE : I'm sorry — I keep not understanding, and I don't want to keep you stuck. ⏎  ⏎ A human will pick up this conversation (ticket t-before). You can keep typing here in the meantime.
-  reply  AFTER  : You're in the chat on the home page — just type here. If it's about a specific booking, the fastest route is the Talk to a human button and I'll raise a ticket.
+  reply  AFTER  : This chat is the main place to ask. If you still can't find what you need, use Talk to a human — I'll raise a ticket with the details.
   ✓ intent
   ✓ no_(SAMPLE)
   ✓ no_mock_wording
@@ -331,7 +331,7 @@ turn 31 [PASS] "ok"
   expected intent: affirmative | got: affirmative
   intent BEFORE : affirmative
   reply  BEFORE : Very well. How would you like to proceed? ⏎  ⏎ (Back to your booking: What do you need — an on-site, phone, or video interpreter?)
-  reply  AFTER  : Perfect — where do we go from here?
+  reply  AFTER  : Great — what would you like to do next?
   ✓ intent
   ✓ no_(SAMPLE)
   ✓ no_mock_wording
