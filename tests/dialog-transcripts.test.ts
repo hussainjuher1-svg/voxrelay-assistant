@@ -234,9 +234,10 @@ describe("acceptance transcripts (end-to-end, actual replies)", () => {
     const r = await c.send("what are your current rates?");
     // answered from the knowledge base...
     expect(r.bot).toContain("Source:");
-    // ...then returned to the pending booking question
-    expect(r.bot).toContain("Back to your booking");
+    // ...then the pending booking question once, plain (no brackets)
     expect(r.bot).toContain("email or phone");
+    expect(r.bot).not.toContain("(Back to");
+    expect(r.bot).not.toContain("Back to your booking");
     expect(c.state.flow).toBe("booking");
     expect(c.state.fields.date).toBe("2026-12-07");
   });

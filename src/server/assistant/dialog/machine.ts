@@ -1590,21 +1590,35 @@ export async function runDialog(
   };
 
   /* ---------- off-topic inside a flow: answer, then return ---------- */
-  const backLine = (): string =>
-    state.flow === "booking"
-      ? `\n\n(Back to your booking: ${state.pendingQuestion ?? "say “continue” to pick up where we left off."})`
-      : state.flow === "cancel_lookup"
-        ? `\n\n(Back to cancelling: ${state.pendingQuestion ?? askText("cancel_id")})`
-        : state.flow === "lookup"
-          ? `\n\n(Back to your booking lookup: ${state.pendingQuestion ?? askText("lookup_id")})`
-          : "";
+  /**
+   * Phase 3D (change 8): after an off-topic answer mid-flow, ask the pending
+   * question ONCE — plain, never wrapped in "(Back to ...)" brackets.
+   */
+  const followLine = (): string => {
+    if (state.flow === "none" || !state.pendingQuestion) return "";
+    return `\n\n${state.pendingQuestion}`;
+  };
+
+  /** First sentence of an answer (used for mid-flow interruptions). */
+  const firstSentence = (t: string): string => {
+    const m = t.match(/^[^.!?\n]*[.!?]/);
+    return m ? m[0].trim() : t.trim();
+  };
+
+  /** One sentence + the Source line, for knowledge answers mid-flow. */
+  const firstSentenceWithSource = (t: string): string => {
+    const srcIdx = t.indexOf("\n\nSource: ");
+    const body = srcIdx >= 0 ? t.slice(0, srcIdx) : t;
+    const source = srcIdx >= 0 ? t.slice(srcIdx) : "";
+    return firstSentence(body) + source;
+  };
 
   const offTopicDecision = async (): Promise<Decision> => {
     const d = decideIdle(clean);
     if (d.kind === "handoff") return d;
     if (d.kind === "tool") {
       // knowledge retrieval, then append the pending question
-      return { ...d, action: "retrieve_and_return", backSuffix: backLine() };
+      return { ...d, action: "retrieve_and_return", backSuffix: followLine() };
     }
     if (intent === "insult_frustration") {
       const offer =
@@ -1613,7 +1627,13 @@ export async function runDialog(
           : "\n\n(You can say “continue” to carry on, or use Talk to a human anytime.)";
       return { kind: "reply", text: d.text + offer, action: "reply" };
     }
-    return { kind: "reply", text: d.text + backLine(), action: "reply_and_return" };
+    // Phase 3D (change 8): one-sentence answer, then the pending question once
+    const follow = followLine();
+    return {
+      kind: "reply",
+      text: follow ? `${firstSentence(d.text)}${follow}` : d.text,
+      action: "reply_and_return",
+    };
   };
 
   /* ---------- Phase 3B: turn counter, exclusions (fix 2) ---------- */
@@ -1947,7 +1967,7 @@ export async function runDialog(
           tool: "search_knowledge",
           args: { query: matched.query },
           action: "offer_follow",
-          ...(state.flow !== "none" ? { backSuffix: backLine() } : {}),
+          ...(state.flow !== "none" ? { backSuffix: followLine() } : {}),
         };
       }
     }
@@ -2128,7 +2148,8 @@ export async function runDialog(
           text += "\n\nWant me to start a booking for you? Just say yes.";
         }
         if (consumed.decision.kind === "tool" && consumed.decision.backSuffix) {
-          text += consumed.decision.backSuffix;
+          // Phase 3D (change 8): one sentence, then the pending question once
+          text = `${firstSentenceWithSource(text)}${consumed.decision.backSuffix}`;
         }
         return { kind: "reply", text, action: "retrieve" };
       }

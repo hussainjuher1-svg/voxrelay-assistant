@@ -501,10 +501,25 @@ describe("off-topic + frustration (tasks 4/6)", () => {
     const h = harness();
     await h.send("book a Bengali phone interpreter tomorrow at 3pm");
     const r = await h.send("what time is it");
-    expect(r.text).toContain("Back to your booking");
+    // Phase 3D (change 8): plain pending question, never bracketed
     expect(r.text).toContain("email or phone");
+    expect(r.text).not.toContain("(Back to");
+    expect(r.text.match(/\?/g).length).toBeGreaterThanOrEqual(1);
     expect(h.state.flow).toBe("booking");
     expect(h.state.fields.date).toBe("2026-12-07"); // state intact
+  });
+
+  it("mid-flow interruption answers in one sentence, then the pending question", async () => {
+    const h = harness();
+    await h.send("book a Bengali phone interpreter tomorrow at 3pm");
+    const r = await h.send("what are your current rates?");
+    expect(r.text).toContain("Source:");
+    expect(r.text).toContain("email or phone");
+    expect(r.text).not.toContain("(Back to");
+    // one sentence before the Source line
+    const body = r.text.split("\n\nSource:")[0]!;
+    expect(body.trim().split(/(?<=[.!?])\s/).length).toBeLessThanOrEqual(1);
+    expect(h.state.flow).toBe("booking");
   });
 
   it("insult mid-booking: acknowledges, keeps state, offers continue/human", async () => {
