@@ -10,6 +10,25 @@ export type LLMRequest = {
   messages: LLMMessage[];
   temperature: number;
   maxTokens?: number;
+  /**
+   * Request-scoped context (Phase 3). The dialog state machine persists its
+   * session state in conversations.topicTrail; the orchestrator passes it
+   * back in on every request so a page refresh resumes an in-progress flow.
+   * Providers stay DB-free — state load/save happens in the orchestrator.
+   */
+  meta?: {
+    conversationId?: string;
+    clientIp?: string;
+    requestId?: string;
+    sessionId?: string;
+    dialogState?: unknown;
+    /**
+     * The raw user message (pre-PII-redaction). The dialog engine needs the
+     * real text to extract slots (emails, phones); stored messages and the
+     * LLM payload stay redacted (§12). Never persisted from here.
+     */
+    userTextRaw?: string;
+  };
 };
 
 export type TokenUsage = {

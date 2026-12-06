@@ -1,0 +1,209 @@
+PHASE 3 ACCEPTANCE — multi-step agent by state machine
+fixed clock: 2026-12-06T10:00:00.000Z
+
+TRANSCRIPT 1: "how to book" -> knowledge answer, then offers to start a booking
+  YOU  > how to book
+  BOT  > Open the booking form and choose the language pair, set the date, time, and expected duration, pick the setting (clinic, hospital, telehealth, video, or phone), add the specialty, and submit the request — you receive a confirmation once an interpreter is assigned (SAMPLE). Standard requests should be submitted at least 24 hours in advance, and same-day slots may be available for urgent requests (SAMPLE).
+         
+         Source: How to Book
+         
+         Want me to start a booking for you? Just say yes.
+  PASS  knowledge answer with Source
+  PASS  offers to start a booking
+  YOU  > yes please
+  BOT  > What do you need — an on-site, phone, or video interpreter?
+  PASS  yes starts the flow (one question)
+  PASS  flow=booking
+
+TRANSCRIPT 2: "I need a Spanish phone interpreter tomorrow at 3pm" -> one missing field at a time
+  YOU  > I need a Spanish phone interpreter tomorrow at 3pm
+  BOT  > Spanish isn't in the supported list — we have English, Bengali, Arabic. Which language should the interpreter speak?
+  PASS  extracted service+date+time
+  PASS  asks exactly one question
+  PASS  unsupported language re-asked with the list
+  YOU  > Bengali please
+  BOT  > What's the best email or phone number to reach you?
+  PASS  next single question is contact
+  YOU  > user@example.com
+  BOT  > Here's your booking summary:
+         • Service: phone
+         • Language: Bengali
+         • Date: Mon, Dec 7, 2026
+         • Time: 15:00
+         • Contact: user@example.com
+         
+         Does everything look right? Reply "yes" to confirm, or tell me what to change.
+  PASS  summary shown
+  PASS  awaiting explicit confirm
+
+TRANSCRIPT 3: invalid email -> asked again politely once, with the reason
+  YOU  > book a Bengali phone interpreter tomorrow at 3pm
+  BOT  > What's the best email or phone number to reach you?
+  YOU  > user@example
+  BOT  > "user@example" doesn't look like a valid email — please give me an address like name@example.com. What's the best email or phone number to reach you?
+  PASS  reason given
+  PASS  polite, one question
+  PASS  re-ask recorded once
+  YOU  > user@example.com
+  BOT  > Here's your booking summary:
+         • Service: phone
+         • Language: Bengali
+         • Date: Mon, Dec 7, 2026
+         • Time: 15:00
+         • Contact: user@example.com
+         
+         Does everything look right? Reply "yes" to confirm, or tell me what to change.
+  PASS  valid email continues to summary
+
+TRANSCRIPT 4: slot unavailable -> alternatives, user picks one, flow continues
+  YOU  > book a Bengali phone interpreter tomorrow at 3pm
+  BOT  > What's the best email or phone number to reach you?
+  YOU  > user@example.com
+  BOT  > That slot is already taken (2026-12-07 at 15:00). How about one of these instead?
+         • 15:30
+         • 16:00
+         • 14:30
+         
+         Which time works for you?
+  PASS  slot reported taken
+  PASS  alternatives offered
+  YOU  > 3:30
+  BOT  > Here's your booking summary:
+         • Service: phone
+         • Language: Bengali
+         • Date: Mon, Dec 7, 2026
+         • Time: 15:30
+         • Contact: user@example.com
+         
+         Does everything look right? Reply "yes" to confirm, or tell me what to change.
+  PASS  picked alternative -> summary with 15:30
+  PASS  awaiting confirm
+
+TRANSCRIPT 5: "start over" mid-flow -> state cleared and confirmed
+  YOU  > book a Bengali phone interpreter tomorrow at 3pm
+  BOT  > What's the best email or phone number to reach you?
+  YOU  > start over
+  BOT  > Starting over. What do you need — an on-site, phone, or video interpreter?
+  PASS  confirmed restart
+  PASS  fields cleared
+  PASS  still in booking flow
+
+TRANSCRIPT 6: "yes" twice after the summary -> one booking only
+  YOU  > book a Bengali phone interpreter tomorrow at 3pm
+  BOT  > What's the best email or phone number to reach you?
+  YOU  > user@example.com
+  BOT  > Here's your booking summary:
+         • Service: phone
+         • Language: Bengali
+         • Date: Mon, Dec 7, 2026
+         • Time: 15:00
+         • Contact: user@example.com
+         
+         Does everything look right? Reply "yes" to confirm, or tell me what to change.
+  YOU  > yes
+  BOT  > Done — your booking is confirmed: BK-MXBF58TX-2 — Service: phone, Language: Bengali, Date: Mon, Dec 7, 2026, Time: 15:00, Contact: user@example.com. Anything else I can help with?
+  PASS  booking id returned and shown
+  YOU  > yes
+  BOT  > That's already confirmed — booking BK-MXBF58TX-2 exists. Anything else I can help with?
+  PASS  exactly one booking created
+  PASS  second yes idempotent
+
+TRANSCRIPT 7: "cancel my booking" -> asks id and contact, confirms, cancels
+  YOU  > cancel my booking
+  BOT  > What's the booking id? (it looks like BK-…)
+  PASS  asks for id
+  YOU  > BK-MXBF58TY-3
+  BOT  > And the contact email or phone number on the booking?
+  PASS  asks for contact
+  YOU  > user@example.com
+  BOT  > Cancel booking BK-MXBF58TY-3 (phone, Mon, Dec 7, 2026 at 15:00)? Reply yes or no.
+  PASS  lookup + explicit confirm
+  YOU  > yes
+  BOT  > Booking BK-MXBF58TY-3 has been cancelled. Anything else I can help with?
+  PASS  cancelled
+
+TRANSCRIPT 8: "you are dumb" mid-booking -> acknowledges, keeps state, offers continue/human
+  YOU  > book a Bengali phone interpreter tomorrow at 3pm
+  BOT  > What's the best email or phone number to reach you?
+  YOU  > you are dumb
+  BOT  > I'm sorry I wasn't more helpful. What were you trying to do? Let's try again.
+         
+         (Your booking details are saved — say “continue” to keep going, or use Talk to a human anytime.)
+  PASS  acknowledges
+  PASS  offers continue
+  PASS  offers human
+  PASS  state kept
+  PASS  no handoff on first frustration
+
+TRANSCRIPT 9: tool throws -> retry once, then apology and handoff, no raw error
+  YOU  > what is interpreting
+  BOT  > Sorry — that didn't work on my side, and I don't want to guess. I've passed this to the team.
+         
+         A human will pick up this conversation (ticket t-1). You can keep typing here in the meantime.
+  PASS  handoff raised
+  PASS  summary attached
+  PASS  apology, no raw error
+
+TRANSCRIPT 10: page refresh mid-booking -> resumes
+  YOU  > book a Bengali phone interpreter tomorrow at 3pm
+  BOT  > What's the best email or phone number to reach you?
+  ---- page refresh (state round-tripped through JSON) ----
+  YOU  > user@example.com
+  BOT  > Here's your booking summary:
+         • Service: phone
+         • Language: Bengali
+         • Date: Mon, Dec 7, 2026
+         • Time: 15:00
+         • Contact: user@example.com
+         
+         Does everything look right? Reply "yes" to confirm, or tell me what to change.
+  PASS  resumed to summary
+  ---- page refresh (state round-tripped through JSON) ----
+  YOU  > yes
+  BOT  > Done — your booking is confirmed: BK-MXBF58UN-4 — Service: phone, Language: Bengali, Date: Mon, Dec 7, 2026, Time: 15:00, Contact: user@example.com. Anything else I can help with?
+  PASS  still completes after refresh
+
+TRANSCRIPT 11: loop-prone input -> stops at 6 steps and hands off
+  YOU  > loopmeloop
+  BOT  > Sorry — we've gone in circles and I don't want to keep you stuck.
+         
+         A human will pick up this conversation (ticket t-1). You can keep typing here in the meantime.
+  PASS  hard cap = 6 steps
+  PASS  handed off at the cap
+  PASS  step_cap logged
+
+TRANSCRIPT 12: off-topic question mid-booking -> answered, then returns to the pending question
+  YOU  > book a Bengali phone interpreter tomorrow at 3pm
+  BOT  > What's the best email or phone number to reach you?
+  YOU  > what are your current rates?
+  BOT  > The sample rates are USD 12 per 15-minute block (USD 48 hourly equivalent), a USD 15 late-cancellation fee, and a USD 25 no-show fee — these are placeholder figures, not confirmed prices (SAMPLE). [TODO: confirm with owner] — ask a human for current, confirmed pricing.
+         
+         Source: Pricing and Payment
+         
+         (Back to your booking: What's the best email or phone number to reach you?)
+  PASS  answered from knowledge
+  PASS  returned to pending question
+  PASS  flow intact
+
+STEP LOG SAMPLE (last transcript's final reply steps):
+  YOU  > book a Bengali phone interpreter tomorrow at 3pm
+  BOT  > What's the best email or phone number to reach you?
+  YOU  > user@example.com
+  BOT  > Here's your booking summary:
+         • Service: phone
+         • Language: Bengali
+         • Date: Mon, Dec 7, 2026
+         • Time: 15:00
+         • Contact: user@example.com
+         
+         Does everything look right? Reply "yes" to confirm, or tell me what to change.
+  step=normalize              action=-                      tool=-                    ok=true 0ms
+  step=detect_intent          action=-                      tool=-                    ok=true 2ms
+  step=update_session_state   action=-                      tool=-                    ok=true 0ms
+  step=choose_action          action=call_tool              tool=check_availability   ok=true 0ms
+  step=execute                action=call_tool              tool=check_availability   ok=true 0ms
+  step=check_result           action=-                      tool=check_availability   ok=true 0ms
+  step=choose_action          action=confirm                tool=-                    ok=true 0ms
+  step=build_reply            action=final                  tool=-                    ok=true 0ms
+
+ALL PASSED

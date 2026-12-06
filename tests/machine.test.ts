@@ -1,0 +1,534 @@
+/**
+ * Phase 3 unit tests — dialog state machine (tasks 1, 2, 4, 6, 8).
+ * Deterministic: fixed `now`, injected store/handoff/limiter. No LLM.
+ */
+import { describe, expect, it } from "vitest";
+import {
+  runDialog,
+  freshState,
+  normalizeState,
+  SlidingWindowLimiter,
+  type DialogDeps,
+  type DialogInput,
+} from "../src/server/assistant/dialog/machine";
+import { MemoryBookingStore } from "../src/server/assistant/dialog/store";
+
+const NOW = new Date(2026, 11, 6, 10, 0, 0); // Sun 2026-12-06 10:00
+const CID = "11111111-1111-4111-8111-111111111111";
+
+type Harness = {
+  deps: DialogDeps;
+  /** concrete store so tests can inspect bookings (interface hides all()) */
+  store: MemoryBookingStore;
+  state: ReturnType<typeof freshState>;
+  history: string[];
+  handoffs: Array<{ reason: string; summary: string }>;
+  send: (text: string) => Promise<Awaited<ReturnType<typeof runDialog>>>;
+};
+
+function harness(
+  store = new MemoryBookingStore(),
+  extra: Partial<DialogDeps> = {},
+): Harness {
+  const handoffs: Array<{ reason: string; summary: string }> = [];
+  const deps: DialogDeps = {
+    store,
+    now: () => NOW,
+    handoff: async (args) => {
+      handoffs.push(args);
+      return `t-${handoffs.length}`;
+    },
+    ...extra,
+  };
+  const h: Harness = {
+    deps,
+    store,
+    state: freshState(),
+    history: [],
+    handoffs,
+    send: async (text: string) => {
+      const out = await runDialog(
+        {
+          text,
+          historyUser: [...h.history, text],
+          lastAssistant: null,
+          state: h.state,
+          conversationId: CID,
+        },
+        h.deps,
+      );
+      h.history.push(text);
+      h.state = out.state;
+      return out;
+    },
+  };
+  return h;
+}
+
+describe("one field at a time, natural order (task 4)", () => {
+  it("asks exactly one question per turn", async () => {
+    const h = harness();
+    const r = await h.send("book a Bengali phone interpreter tomorrow at 3pm");
+    // contact missing -> exactly one question
+    expect(r.text.match(/\?/g)).toHaveLength(1);
+    expect(r.text).toContain("email or phone");
+    expect(r.state.fields.service).toBe("phone");
+    expect(r.state.fields.language).toBe("Bengali");
+    expect(r.state.fields.date).toBe("2026-12-07");
+    expect(r.state.fields.time).toBe("15:00");
+    expect(r.state.awaiting).toBe("contact");
+  });
+
+  it("asks for service first when nothing is known", async () => {
+    const h = harness();
+    const r = await h.send("I need an interpreter");
+    expect(r.text).toContain("on-site, phone, or video");
+    expect(r.text.match(/\?/g)).toHaveLength(1);
+    expect(r.state.awaiting).toBe("service");
+  });
+
+  it("asks one field at a time when several are missing", async () => {
+    const h = harness();
+    let r = await h.send("book an interpreter");
+    expect(r.state.awaiting).toBe("service");
+    r = await h.send("phone");
+    expect(r.state.awaiting).toBe("language");
+    expect(r.text.match(/\?/g)).toHaveLength(1);
+    r = await h.send("Bengali");
+    expect(r.state.awaiting).toBe("date");
+    r = await h.send("tomorrow");
+    expect(r.state.awaiting).toBe("time");
+    r = await h.send("3pm");
+    expect(r.state.awaiting).toBe("contact");
+  });
+
+  it("goes straight to confirmation when the final field arrives", async () => {
+    const h = harness();
+    await h.send("book a Bengali phone interpreter tomorrow at 3pm");
+    const r = await h.send("user@example.com");
+    expect(r.text).toContain("booking summary");
+    expect(r.text).toContain("Bengali");
+    expect(r.text).toContain("user@example.com");
+    expect(r.state.awaiting).toBe("confirm");
+    expect(r.state.pendingConfirm?.date).toBe("2026-12-07");
+  });
+});
+
+describe("validation (task 4)", () => {
+  it("invalid email is re-asked once with the reason, then keeps state", async () => {
+    const h = harness();
+    await h.send("book a Bengali phone interpreter tomorrow at 3pm");
+    const bad = await h.send("user@example");
+    expect(bad.text).toContain("valid email");
+    expect(bad.text).toContain("email or phone"); // the pending question, once
+    expect(bad.text.match(/\?/g)).toHaveLength(1);
+    expect(bad.state.fieldAttempts.email).toBe(1);
+    expect(bad.state.fields.date).toBe("2026-12-07"); // state kept
+    const good = await h.send("user@example.com");
+    expect(good.state.awaiting).toBe("confirm");
+  });
+
+  it("a second invalid email hands off (re-asked once, then escalate)", async () => {
+    const h = harness();
+    await h.send("book a Bengali phone interpreter tomorrow at 3pm");
+    await h.send("user@example");
+    const again = await h.send("still-broken@example");
+    expect(h.handoffs).toHaveLength(1);
+    expect(h.handoffs[0]?.reason).toBe("invalid_value_repeated");
+    expect(again.text).toContain("team");
+    expect(again.text).not.toContain("still-broken@example");
+  });
+
+  it("unsupported language is re-asked with the supported list", async () => {
+    const h = harness();
+    const r = await h.send("I need a Spanish phone interpreter tomorrow at 3pm");
+    expect(r.text).toContain("Spanish");
+    expect(r.text).toContain("English, Bengali, Arabic");
+    expect(r.text.match(/\?/g)).toHaveLength(1);
+    expect(r.state.fields.service).toBe("phone"); // other slots kept
+  });
+
+  it("past date is rejected with a reason", async () => {
+    const h = harness();
+    const r = await h.send("book on 2026-12-01");
+    expect(r.text).toContain("past");
+    expect(r.state.fields.date).toBeUndefined();
+  });
+});
+
+describe("confirmation + idempotent create (task 4)", () => {
+  async function toConfirm(h: Harness) {
+    await h.send("book a Bengali phone interpreter tomorrow at 3pm");
+    await h.send("user@example.com");
+  }
+
+  it("creates exactly one booking on the first yes", async () => {
+    const h = harness();
+    await toConfirm(h);
+    const r = await h.send("yes");
+    expect(r.text).toContain("confirmed");
+    expect(r.text).toMatch(/BK-/);
+    expect(h.store.all()).toHaveLength(1);
+    expect(h.state.lastBookingId).toBeTruthy();
+    expect(h.state.flow).toBe("none");
+  });
+
+  it("double yes -> one booking only (idempotent)", async () => {
+    const h = harness();
+    await toConfirm(h);
+    await h.send("yes");
+    const second = await h.send("yes");
+    expect(h.store.all()).toHaveLength(1);
+    expect(second.text).toContain(h.state.lastBookingId!);
+    expect(second.text).toContain("already confirmed");
+  });
+
+  it("never claims a booking without a returned id", async () => {
+    const h = harness();
+    await toConfirm(h);
+    const r = await h.send("yes");
+    if (r.state.lastBookingId === null) {
+      expect(r.text).not.toContain("confirmed");
+    } else {
+      expect(r.text).toContain(r.state.lastBookingId);
+    }
+  });
+
+  it('summary -> "no" keeps the flow and invites a change', async () => {
+    const h = harness();
+    await toConfirm(h);
+    const r = await h.send("no");
+    expect(r.text).toContain("change");
+    expect(h.state.awaiting).toBe("confirm");
+    expect(h.store.all()).toHaveLength(0);
+  });
+});
+
+describe("mid-flow commands (task 4)", () => {
+  it("start over clears fields and confirms", async () => {
+    const h = harness();
+    await h.send("book a Bengali phone interpreter tomorrow at 3pm");
+    const r = await h.send("start over");
+    expect(r.text).toContain("Starting over");
+    expect(h.state.fields).toEqual({});
+    expect(h.state.flow).toBe("booking");
+    expect(r.text).toContain("on-site, phone, or video");
+  });
+
+  it("cancel (bare) aborts the flow and confirms nothing was booked", async () => {
+    const h = harness();
+    await h.send("book a Bengali phone interpreter tomorrow at 3pm");
+    const r = await h.send("cancel");
+    expect(r.text).toContain("Nothing was booked");
+    expect(h.state.flow).toBe("none");
+    expect(h.store.all()).toHaveLength(0);
+  });
+
+  it("back moves to the previous question", async () => {
+    const h = harness();
+    await h.send("book a Bengali phone interpreter tomorrow at 3pm");
+    await h.send("user@example.com"); // now at confirm
+    const r = await h.send("back");
+    expect(r.text).toContain("email or phone"); // back to contact
+    expect(h.state.awaiting).toBe("contact");
+    expect(h.state.fields.email).toBeUndefined();
+  });
+
+  it("change <field> re-asks that field", async () => {
+    const h = harness();
+    await h.send("book a Bengali phone interpreter tomorrow at 3pm");
+    const r = await h.send("change the date");
+    expect(r.text).toContain("date works");
+    expect(h.state.fields.date).toBeUndefined();
+    expect(h.state.fields.service).toBe("phone"); // other fields intact
+  });
+
+  it("continue re-asks the pending question", async () => {
+    const h = harness();
+    await h.send("book a Bengali phone interpreter tomorrow at 3pm");
+    const r = await h.send("continue");
+    expect(r.text).toContain("email or phone");
+    expect(h.state.awaiting).toBe("contact");
+  });
+});
+
+describe("availability + alternatives (task 4)", () => {
+  it("offers alternatives when the slot is taken; picking one continues", async () => {
+    const store = new MemoryBookingStore();
+    await store.create({
+      service: "phone",
+      language: "Bengali",
+      date: "2026-12-07",
+      time: "15:00",
+      contact: "x@y.com",
+    });
+    const h = harness(store);
+    await h.send("book a Bengali phone interpreter tomorrow at 3pm");
+    const busy = await h.send("user@example.com");
+    expect(busy.text).toContain("already taken");
+    expect(busy.state.offeredAlternatives.length).toBeGreaterThan(0);
+    expect(busy.state.awaiting).toBe("alternative");
+    const picked = await h.send("3:30");
+    expect(h.state.fields.time).toBe("15:30");
+    expect(picked.text).toContain("booking summary");
+    expect(picked.state.awaiting).toBe("confirm");
+  });
+});
+
+describe("cancel flow (task 4/5)", () => {
+  it("asks id then contact, confirms, cancels", async () => {
+    const store = new MemoryBookingStore();
+    const b = await store.create({
+      service: "video",
+      language: "Arabic",
+      date: "2026-12-09",
+      time: "11:00",
+      contact: "user@example.com",
+    });
+    const h = harness(store);
+    const a = await h.send("cancel my booking");
+    expect(a.text).toContain("booking id");
+    const idr = await h.send(b.id);
+    expect(idr.text).toContain("contact");
+    const cr = await h.send("user@example.com");
+    expect(cr.text).toContain(b.id);
+    expect(cr.text).toContain("Reply yes or no");
+    const done = await h.send("yes");
+    expect(done.text).toContain("cancelled");
+    expect(store.all()[0]?.status).toBe("cancelled");
+    expect(h.state.flow).toBe("none");
+  });
+
+  it("wrong contact is retried once, then handed off", async () => {
+    const store = new MemoryBookingStore();
+    await store.create({
+      service: "video",
+      language: "Arabic",
+      date: "2026-12-09",
+      time: "11:00",
+      contact: "real@x.com",
+    });
+    const h = harness(store);
+    await h.send("cancel my booking");
+    await h.send("BK-FAKE-1");
+    await h.send("wrong@x.com");
+    expect(h.state.awaiting).toBe("cancel_id"); // retry from the top
+    await h.send("BK-FAKE-1");
+    await h.send("wrong@x.com");
+    expect(h.handoffs).toHaveLength(1);
+    expect(h.handoffs[0]?.reason).toBe("lookup_failed_repeated");
+  });
+});
+
+describe("off-topic + frustration (tasks 4/6)", () => {
+  it("answers off-topic then returns to the pending question", async () => {
+    const h = harness();
+    await h.send("book a Bengali phone interpreter tomorrow at 3pm");
+    const r = await h.send("what time is it");
+    expect(r.text).toContain("Back to your booking");
+    expect(r.text).toContain("email or phone");
+    expect(h.state.flow).toBe("booking");
+    expect(h.state.fields.date).toBe("2026-12-07"); // state intact
+  });
+
+  it("insult mid-booking: acknowledges, keeps state, offers continue/human", async () => {
+    const h = harness();
+    await h.send("book a Bengali phone interpreter tomorrow at 3pm");
+    const r = await h.send("you are dumb");
+    expect(h.state.flow).toBe("booking");
+    expect(h.state.fields.time).toBe("15:00");
+    expect(r.text).toMatch(/continue/);
+    expect(r.text).toMatch(/Talk to a human/);
+    expect(h.handoffs).toHaveLength(0); // first frustration -> no handoff yet
+    expect(h.state.frustrationCount).toBe(1);
+  });
+
+  it("2 frustrations in a row -> handoff with a summary", async () => {
+    const h = harness();
+    await h.send("you are dumb");
+    const r = await h.send("you are stupid");
+    expect(h.handoffs).toHaveLength(1);
+    expect(h.handoffs[0]?.reason).toBe("user_frustrated");
+    expect(h.handoffs[0]?.summary).toContain("flow=");
+    expect(r.text).toMatch(/human/);
+  });
+
+  it("2 unrecognized messages in a row -> handoff", async () => {
+    const h = harness();
+    await h.send("blarghzoop");
+    const r = await h.send("qwertyuiop");
+    expect(h.handoffs).toHaveLength(1);
+    expect(h.handoffs[0]?.reason).toBe("repeated_unrecognized_messages");
+    expect(r.text).toMatch(/team|human/);
+    expect(r.text).not.toContain("blarghzoop");
+  });
+});
+
+describe("step cap + tool failures (tasks 1/9)", () => {
+  it("stops at 6 steps and hands off on a loop-prone input", async () => {
+    const h = harness(new MemoryBookingStore(), {
+      injectResults: { search_knowledge: { ok: true, data: { continue: true } } },
+    });
+    const r = await h.send("asdfghloop");
+    expect(r.debug.iterations).toBe(6);
+    expect(h.handoffs[0]?.reason).toBe("step_cap_reached");
+    expect(r.text).toMatch(/circles|stuck/);
+    const capStep = r.steps.find((s) => s.action === "step_cap");
+    expect(capStep).toBeTruthy();
+  });
+
+  it("tool throws -> retry once, then apology + handoff, no raw error", async () => {
+    const h = harness(new MemoryBookingStore(), {
+      toolFailures: { search_knowledge: "always" },
+    });
+    const r = await h.send("what is interpreting");
+    expect(h.handoffs).toHaveLength(1);
+    expect(h.handoffs[0]?.reason).toBe("tool_failed");
+    expect(r.text).toMatch(/didn't work|sorry/i);
+    expect(r.text).not.toContain("simulated failure");
+    expect(r.text).not.toContain("Error");
+    // both attempts were logged
+    const execs = r.steps.filter((s) => s.step === "execute" && s.tool === "search_knowledge");
+    expect(execs.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("a tool that fails once succeeds on retry (retry-once)", async () => {
+    const store = new MemoryBookingStore();
+    await store.create({
+      service: "phone",
+      language: "Bengali",
+      date: "2026-12-07",
+      time: "15:00",
+      contact: "x@y.com",
+    });
+    const h = harness(store, {
+      toolFailures: { check_availability: "once" },
+    });
+    await h.send("book a Bengali phone interpreter tomorrow at 3pm");
+    const r = await h.send("user@example.com");
+    expect(r.text).toContain("already taken"); // succeeded on 2nd attempt
+    expect(h.handoffs).toHaveLength(0);
+    const execs = r.steps.filter((s) => s.step === "execute" && s.tool === "check_availability");
+    expect(execs.some((e) => e.success === false)).toBe(true);
+    expect(execs.some((e) => e.success === true)).toBe(true);
+  });
+});
+
+describe("step logging (task 1) + debug (task 8)", () => {
+  it("logs normalize, intent, state, choose, and build with durations", async () => {
+    const h = harness();
+    const r = await h.send("hello there");
+    const names = r.steps.map((s) => s.step);
+    expect(names).toContain("normalize");
+    expect(names).toContain("detect_intent");
+    expect(names).toContain("update_session_state");
+    expect(names).toContain("choose_action");
+    expect(names).toContain("build_reply");
+    for (const s of r.steps) {
+      expect(typeof s.durationMs).toBe("number");
+      expect(typeof s.success).toBe("boolean");
+    }
+    const det = r.steps.find((s) => s.step === "detect_intent");
+    expect(det?.intent).toBeTruthy();
+    // steps are persisted on the state for the debug endpoint
+    expect(r.state.lastSteps.length).toBe(r.steps.length);
+    expect(r.state.lastReply).toBe(r.text);
+  });
+
+  it("tool steps record the tool name", async () => {
+    const h = harness();
+    await h.send("book a Bengali phone interpreter tomorrow at 3pm");
+    const r = await h.send("user@example.com");
+    const exec = r.steps.find((s) => s.step === "execute");
+    expect(exec?.tool).toBe("check_availability");
+    expect(exec?.durationMs).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("session persistence + refresh (task 2 / acceptance 10)", () => {
+  it("state round-trips through JSON (topicTrail survives a page refresh)", async () => {
+    const h = harness();
+    await h.send("book a Bengali phone interpreter tomorrow at 3pm");
+    // simulate save -> serialize -> reload
+    const wire = JSON.parse(JSON.stringify(h.state));
+    h.state = normalizeState(wire);
+    expect(h.state.fields.time).toBe("15:00");
+    expect(h.state.flow).toBe("booking");
+    expect(h.state.awaiting).toBe("contact");
+    const r = await h.send("user@example.com");
+    expect(r.text).toContain("booking summary");
+  });
+
+  it("normalizeState repairs arrays/corrupt values to a fresh state", () => {
+    expect(normalizeState([]).flow).toBe("none");
+    expect(normalizeState(null).flow).toBe("none");
+    expect(normalizeState({ version: 99 }).flow).toBe("none");
+    expect(normalizeState({ version: 1, flow: "booking", fields: { service: "phone" } }).fields.service).toBe("phone");
+  });
+
+  it("handoff keeps an in-progress flow for the human", async () => {
+    const h = harness();
+    await h.send("book a Bengali phone interpreter tomorrow at 3pm");
+    await h.send("blarghzoop");
+    const r = await h.send("qwertyuiop"); // 2 unknowns -> handoff
+    expect(h.handoffs).toHaveLength(1);
+    expect(h.state.flow).toBe("booking");
+    expect(h.state.fields.date).toBe("2026-12-07");
+    expect(r.text).toMatch(/human|team/);
+  });
+});
+
+describe("rate limit (task 7)", () => {
+  it("SlidingWindowLimiter allows up to the limit inside the window", () => {
+    const l = new SlidingWindowLimiter();
+    const t = 1_000_000;
+    expect(l.allow("k", 3, 60_000, t)).toBe(true);
+    expect(l.allow("k", 3, 60_000, t + 1)).toBe(true);
+    expect(l.allow("k", 3, 60_000, t + 2)).toBe(true);
+    expect(l.allow("k", 3, 60_000, t + 3)).toBe(false);
+    // different key unaffected
+    expect(l.allow("other", 3, 60_000, t + 3)).toBe(true);
+    // window slides
+    expect(l.allow("k", 3, 60_000, t + 61_000)).toBe(true);
+  });
+
+  it("a blocked session gets a polite pause message and no flow work", async () => {
+    const limiter = new SlidingWindowLimiter();
+    const h = harness(new MemoryBookingStore(), { rateLimiter: limiter });
+    // exhaust the session budget (30/min default)
+    for (let i = 0; i < 31; i++) {
+      limiter.allow(`session:${CID}`, 30, 60_000, Date.now() + i);
+    }
+    const r = await h.send("book a Bengali phone interpreter tomorrow at 3pm");
+    expect(r.debug.rateLimited).toBe(true);
+    expect(r.text).toContain("pause");
+    expect(r.state.flow).toBe("none");
+    expect(r.state.fields).toEqual({});
+  });
+});
+
+describe("knowledge offer path (acceptance 1)", () => {
+  it('"how to book" answers from knowledge and offers to start a booking', async () => {
+    const h = harness();
+    const r = await h.send("how to book");
+    expect(r.text).toContain("Source:");
+    expect(r.text).toContain("Want me to start a booking");
+    expect(h.state.knowledgeOffer).toBe(true);
+    expect(r.debug.retrieval?.tier).toBe("high");
+    const yes = await h.send("yes please");
+    expect(h.state.flow).toBe("booking");
+    expect(yes.text).toContain("on-site, phone, or video");
+  });
+});
+
+describe("back to input", () => {
+  it("exposes runDialog outcome shape for the provider", async () => {
+    const h = harness();
+    const r = await h.send("hello");
+    expect(r.debug.intent).toBeTruthy();
+    expect(r.debug.confidence).toBeGreaterThanOrEqual(0);
+    expect(r.debug.iterations).toBeGreaterThanOrEqual(1);
+    expect(r.debug.rateLimited).toBe(false);
+    expect(r.state.version).toBe(1);
+  });
+});

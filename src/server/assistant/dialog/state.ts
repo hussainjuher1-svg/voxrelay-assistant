@@ -1,0 +1,157 @@
+/**
+ * Dialog session state (Phase 3, task 2).
+ * Persisted per conversation in conversations.topicTrail (jsonb) so a page
+ * refresh resumes an in-progress flow.
+ */
+import type { BookingFields } from "./slots";
+
+export const DIALOG_STATE_VERSION = 1;
+
+export type Flow = "none" | "booking" | "cancel_lookup";
+
+export type AwaitTarget =
+  | "none"
+  | "service"
+  | "language"
+  | "date"
+  | "time"
+  | "contact"
+  | "confirm"
+  | "alternative"
+  | "cancel_id"
+  | "cancel_contact"
+  | "cancel_confirm"
+  | "name";
+
+export type StepLog = {
+  step: "normalize" | "detect_intent" | "update_session_state" | "choose_action" | "execute" | "check_result" | "build_reply";
+  intent?: string;
+  action?: string;
+  tool?: string;
+  durationMs: number;
+  success: boolean;
+  note?: string;
+};
+
+export type DialogState = {
+  version: number;
+  flow: Flow;
+  fields: BookingFields;
+  /** last classified intent */
+  lastIntent: string;
+  /** trailing consecutive insult messages (mirrors escalation rule) */
+  frustrationCount: number;
+  /** trailing consecutive unknown messages */
+  unknownCount: number;
+  /** assistant reply of the previous turn (for off-topic returns) */
+  lastReply: string | null;
+  awaiting: AwaitTarget;
+  /** snapshot of fields awaiting explicit yes/no */
+  pendingConfirm: BookingFields | null;
+  /** booking id created this conversation (for double-yes idempotency) */
+  lastBookingId: string | null;
+  /** how many times the current field was re-asked after an invalid value */
+  fieldAttempts: Partial<Record<string, number>>;
+  /** index into the booking field order for "back" navigation */
+  askedIndex: number;
+  /** pending "off-topic, then return" question text */
+  pendingQuestion: string | null;
+  /** last knowledge offer awaiting a yes/no ("start a booking?") */
+  knowledgeOffer: boolean;
+  /** last alternatives offered for an unavailable slot */
+  offeredAlternatives: string[];
+  /** cancel-flow booking snapshot after a successful lookup */
+  cancelTarget: { id: string; service: string; date: string; time: string; contact: string } | null;
+  /** last few step logs for the debug endpoint */
+  lastSteps: StepLog[];
+};
+
+export function freshState(): DialogState {
+  return {
+    version: DIALOG_STATE_VERSION,
+    flow: "none",
+    fields: {},
+    lastIntent: "unknown",
+    frustrationCount: 0,
+    unknownCount: 0,
+    lastReply: null,
+    awaiting: "none",
+    pendingConfirm: null,
+    lastBookingId: null,
+    fieldAttempts: {},
+    askedIndex: 0,
+    pendingQuestion: null,
+    knowledgeOffer: false,
+    offeredAlternatives: [],
+    cancelTarget: null,
+    lastSteps: [],
+  };
+}
+
+/**
+ * Accept whatever is in topicTrail: fresh (missing/array/corrupt) -> freshState;
+ * a v1 object -> normalized copy (unknown keys dropped, defaults filled).
+ */
+export function normalizeState(raw: unknown): DialogState {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return freshState();
+  const r = raw as Partial<DialogState>;
+  if (r.version !== DIALOG_STATE_VERSION) return freshState();
+  const base = freshState();
+  const fields =
+    r.fields && typeof r.fields === "object" ? { ...(r.fields as BookingFields) } : {};
+  return {
+    ...base,
+    flow: r.flow === "booking" || r.flow === "cancel_lookup" ? r.flow : "none",
+    fields,
+    lastIntent: typeof r.lastIntent === "string" ? r.lastIntent : base.lastIntent,
+    frustrationCount: Number.isFinite(r.frustrationCount) ? Number(r.frustrationCount) : 0,
+    unknownCount: Number.isFinite(r.unknownCount) ? Number(r.unknownCount) : 0,
+    lastReply: typeof r.lastReply === "string" ? r.lastReply : null,
+    awaiting: typeof r.awaiting === "string" ? (r.awaiting as AwaitTarget) : "none",
+    pendingConfirm:
+      r.pendingConfirm && typeof r.pendingConfirm === "object"
+        ? { ...(r.pendingConfirm as BookingFields) }
+        : null,
+    lastBookingId: typeof r.lastBookingId === "string" ? r.lastBookingId : null,
+    fieldAttempts:
+      r.fieldAttempts && typeof r.fieldAttempts === "object" ? { ...r.fieldAttempts } : {},
+    askedIndex: Number.isFinite(r.askedIndex) ? Number(r.askedIndex) : 0,
+    pendingQuestion: typeof r.pendingQuestion === "string" ? r.pendingQuestion : null,
+    knowledgeOffer: Boolean(r.knowledgeOffer),
+    offeredAlternatives: Array.isArray(r.offeredAlternatives)
+      ? r.offeredAlternatives.filter((x): x is string => typeof x === "string")
+      : [],
+    cancelTarget:
+      r.cancelTarget && typeof r.cancelTarget === "object"
+        ? { ...(r.cancelTarget as DialogState["cancelTarget"])! }
+        : null,
+    lastSteps: Array.isArray(r.lastSteps)
+      ? r.lastSteps.filter((s): s is StepLog => Boolean(s && typeof s === "object")).slice(-40)
+      : [],
+  };
+}
+
+/** Booking field order — ONE missing field at a time, in this order. */
+export const REQUIRED_FIELDS = [
+  "service",
+  "language",
+  "date",
+  "time",
+  "contact",
+] as const;
+
+export type RequiredField = (typeof REQUIRED_FIELDS)[number];
+
+export function firstMissingField(fields: BookingFields): RequiredField | "none" {
+  if (!fields.service) return "service";
+  if (!fields.language || fields.languageSupported === false) return "language";
+  if (!fields.date) return "date";
+  if (!fields.time) return "time";
+  if (!fields.email && !fields.phone) return "contact";
+  return "none";
+}
+
+export function appendSteps(state: DialogState, steps: StepLog[]): DialogState {
+  const lastSteps = [...state.lastSteps, ...steps].slice(-40);
+  return { ...state, lastSteps };
+}

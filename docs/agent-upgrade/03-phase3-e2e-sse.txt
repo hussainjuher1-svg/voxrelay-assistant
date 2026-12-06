@@ -1,0 +1,54 @@
+PHASE 3 HTTP E2E (SSE) — 2026-12-06T05:45:54+00:00
+server: next dev on :3000, LLM_PROVIDER=auto -> rules provider
+env: DIALOG_RATE_LIMIT_SESSION=500 DIALOG_RATE_LIMIT_IP=5000 (harness headroom)
+flow: start booking -> contact (state persisted server-side) -> yes -> create -> debug endpoint
+
+== turn 1: book ... ==
+cid: 81ed5938-91b4-484b-9a8b-5f774bce660b
+reply: What's the best email or phone number to reach you?
+intent=booking_request flow=booking awaiting=contact iterations=1
+steps: normalize(-,-,0ms,ok=True), detect_intent(-,-,4ms,ok=True), update_session_state(-,-,0ms,ok=True), choose_action(ask_for_field:contact,-,3ms,ok=True), build_reply(final,-,0ms,ok=True)
+TURN1 OK
+== turn 2: contact (PII-redacted storage; raw text reaches engine) ==
+reply: Here's your booking summary:
+• Service: phone
+• Language: Bengali
+• Date: Mon, Dec 7, 2026
+• Time: 15:00
+• Contact: user@example.com
+
+Does everything look right? Reply "yes" to confirm, or tell me what to change.
+flow=booking awaiting=confirm
+TURN2 OK — state persisted in topicTrail across HTTP requests
+== turn 3: yes -> create_booking ==
+reply: Done — your booking is confirmed: BK-MXBF4F1Z-1 — Service: phone, Language: Bengali, Date: Mon, Dec 7, 2026, Time: 15:00, Contact: user@example.com. Anything else I can help with?
+store data/bookings.json: BK-MXBF4F1Z-1 confirmed 2026-12-07 15:00 user@example.com
+TURN3 OK
+== turn 4: double yes -> idempotent ==
+reply: That's already confirmed — booking BK-MXBF4F1Z-1 exists. Anything else I can help with?
+TURN4 OK — still exactly 1 booking
+== GET /api/debug/dialog (dev only) ==
+{
+  "flow": "none",
+  "lastBookingId": "BK-MXBF4F1Z-1",
+  "awaiting": "none",
+  "stepsInLastReply": 5,
+  "firstStep": "normalize"
+}
+DEBUG ENDPOINT OK
+== stored message redaction check (§12) ==
+
+ALL HTTP CHECKS PASSED
+user|book a Bengali phone interpreter tomorrow at 3pm
+assistant|What's the best email or phone number to reach you?
+user|[REDACTED-EMAIL]
+assistant|Here's your booking summary:
+• Service: phone
+• Language: Be
+user|yes
+assistant|Done — your booking is confirmed: BK-MXBF4F1Z-1 — Service: p
+user|yes
+assistant|That's already confirmed — booking BK-MXBF4F1Z-1 exists. Any
+---
+0
+ (count of stored messages containing the raw email — must be 0)

@@ -139,6 +139,22 @@ export const assistantConfig = {
     contextTopBonus: 1.25,
     maxContextBoost: 1.6,
   },
+  /**
+   * Dialog manager (Phase 3): deterministic multi-step state machine.
+   * Env overrides exist for the acceptance harness only.
+   */
+  dialog: {
+    /** hard cap of engine iterations per user message */
+    maxSteps: 6,
+    /** a failing tool retries once before apologizing + handoff */
+    toolRetries: 1,
+    /** an invalid field value is re-asked once, then handoff */
+    invalidFieldReasks: 1,
+    rateLimit: {
+      sessionPerMin: Number(process.env.DIALOG_RATE_LIMIT_SESSION ?? 30),
+      ipPerMin: Number(process.env.DIALOG_RATE_LIMIT_IP ?? 120),
+    },
+  },
 } as const;
 
 export type AssistantConfig = typeof assistantConfig;

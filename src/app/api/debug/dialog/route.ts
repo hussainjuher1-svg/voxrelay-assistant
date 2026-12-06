@@ -1,0 +1,108 @@
+/**
+ * GET /api/debug/dialog?conversationId=<uuid>  (Phase 3, task 8)
+ * Dev-only panel data: session state + the step log of the last reply
+ * (intent, action, tool, duration, success per step).
+ * 404 in production builds.
+ */
+import { z } from "zod";
+import { and, desc, eq } from "drizzle-orm";
+import { getDb, schema } from "@/db";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const QuerySchema = z.object({
+  conversationId: z.string().uuid(),
+});
+
+export async function GET(req: Request) {
+  if (process.env.NODE_ENV === "production") {
+    return Response.json({ error: { message: "Not found" } }, { status: 404 });
+  }
+
+  const url = new URL(req.url);
+  const parsed = QuerySchema.safeParse({
+    conversationId: url.searchParams.get("conversationId"),
+  });
+  if (!parsed.success) {
+    return Response.json(
+      { error: { message: "conversationId (uuid) query param required" } },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const db = getDb();
+    const [conversation] = await db
+      .select({
+        id: schema.conversations.id,
+        topicTrail: schema.conversations.topicTrail,
+      })
+      .from(schema.conversations)
+      .where(eq(schema.conversations.id, parsed.data.conversationId))
+      .limit(1);
+    if (!conversation) {
+      return Response.json(
+        { error: { message: "conversation not found" } },
+        { status: 404 },
+      );
+    }
+
+    const [lastAssistant] = await db
+      .select({
+        id: schema.messages.id,
+        content: schema.messages.content,
+        metadata: schema.messages.metadata,
+        createdAt: schema.messages.createdAt,
+      })
+      .from(schema.messages)
+      .where(
+        and(
+          eq(schema.messages.conversationId, conversation.id),
+          eq(schema.messages.role, "assistant"),
+        ),
+      )
+      .orderBy(desc(schema.messages.createdAt))
+      .limit(1);
+
+    const state = (conversation.topicTrail ?? null) as Record<string, unknown> | null;
+    const rulesMeta =
+      lastAssistant?.metadata && typeof lastAssistant.metadata === "object"
+        ? ((lastAssistant.metadata as Record<string, unknown>)["rules"] as
+            | Record<string, unknown>
+            | undefined)
+        : undefined;
+    const dialog = rulesMeta?.["dialog"] ?? null;
+
+    return Response.json({
+      conversationId: conversation.id,
+      state: state
+        ? {
+            flow: state.flow,
+            awaiting: state.awaiting,
+            fields: state.fields,
+            lastIntent: state.lastIntent,
+            frustrationCount: state.frustrationCount,
+            unknownCount: state.unknownCount,
+            lastBookingId: state.lastBookingId,
+            awaitingConfirm: Boolean(state.pendingConfirm),
+            knowledgeOffer: state.knowledgeOffer,
+          }
+        : null,
+      lastReply: lastAssistant
+        ? {
+            id: lastAssistant.id,
+            createdAt: lastAssistant.createdAt,
+            text: String(lastAssistant.content).slice(0, 400),
+            dialog,
+          }
+        : null,
+      stateRaw: state,
+    });
+  } catch {
+    return Response.json(
+      { error: { message: "debug endpoint unavailable (database offline?)" } },
+      { status: 503 },
+    );
+  }
+}

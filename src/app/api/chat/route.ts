@@ -55,6 +55,12 @@ export async function POST(req: Request) {
     setCookie = newSessionCookie();
   }
 
+  // Phase 3: client IP for the per-IP dialog rate limit.
+  const clientIp =
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    req.headers.get("x-real-ip") ||
+    undefined;
+
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -70,6 +76,7 @@ export async function POST(req: Request) {
           locale: body.locale,
           requestId,
           sessionId,
+          clientIp,
         })) {
           send(ev.type, ev);
           if (ev.type === "done" || ev.type === "error") break;

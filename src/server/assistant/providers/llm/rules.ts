@@ -7,17 +7,20 @@ import {
 } from "../types";
 import { assistantConfig } from "../../config";
 import { classify } from "../../rules/classify";
-import { decideReply } from "../../rules/reply";
-import { detectTone, normalize } from "../../rules/normalize";
-import { knowledgeReply } from "../../knowledge/answer";
 import { estimateTokens } from "@/server/lib/tokens";
+import { runDialog, normalizeState, type DialogOutcome } from "../../dialog/machine";
+import { defaultDialogDeps } from "../../dialog/deps";
+import type { KnowledgeAnswer } from "../../knowledge/answer";
+import type { StepLog } from "../../dialog/state";
 
 /**
- * "rules" provider — the DEFAULT provider (Phase 1, no LLM).
+ * "rules" provider — the DEFAULT provider (Phase 1+3, no LLM).
  * Implements the existing LLMProvider interface so the UI, SSE streaming
- * and history keep working unchanged. Replies come from YAML intent data
- * via the local deterministic rules engine; output is streamed word by
- * word to simulate streaming.
+ * and history keep working unchanged. Replies come from the deterministic
+ * dialog state machine (Phase 3) on top of YAML intent data (Phase 1) and
+ * local knowledge retrieval (Phase 2); output is streamed word by word.
+ * Session state passes in/out via request.meta.dialogState — the
+ * orchestrator persists it to conversations.topicTrail (refresh-safe).
  */
 
 export type RulesDebugInfo = {
@@ -28,13 +31,17 @@ export type RulesDebugInfo = {
   escalated: boolean;
   matchedPattern: string | null;
   /** present when this reply came from knowledge retrieval (Phase 2) */
-  retrieval?: {
-    entryId: string | null;
-    fileTitle: string | null;
-    tier: "high" | "medium" | "low";
-    score: number;
-    alternatives: string[];
+  retrieval?: KnowledgeAnswer["debug"];
+  /** Phase 3: dialog engine observability */
+  dialog?: {
+    flow: string;
+    awaiting: string;
+    iterations: number;
+    rateLimited: boolean;
+    steps: StepLog[];
   };
+  /** full session state to persist into conversations.topicTrail */
+  dialogState?: DialogOutcome["state"];
 };
 
 function streamDelayMs(): number {
@@ -63,52 +70,53 @@ export class RulesProvider implements LLMProvider {
     const userTexts = request.messages
       .filter((m) => m.role === "user")
       .map((m) => m.content);
-    const current = userTexts[userTexts.length - 1] ?? "";
+    const meta = request.meta ?? {};
+    // Slot extraction runs on the RAW message (emails/phones survive);
+    // stored history may be PII-redacted — substitute the current turn so
+    // trailing-intent counts classify the same text the engine sees.
+    const current = meta.userTextRaw ?? userTexts[userTexts.length - 1] ?? "";
+    const historyUser =
+      userTexts.length > 0
+        ? [...userTexts.slice(0, -1), current]
+        : [current];
     const lastAssistant =
       [...request.messages].reverse().find((m) => m.role === "assistant")
         ?.content ?? null;
 
-    const cls = classify(current);
-    const previousUserText =
-      userTexts.length >= 2 ? userTexts[userTexts.length - 2]! : null;
-
-    // Phase 2 routing: only `unknown` intent messages may hit retrieval —
-    // greetings, small talk, and every other classified intent never do.
-    let text: string | null = null;
-    let retrieval: RulesDebugInfo["retrieval"] | undefined;
-    let tone: "casual" | "formal" = detectTone(normalize(current));
-    let escalated = false;
-
-    if (cls.intent === "unknown") {
-      const kb = knowledgeReply(current, previousUserText);
-      if (kb) {
-        text = kb.text;
-        retrieval = kb.debug;
-      }
-    }
-
-    if (text === null) {
-      const decision = decideReply({
-        currentMessage: current,
-        historyUserMessages: userTexts,
-        lastAssistantReply: lastAssistant,
-      });
-      text = decision.text;
-      tone = decision.tone;
-      escalated = decision.escalated;
-    }
+    // Phase 3: the dialog state machine owns reply selection end to end.
+    // State in: request.meta.dialogState (loaded by the orchestrator from
+    // conversations.topicTrail). State out: outcome.state (persisted back).
+    const outcome = await runDialog(
+      {
+        text: current,
+        historyUser,
+        lastAssistant,
+        state: normalizeState(meta.dialogState),
+        conversationId: meta.conversationId,
+        clientIp: meta.clientIp,
+      },
+      defaultDialogDeps(),
+    );
 
     this.debug = {
       provider: "rules",
-      intent: cls.intent,
-      confidence: cls.confidence,
-      tone,
-      escalated,
-      matchedPattern: cls.matchedPattern,
-      ...(retrieval ? { retrieval } : {}),
+      intent: outcome.debug.intent,
+      confidence: outcome.debug.confidence,
+      tone: outcome.debug.tone,
+      escalated: outcome.debug.escalated,
+      matchedPattern: outcome.debug.matchedPattern,
+      ...(outcome.debug.retrieval ? { retrieval: outcome.debug.retrieval } : {}),
+      dialog: {
+        flow: outcome.debug.flow,
+        awaiting: outcome.debug.awaiting,
+        iterations: outcome.debug.iterations,
+        rateLimited: outcome.debug.rateLimited,
+        steps: outcome.steps,
+      },
+      dialogState: outcome.state,
     };
 
-    const parts = text.match(/\S+\s*/g) ?? [text];
+    const parts = outcome.text.match(/\S+\s*/g) ?? [outcome.text];
     const delay = streamDelayMs();
     for (const part of parts) {
       if (signal?.aborted) {

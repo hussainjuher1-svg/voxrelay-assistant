@@ -10,3 +10,6 @@ npm-debug.log*
 
 # user uploads (not part of the repo)
 uploads/
+
+# local booking store (Phase 3, JSON file behind BookingStore interface)
+data/

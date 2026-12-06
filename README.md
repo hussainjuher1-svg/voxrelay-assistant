@@ -74,6 +74,38 @@ answers directly; medium adds "Is that what you meant?"; low answers
 question-like input — otherwise the intent engine replies). Greetings and
 small talk never trigger retrieval.
 
+## Dialog state machine (Phase 3)
+
+Every reply is produced by a deterministic state machine
+(`src/server/assistant/dialog/`) — no LLM anywhere:
+
+- **Flows**: booking (service → language → date → time → contact, one
+  question at a time, availability check, explicit `yes` to confirm) and
+  cancellation (id + contact → confirm). Mid-flow commands: `start over`,
+  `back`, `change <field>`, `continue`, bare `cancel`.
+- **Session state** persists per conversation in `conversations.topicTrail`
+  (JSON) — a page refresh resumes an in-progress flow.
+- **Tools** (one interface, zod-validated server-side): `search_knowledge`,
+  `check_availability`, `create_booking`, `get_booking`, `cancel_booking`,
+  `handoff_to_human` (writes the same `handoffs` table as the Talk-to-a-human
+  button).
+- **Bookings** are stored in a local JSON file (`data/bookings.json`,
+  gitignored) behind the `BookingStore` interface — the Phase 0 audit found
+  no booking code in this repo. This is a booking *record*, not a calendar
+  event: nothing here talks to Google Calendar or any external service.
+  Swap in a DB table later by implementing `BookingStore` only.
+- **Guardrails**: server-side arg validation, id + contact required to look
+  up/cancel, rate limits per session and per IP (`DIALOG_RATE_LIMIT_SESSION`,
+  `DIALOG_RATE_LIMIT_IP` env overrides, default 30/120 per minute), user text
+  sanitized and treated as data.
+- **Failure handling**: a failing tool retries once, then apologizes and
+  hands off (raw errors are never shown); hard cap of 6 engine steps per
+  message with handoff at the cap; 2 frustrations or 2 unrecognized messages
+  in a row hand off with a conversation summary.
+- **Debug (dev only)**: `GET /api/debug/dialog?conversationId=<uuid>` returns
+  the session state and the step log (intent, action, tool, duration,
+  success) of the last reply. In production this endpoint returns 404.
+
 ## Layout
 
 See §18 of the Master Engineering Specification: `src/app` (thin routes),

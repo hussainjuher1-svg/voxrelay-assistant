@@ -48,6 +48,8 @@ export type RunAssistantInput = {
   locale?: string;
   sessionId: string;
   requestId: string;
+  /** Phase 3: client IP for the dialog rate limit (per session + per IP). */
+  clientIp?: string;
 };
 
 const SESSION_COOKIE = "voxrelay_session";
@@ -207,6 +209,17 @@ export async function* runAssistant(
     for await (const chunk of provider.stream({
       messages: llmMessages,
       temperature,
+      // Phase 3: dialog session state flows in from topicTrail so a page
+      // refresh resumes an in-progress booking flow.
+      meta: {
+        conversationId: conversation.id,
+        clientIp: input.clientIp,
+        requestId,
+        sessionId,
+        dialogState: conversation.topicTrail,
+        // raw text for slot extraction (stored messages stay redacted, §12)
+        userTextRaw: input.message,
+      },
     })) {
       completion += chunk;
       yield { type: "token", text: chunk };
@@ -222,6 +235,23 @@ export async function* runAssistant(
       completionTokens: estimateTokens(completion),
     };
     const debugInfo = provider.getDebugInfo?.() ?? null;
+
+    // Phase 3: persist dialog session state to conversations.topicTrail
+    // (kept out of message metadata — the state lives with the conversation).
+    const dialogState =
+      debugInfo && typeof debugInfo === "object" ? debugInfo["dialogState"] : undefined;
+    const rulesMeta =
+      debugInfo && typeof debugInfo === "object"
+        ? Object.fromEntries(
+            Object.entries(debugInfo).filter(([k]) => k !== "dialogState"),
+          )
+        : debugInfo;
+    if (dialogState && typeof dialogState === "object") {
+      await db
+        .update(schema.conversations)
+        .set({ topicTrail: dialogState })
+        .where(eq(schema.conversations.id, conversation.id));
+    }
 
     const [assistantRow] = await db
       .insert(schema.messages)
@@ -239,7 +269,8 @@ export async function* runAssistant(
           systemPromptVersion: SYSTEM_PROMPT_VERSION,
           verification: null, // groundedness verification arrives at M6
           // Phase 1 task 8: provider/intent/confidence for debugging
-          ...(debugInfo ? { rules: debugInfo } : {}),
+          // Phase 3: + dialog steps (intent, action, tool, duration, success)
+          ...(rulesMeta ? { rules: rulesMeta } : {}),
         },
       })
       .returning({ id: schema.messages.id });
@@ -257,6 +288,10 @@ export async function* runAssistant(
             intent: debugInfo["intent"],
             confidence: debugInfo["confidence"],
             escalated: debugInfo["escalated"],
+            dialogFlow:
+              debugInfo["dialog"] && typeof debugInfo["dialog"] === "object"
+                ? (debugInfo["dialog"] as Record<string, unknown>)["flow"]
+                : undefined,
           }
         : {}),
       latencyMs,

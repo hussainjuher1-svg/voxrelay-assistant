@@ -1,0 +1,22 @@
+# Phase 3: user wants to CANCEL an existing booking (id + contact lookup).
+# Bare "cancel" mid-flow is handled as a command by the dialog machine;
+# this intent fires for "cancel my booking" style messages outside a flow.
+id: cancel_request
+priority: 92
+patterns:
+  - cancel my booking
+  - cancel booking
+  - cancel the booking
+  - cancel my appointment
+  - cancel appointment
+  - cancel my reservation
+  - cancel my
+variants:
+  casual:
+    - Sure — I can help cancel that. What's the booking id?
+    - Let's get that cancelled. What's the booking id?
+    - No problem — what's the booking id?
+  formal:
+    - Certainly. What is the booking id you would like to cancel?
+    - Of course — may I have the booking id?
+    - I can help with that. What is the booking id?
