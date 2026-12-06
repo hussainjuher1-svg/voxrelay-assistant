@@ -45,6 +45,7 @@ import {
   hasContact,
   contactOf,
   maskContact,
+  matchLanguagePair,
   sanitizeUserText,
   type BookingFields,
 } from "./slots";
@@ -58,7 +59,7 @@ import {
   type StepLog,
 } from "./state";
 import { callTool, type ToolContext, type ToolResult } from "./tools";
-import { formatSlot, isFuture, parseTime } from "./datetime";
+import { formatSlot, isFuture, parseDate, parseTime } from "./datetime";
 import { leadTimeHours, firstSlotAfter, insideLeadTime } from "./leadtime";
 import type { BookingStore } from "./store";
 
@@ -157,6 +158,9 @@ const BACK = /^(back|go back|previous|prev)(!|\.)?$/;
 const START_OVER = /\b(start over|start again|restart|from scratch)\b/;
 const BARE_CANCEL = /^(cancel|abort|stop|never mind|nevermind|forget it)( the| my)?( booking| appointment)?(!|\.)?$/;
 const CONTINUE = /^(continue|resume|keep going|go on|pick up where we left off)(!|\.)?$/;
+/** Phase 3D (change 7): "my booking" lookup triggers (never a cancel phrase). */
+const MY_BOOKING =
+  /\b(?:my|the|check|show|find|look up|status(?:\s+of)?|where(?:'s|\s+is)|what(?:'s|\s+is))\s+(?:the\s+)?(?:my\s+)?booking\b|\bbooking status\b/i;
 
 function fieldFromWord(w: string): string | null {
   const t = w.trim().toLowerCase();
@@ -200,6 +204,10 @@ function askText(field: string): string {
     case "cancel_id":
       return "What's the booking id? (it looks like BK-…)";
     case "cancel_contact":
+      return "And the contact email or phone number on the booking?";
+    case "lookup_id":
+      return "What's the booking reference? (it looks like BK-XXXXXXX-1)";
+    case "lookup_contact":
       return "And the contact email or phone number on the booking?";
     default:
       return "What would you like to do?";
@@ -1156,6 +1164,285 @@ export async function runDialog(
   };
 
   /* ---------- idle turn (no flow) ---------- */
+  /* ---------- lookup flow turn ("my booking", Phase 3D change 7) ---------- */
+  const lookupReply = (
+    b: NonNullable<NonNullable<DialogState["lookup"]>["found"]>,
+  ): string => {
+    const status =
+      b.status === "assigned"
+        ? "confirmed — an interpreter is assigned"
+        : b.status === "cancelled"
+          ? "cancelled"
+          : "submitted — waiting for an interpreter";
+    const when = formatSlot(b.date, b.time);
+    return (
+      `Found booking ${b.id}: ${b.service}, ${b.language}, ${when}, contact ${maskContact(b.contact)} — ${status}.\n\n` +
+      `You can say "change time" or "change language" to update it, or "cancel" to cancel it.`
+    );
+  };
+
+  const lookupTurn = async (
+    lastTool: { name: string; result: ToolResult } | null,
+  ): Promise<Decision> => {
+    const n = normalize(clean);
+
+    if (lastTool && lastTool.name === "get_booking") {
+      const r = lastTool.result;
+      if (r.ok && r.data.found && r.data.booking) {
+        const b = r.data.booking as {
+          id: string;
+          service: string;
+          language: string;
+          date: string;
+          time: string;
+          contact: string;
+          status: string;
+        };
+        state.lookup = {
+          ...(state.lookup ?? {}),
+          found: {
+            id: b.id,
+            service: b.service,
+            language: b.language,
+            date: b.date,
+            time: b.time,
+            contact: b.contact,
+            status: b.status,
+          },
+          changeField: undefined,
+        };
+        state.awaiting = "lookup_change";
+        const q = lookupReply(state.lookup.found!);
+        state.pendingQuestion = q;
+        return { kind: "reply", text: q, action: "lookup_found" };
+      }
+      // not found -> re-ask once, then hand off (same rule as cancel)
+      const attempts = state.fieldAttempts.lookup ?? 0;
+      state.fieldAttempts.lookup = attempts + 1;
+      if (attempts >= 1) {
+        return {
+          kind: "handoff",
+          reason: "invalid_value_repeated",
+          apology: APOLOGY_STICKY,
+          action: "handoff",
+        };
+      }
+      state.lookup = { id: undefined, found: undefined, changeField: undefined };
+      state.awaiting = "lookup_id";
+      const q = `I couldn't find a booking with that reference and contact — check the reference (it looks like BK-XXXXXXX-1) and the email or phone on it. ${askText("lookup_id")}`;
+      state.pendingQuestion = q;
+      return { kind: "reply", text: q, action: "ask_for_field:lookup_id" };
+    }
+
+    // mid-flow commands
+    if (START_OVER.test(n)) {
+      state.lookup = null;
+      state.awaiting = "lookup_id";
+      state.fieldAttempts.lookup = 0;
+      const q = askText("lookup_id");
+      state.pendingQuestion = q;
+      return {
+        kind: "reply",
+        text: `Starting over. ${q}`,
+        action: "ask_for_field:lookup_id",
+      };
+    }
+    if (BARE_CANCEL.test(n)) {
+      const found = state.lookup?.found;
+      if (found) {
+        // jump straight into the cancel confirmation for this booking
+        state.flow = "cancel_lookup";
+        state.cancelTarget = {
+          id: found.id,
+          service: found.service,
+          date: found.date,
+          time: found.time,
+          contact: found.contact,
+        };
+        state.lookup = null;
+        state.awaiting = "cancel_confirm";
+        const q = `Cancel booking ${found.id} (${found.service}, ${formatSlot(found.date, found.time)})? Reply yes or no.`;
+        state.pendingQuestion = q;
+        return { kind: "reply", text: q, action: "ask_for_field:cancel_confirm" };
+      }
+      state.flow = "none";
+      state.lookup = null;
+      state.awaiting = "none";
+      return { kind: "reply", text: "Okay — nothing to look up.", action: "abort" };
+    }
+
+    // awaiting: reference
+    if (state.awaiting === "lookup_id") {
+      const idMatch = clean.match(/\b(BK-[A-Za-z0-9-]+)\b/i);
+      if (idMatch) {
+        state.lookup = { ...(state.lookup ?? {}), id: idMatch[1]!.toUpperCase() };
+        state.awaiting = "lookup_contact";
+        const q = askText("lookup_contact");
+        state.pendingQuestion = q;
+        return { kind: "reply", text: q, action: "ask_for_field:lookup_contact" };
+      }
+      const attempts = state.fieldAttempts.lookup ?? 0;
+      state.fieldAttempts.lookup = attempts + 1;
+      if (attempts >= 1) {
+        return {
+          kind: "handoff",
+          reason: "invalid_value_repeated",
+          apology: APOLOGY_STICKY,
+          action: "handoff",
+        };
+      }
+      const q = `I need the booking reference first — it looks like BK-XXXXXXX-1. ${askText("lookup_id")}`;
+      state.pendingQuestion = q;
+      return { kind: "reply", text: q, action: "ask_for_field:lookup_id" };
+    }
+
+    // awaiting: contact, then look it up
+    if (state.awaiting === "lookup_contact") {
+      const { slots, issues } = extractSlots(clean, now);
+      const c = contactOf(slots);
+      if (c && state.lookup?.id) {
+        state.awaiting = "lookup_change";
+        return {
+          kind: "tool",
+          tool: "get_booking",
+          action: "call_tool",
+          args: { id: state.lookup.id, contact: c },
+        };
+      }
+      if (issues.length > 0) {
+        const issue = issues[0]!;
+        const q = `${issue.reason} ${askText("lookup_contact")}`;
+        state.pendingQuestion = q;
+        return { kind: "reply", text: q, action: "ask_for_field:lookup_contact" };
+      }
+      const q = `I need the email or phone number on the booking. ${askText("lookup_contact")}`;
+      state.pendingQuestion = q;
+      return { kind: "reply", text: q, action: "ask_for_field:lookup_contact" };
+    }
+
+    // awaiting: what to change (or repeated offer)
+    if (state.awaiting === "lookup_change") {
+      const found = state.lookup?.found;
+      if (!found) {
+        state.awaiting = "lookup_id";
+        const q = askText("lookup_id");
+        state.pendingQuestion = q;
+        return { kind: "reply", text: q, action: "ask_for_field:lookup_id" };
+      }
+      // "change <field>" -> collect the new value
+      const changeMatch = n.match(/\bchange\s+(?:the\s+)?(?:my\s+)?([a-z]+)/);
+      if (changeMatch && !state.lookup?.changeField) {
+        const field = fieldFromWord(changeMatch[1] ?? "");
+        if (
+          field === "time" ||
+          field === "date" ||
+          field === "language" ||
+          field === "contact"
+        ) {
+          state.lookup = { ...state.lookup, changeField: field };
+          const q =
+            field === "time"
+              ? "What time should it start instead? (for example 3pm or 15:00)"
+              : field === "date"
+                ? "What date should it be instead? (for example 2026-12-20)"
+                : field === "language"
+                  ? "Which two languages? For example English and Bengali."
+                  : "What's the new email or phone number?";
+          state.pendingQuestion = q;
+          return { kind: "reply", text: q, action: `ask_for_field:${field}` };
+        }
+        const q =
+          "I can change the time, date, language, or contact of a booking. Which one?";
+        state.pendingQuestion = q;
+        return { kind: "reply", text: q, action: "reply" };
+      }
+      // new value for the chosen field
+      const field = state.lookup?.changeField;
+      if (field === "time" || field === "date") {
+        const d = parseDate(clean, now);
+        const t = parseTime(clean);
+        const iso = field === "date" ? (d?.iso ?? null) : found.date;
+        const hm = field === "time" ? (t?.hm ?? null) : found.time;
+        if (iso && hm && isFuture(iso, hm, now)) {
+          const updated = await deps.store.update(found.id, {
+            date: iso,
+            time: hm,
+          });
+          if (updated) {
+            state.lookup = {
+              ...state.lookup,
+              found: { ...found, date: iso, time: hm },
+              changeField: undefined,
+            };
+            const q = `Updated — booking ${found.id} now starts at ${formatSlot(iso, hm)}.`;
+            state.pendingQuestion = q;
+            return { kind: "reply", text: q, action: "lookup_updated" };
+          }
+        }
+        const q =
+          field === "time"
+            ? "I need a valid future time — for example 3pm or 15:00."
+            : "I need a valid future date — for example 2026-12-20.";
+        state.pendingQuestion = q;
+        return { kind: "reply", text: q, action: "ask_for_field:time" };
+      }
+      if (field === "language") {
+        const lang = matchLanguagePair(clean);
+        if (lang?.supported && lang.value) {
+          const updated = await deps.store.update(found.id, {
+            language: lang.value,
+          });
+          if (updated) {
+            state.lookup = {
+              ...state.lookup,
+              found: { ...found, language: lang.value },
+              changeField: undefined,
+            };
+            const q = `Updated — booking ${found.id} is now ${lang.value}.`;
+            state.pendingQuestion = q;
+            return { kind: "reply", text: q, action: "lookup_updated" };
+          }
+        }
+        const q = lang?.supported
+          ? "Which two languages? For example English and Bengali."
+          : `${lang?.value ?? "That"} isn't in the supported list — we have English, Bengali, Arabic.`;
+        state.pendingQuestion = q;
+        return { kind: "reply", text: q, action: "ask_for_field:language" };
+      }
+      if (field === "contact") {
+        const { slots, issues } = extractSlots(clean, now);
+        const c = contactOf(slots);
+        if (c && issues.length === 0) {
+          const updated = await deps.store.update(found.id, { contact: c });
+          if (updated) {
+            state.lookup = {
+              ...state.lookup,
+              found: { ...found, contact: c },
+              changeField: undefined,
+            };
+            const q = `Updated — booking ${found.id} now uses ${maskContact(c)}.`;
+            state.pendingQuestion = q;
+            return { kind: "reply", text: q, action: "lookup_updated" };
+          }
+        }
+        const q = issues[0]?.reason ?? "I need a valid email or phone number.";
+        state.pendingQuestion = q;
+        return { kind: "reply", text: q, action: "ask_for_field:contact" };
+      }
+      // no change field chosen: repeat the found summary + options
+      const q = lookupReply(found);
+      state.pendingQuestion = q;
+      return { kind: "reply", text: q, action: "lookup_found" };
+    }
+
+    // start the lookup
+    state.lookup = { ...(state.lookup ?? {}) };
+    state.awaiting = "lookup_id";
+    const q = askText("lookup_id");
+    state.pendingQuestion = q;
+    return { kind: "reply", text: q, action: "ask_for_field:lookup_id" };
+  };
+
   const idleTurn = async (): Promise<Decision> => {
     // knowledge offer awaiting yes/no
     if (state.knowledgeOffer) {
@@ -1224,6 +1511,17 @@ export async function runDialog(
         text: `That request is already submitted — booking ${state.lastBookingId} exists, so I won't create a second one.`,
         action: "reply",
       };
+    }
+
+    /* Phase 3D (change 7): "my booking" -> lookup flow */
+    if (MY_BOOKING.test(clean) && !BARE_CANCEL.test(n)) {
+      state.flow = "lookup";
+      state.lookup = null;
+      state.awaiting = "lookup_id";
+      state.fieldAttempts.lookup = 0;
+      const q = askText("lookup_id");
+      state.pendingQuestion = q;
+      return { kind: "reply", text: q, action: "ask_for_field:lookup_id" };
     }
 
     if (intent === "booking_request") {
@@ -1297,7 +1595,9 @@ export async function runDialog(
       ? `\n\n(Back to your booking: ${state.pendingQuestion ?? "say “continue” to pick up where we left off."})`
       : state.flow === "cancel_lookup"
         ? `\n\n(Back to cancelling: ${state.pendingQuestion ?? askText("cancel_id")})`
-        : "";
+        : state.flow === "lookup"
+          ? `\n\n(Back to your booking lookup: ${state.pendingQuestion ?? askText("lookup_id")})`
+          : "";
 
   const offTopicDecision = async (): Promise<Decision> => {
     const d = decideIdle(clean);
@@ -1730,6 +2030,24 @@ export async function runDialog(
       }
       return cancelTurn(null);
     }
+    if (state.flow === "lookup") {
+      const n = normalize(clean);
+      const { slots } = extractSlots(clean, now);
+      const isCommandish =
+        START_OVER.test(n) ||
+        BARE_CANCEL.test(n) ||
+        BACK.test(n) ||
+        /\bchange\s+[a-z]+/.test(n) ||
+        /\bBK-[A-Za-z0-9-]+\b/i.test(clean) ||
+        Boolean(slots.email || slots.phone) ||
+        state.awaiting === "lookup_id" ||
+        state.awaiting === "lookup_contact" ||
+        state.awaiting === "lookup_change";
+      if (!isCommandish) {
+        return offTopicDecision();
+      }
+      return lookupTurn(null);
+    }
     return idleTurn();
   }
 
@@ -1864,6 +2182,7 @@ export async function runDialog(
     }
     if (state.flow === "booking") return bookingTurn(consumed);
     if (state.flow === "cancel_lookup") return cancelTurn(consumed);
+    if (state.flow === "lookup") return lookupTurn(consumed);
     // idle tools other than search_knowledge shouldn't happen
     return null;
   }

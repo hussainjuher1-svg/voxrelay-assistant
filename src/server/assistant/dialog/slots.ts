@@ -135,7 +135,7 @@ const NOT_A_LANGUAGE_PAIR = new Set([
  * config.booking.defaultLanguage ([TODO: confirm default language]).
  * Both sides validate against languages.md (SUPPORTED_LANGUAGES).
  */
-function matchLanguagePair(text: string): { value: string; supported: boolean } | undefined {
+export function matchLanguagePair(text: string): { value: string; supported: boolean } | undefined {
   const normalized = normalize(text);
   const tokens = normalized.split(/[^a-z]+/).filter(Boolean);
 

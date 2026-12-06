@@ -102,6 +102,20 @@ export type DialogState = {
   lastActiveAt: string | null;
   /** Phase 3D: timezone asked once, remembered for the whole conversation */
   timezone: string | null;
+  /** Phase 3D (change 7): "my booking" lookup session (id/found/change field) */
+  lookup: {
+    id?: string;
+    found?: {
+      id: string;
+      service: string;
+      language: string;
+      date: string;
+      time: string;
+      contact: string;
+      status: string;
+    };
+    changeField?: string;
+  } | null;
 };
 
 export function freshState(): DialogState {
@@ -137,6 +151,7 @@ export function freshState(): DialogState {
     lastGibberishCountedTurn: null,
     lastActiveAt: null,
     timezone: null,
+    lookup: null,
   };
 }
 
@@ -228,6 +243,20 @@ export function normalizeState(raw: unknown): DialogState {
       : null,
     lastActiveAt: typeof r.lastActiveAt === "string" ? r.lastActiveAt : null,
     timezone: typeof r.timezone === "string" ? r.timezone : null,
+    lookup:
+      r.lookup && typeof r.lookup === "object"
+        ? {
+            id: typeof r.lookup.id === "string" ? r.lookup.id : undefined,
+            found:
+              r.lookup.found && typeof r.lookup.found === "object"
+                ? r.lookup.found
+                : undefined,
+            changeField:
+              typeof r.lookup.changeField === "string"
+                ? r.lookup.changeField
+                : undefined,
+          }
+        : null,
   };
 }
 

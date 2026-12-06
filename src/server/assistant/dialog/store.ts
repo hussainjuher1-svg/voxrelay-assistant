@@ -66,6 +66,8 @@ export interface BookingStore {
   create(input: CreateBookingInput): Promise<Booking>;
   get(id: string, contact: string): Promise<Booking | null>;
   cancel(id: string, contact: string): Promise<Booking | null>;
+  /** Phase 3D (change 7): patch an existing booking (lookup "change"). */
+  update(id: string, patch: Partial<Booking>): Promise<Booking | null>;
   /** Does the slot collide with an existing live booking? */
   checkAvailability(input: {
     date: string;
@@ -158,6 +160,14 @@ export class MemoryBookingStore implements BookingStore {
     return b;
   }
 
+  async update(id: string, patch: Partial<Booking>): Promise<Booking | null> {
+    const i = this.bookings.findIndex((b) => b.id === id);
+    if (i < 0) return null;
+    const merged: Booking = { ...this.bookings[i]!, ...patch, id };
+    this.bookings[i] = merged;
+    return merged;
+  }
+
   async checkAvailability(input: {
     date: string;
     time: string;
@@ -232,6 +242,15 @@ export class JsonBookingStore implements BookingStore {
     return this.enqueue(async () => {
       await this.load();
       const b = await this.memory.cancel(id, contact);
+      if (b) await this.persist();
+      return b;
+    });
+  }
+
+  update(id: string, patch: Partial<Booking>): Promise<Booking | null> {
+    return this.enqueue(async () => {
+      await this.load();
+      const b = await this.memory.update(id, patch);
       if (b) await this.persist();
       return b;
     });

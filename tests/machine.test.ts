@@ -360,6 +360,97 @@ describe("summary edits (Phase 3D change 6)", () => {
   });
 });
 
+describe("my booking lookup (Phase 3D change 7)", () => {
+  async function seeded(h: Harness) {
+    return h.store.create({
+      service: "phone",
+      language: "Bengali",
+      date: "2026-12-07",
+      time: "15:00",
+      contact: "user@example.com",
+    });
+  }
+
+  it('"my booking" -> reference -> contact -> found, masked, with next steps', async () => {
+    const h = harness();
+    const b = await seeded(h);
+    const r1 = await h.send("my booking");
+    expect(r1.text).toContain("reference");
+    expect(h.state.awaiting).toBe("lookup_id");
+    const r2 = await h.send(b.id);
+    expect(r2.text).toContain("email or phone");
+    expect(h.state.awaiting).toBe("lookup_contact");
+    const r3 = await h.send("user@example.com");
+    expect(r3.text).toContain(`Found booking ${b.id}`);
+    expect(r3.text).toContain("u•••@example.com"); // masked
+    expect(r3.text).toContain("change time");
+    expect(r3.text).toContain("cancel");
+    expect(r3.text).toContain("submitted"); // honest status
+    expect(r3.text).not.toContain("user@example.com"); // never the full value
+    expect(h.state.awaiting).toBe("lookup_change");
+  });
+
+  it("wrong contact -> re-ask once with the reason, then hand off", async () => {
+    const h = harness();
+    const b = await seeded(h);
+    await h.send("check my booking");
+    await h.send(b.id);
+    const bad = await h.send("wrong@example.com");
+    expect(bad.text).toContain("couldn't find");
+    expect(h.state.awaiting).toBe("lookup_id");
+    const again = await h.send("nope@example.com");
+    expect(h.handoffs).toHaveLength(1);
+    expect(h.handoffs[0]?.reason).toBe("invalid_value_repeated");
+    void again;
+  });
+
+  it('"change time" at the lookup updates the stored booking', async () => {
+    const h = harness();
+    const b = await seeded(h);
+    await h.send("my booking");
+    await h.send(b.id);
+    await h.send("user@example.com");
+    const ask = await h.send("change time");
+    expect(ask.text).toContain("What time");
+    const done = await h.send("4pm");
+    expect(done.text).toContain(`Updated — booking ${b.id}`);
+    expect(done.text).toContain("16:00");
+    expect(h.store.all()[0]?.time).toBe("16:00");
+    expect(h.store.all()[0]?.status).toBe("submitted"); // unchanged status
+  });
+
+  it("cancel from the lookup jumps to the cancel confirmation", async () => {
+    const h = harness();
+    const b = await seeded(h);
+    await h.send("my booking");
+    await h.send(b.id);
+    await h.send("user@example.com");
+    const q = await h.send("cancel");
+    expect(q.text).toContain(`Cancel booking ${b.id}`);
+    expect(q.text).toContain("Reply yes or no");
+    expect(h.state.awaiting).toBe("cancel_confirm");
+    const done = await h.send("yes");
+    expect(done.text).toContain("has been cancelled");
+    expect(h.store.all()[0]?.status).toBe("cancelled");
+    expect(h.state.flow).toBe("none");
+  });
+
+  it("after submit, the reply points at \"my booking\" for check/change/cancel", async () => {
+    const h = harness();
+    await h.send("book a Bengali phone interpreter tomorrow at 3pm");
+    await h.send("user@example.com");
+    await h.send("yes");
+    await h.send("yes");
+    await h.send("skip");
+    await h.send("skip");
+    const r = await h.send("yes");
+    expect(r.text).toMatch(/submitted \(reference BK-/);
+    expect(r.text).toContain('ask "my booking"');
+    expect(r.text).toContain("check it, change it, or cancel it");
+    expect(h.store.all()).toHaveLength(1);
+  });
+});
+
 describe("cancel flow (task 4/5)", () => {
   it("asks id then contact, confirms, cancels", async () => {
     const store = new MemoryBookingStore();
