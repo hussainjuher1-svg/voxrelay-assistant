@@ -1,0 +1,85 @@
+PHASE 2 ACCEPTANCE — actual replies
+new run 2026-12-06T04:34:22.690Z
+========================================================================
+
+[1] what is interpretation
+  reply: Interpreting means rendering a message fully and accurately from one language into another, without adding, omitting, or changing meaning (SAMPLE). Interpreting is available in both directions, for example English to Bengali and Bengali to English (SAMPLE). |  | Source: Services
+  [ok] definition from file
+  [ok] has Source line
+  [ok] high-confidence tier
+
+[2] how to book
+  reply: Open the booking form and choose the language pair, set the date, time, and expected duration, pick the setting (clinic, hospital, telehealth, video, or phone), add the specialty, and submit the request — you receive a confirmation once an interpreter is assigned (SAMPLE). Standard requests should be submitted at least 24 hours in advance, and same-day slots may be available for urgent requests (SAMPLE). |  | Source: How to Book
+  [ok] booking steps
+  [ok] has Source line
+
+[3] bookings
+  reply: Open the booking form and choose the language pair, set the date, time, and expected duration, pick the setting (clinic, hospital, telehealth, video, or phone), add the specialty, and submit the request — you receive a confirmation once an interpreter is assigned (SAMPLE). Standard requests should be submitted at least 24 hours in advance, and same-day slots may be available for urgent requests (SAMPLE). |  | Source: How to Book
+  [ok] short helpful answer about bookings
+  [ok] not a menu
+  [ok] has Source line
+
+[4] what languages do you support
+  reply: VoxRelay currently focuses on three languages (SAMPLE): English, Bengali (Bangla), and Arabic. Interpreting is available in both directions for these languages, for example English to Bengali and Bengali to English (SAMPLE). |  | Source: Supported Languages
+  [ok] answer from file
+  [ok] has Source line
+
+[5] how much does it cost
+  reply: The sample rates are USD 12 per 15-minute block (USD 48 hourly equivalent), a USD 15 late-cancellation fee, and a USD 25 no-show fee — these are placeholder figures, not confirmed prices (SAMPLE). [TODO: confirm with owner] — ask a human for current, confirmed pricing. |  | Source: Pricing and Payment
+  [ok] pricing structure from file
+  [ok] TODO flagged for unconfirmed rates
+  [ok] points to human for confirmed pricing
+
+[6] do you offer helicopter tours
+  reply: I don't have that information. If you'd like, use the Talk to a human button and I'll raise a ticket for the team.
+  [ok] honest no-info
+  [ok] human handoff option
+  [ok] no Source line
+
+[7] hi (must NOT retrieve)
+  reply: Hello! How can I help you today?
+  [ok] no Source line
+  [ok] no retrieval in metadata
+  [ok] greeting intent
+
+[8] wat is interpertation
+  reply: Interpreting means rendering a message fully and accurately from one language into another, without adding, omitting, or changing meaning (SAMPLE). Interpreting is available in both directions, for example English to Bengali and Bengali to English (SAMPLE). |  | Source: Services
+  [ok] found the right entry despite typos
+  [ok] has Source line
+
+[9] rephrasings — 5 each, all must hit the right entry
+  ✓ "what is interpretation" -> services#what-interpretation-is (high 0.769)
+  ✓ "what does interpretation mean" -> services#what-interpretation-is (high 0.85)
+  ✓ "what is interpreting" -> services#what-interpretation-is (high 0.637)
+  ✓ "define interpretation" -> services#what-interpretation-is (high 0.855)
+  ✓ "tell me about interpretation" -> services#what-interpretation-is (high 0.769)
+  [ok] interpretation: 5/5 rephrasings hit services#what-interpretation-is
+  ✓ "how to book" -> how-to-book#booking-an-interpreter-in-five-steps (high 0.579)
+  ✓ "how do I book an interpreter" -> how-to-book#booking-an-interpreter-in-five-steps (high 0.728)
+  ✓ "book an interpreter" -> how-to-book#booking-an-interpreter-in-five-steps (high 0.728)
+  ✓ "reserve an appointment" -> how-to-book#booking-an-interpreter-in-five-steps (high 0.768)
+  ✓ "steps to request an interpreter" -> how-to-book#booking-an-interpreter-in-five-steps (high 0.857)
+  [ok] booking: 5/5 rephrasings hit how-to-book#booking-an-interpreter-in-five-steps
+  ✓ "what languages do you support" -> languages#primary-languages (high 0.777)
+  ✓ "which languages are supported" -> languages#primary-languages (high 0.777)
+  ✓ "do you support bengali" -> languages#primary-languages (high 0.816)
+  ✓ "is arabic available" -> languages#primary-languages (high 0.822)
+  ✓ "what language pairs do you offer" -> languages#primary-languages (high 0.739)
+  [ok] languages: 5/5 rephrasings hit languages#primary-languages
+
+[10] context: how to book after phone interpreting
+  top: how-to-book#booking-by-phone (high 0.721)
+  [ok] favors the phone-booking entry
+
+[11] auto re-index when files change
+  [ok] new file picked up without restart
+  [ok] new entry searchable immediately
+  [ok] removed file dropped from index
+
+[12] [TODO: confirm with owner] inventory in knowledge/
+  faq.md: 1
+  pricing-and-payment.md: 1
+  [ok] exactly the 2 known TODOs (pricing rates, business hours)
+
+========================================================================
+ALL ACCEPTANCE CHECKS PASSED

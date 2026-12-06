@@ -45,6 +45,35 @@ node scripts/fake-llm-server.mjs &          # TEST ONLY fake OpenAI server
 # .env: LLM_PROVIDER=openai-compatible LLM_API_KEY=sk-test-123 LLM_BASE_URL=http://127.0.0.1:8787/v1
 ```
 
+## Knowledge base (Phase 2)
+
+The assistant answers VoxRelay questions ("what is interpretation",
+"how to book") from plain Markdown files in `knowledge/` — local BM25
+retrieval with fuzzy typo matching and a synonym map, no LLM and no
+network calls.
+
+### How to edit the knowledge base
+
+1. Edit or add a file in `knowledge/` — one topic per file, `.md`.
+2. Front matter (required): `id` (must match the file name), `title`
+   (shown as the `Source:` line), `tags`, `keywords`, `last_reviewed`.
+3. Each `## Heading` section is one answer entry: 1–4 short sentences
+   written as the final reply the user sees, then a `- keywords:` line
+   and a `- sample questions:` line (both required, comma-separated).
+4. Only write facts that already exist in this repository; anything
+   unconfirmed must say `[TODO: confirm with owner]`.
+5. Save — the server re-indexes automatically whenever the files change
+   (mtime check on every request). To validate and print the index:
+   `npm run knowledge:index`.
+6. Synonyms live in `knowledge/synonyms.yaml`: one group per line, every
+   word maps to the first word of its group (booking/book/reserve/…).
+
+Retrieval replies always end with `Source: <title>`. High confidence
+answers directly; medium adds "Is that what you meant?"; low answers
+"I don't have that information" plus the Talk-to-a-human offer (only for
+question-like input — otherwise the intent engine replies). Greetings and
+small talk never trigger retrieval.
+
 ## Layout
 
 See §18 of the Master Engineering Specification: `src/app` (thin routes),

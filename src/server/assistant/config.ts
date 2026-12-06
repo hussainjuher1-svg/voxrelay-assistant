@@ -122,6 +122,23 @@ export const assistantConfig = {
     /** Word-by-word simulated stream delay (ms); env override for tests. */
     streamDelayMs: Number(process.env.RULES_STREAM_DELAY_MS ?? 12),
   },
+  /**
+   * Knowledge retrieval (Phase 2): BM25 saturation + tier cutoffs on the
+   * normalized confidence raw / (raw + saturationK).
+   */
+  knowledge: {
+    k1: 1.2,
+    b: 0.75,
+    saturationK: 1.5,
+    high: 0.5,
+    medium: 0.25,
+    /** query term also in the entry title -> small relevance bonus */
+    titleBonus: 1.25,
+    /** previous-turn context boost */
+    contextOverlapBonus: 0.25,
+    contextTopBonus: 1.25,
+    maxContextBoost: 1.6,
+  },
 } as const;
 
 export type AssistantConfig = typeof assistantConfig;

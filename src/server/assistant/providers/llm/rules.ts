@@ -8,6 +8,8 @@ import {
 import { assistantConfig } from "../../config";
 import { classify } from "../../rules/classify";
 import { decideReply } from "../../rules/reply";
+import { detectTone, normalize } from "../../rules/normalize";
+import { knowledgeReply } from "../../knowledge/answer";
 import { estimateTokens } from "@/server/lib/tokens";
 
 /**
@@ -25,6 +27,14 @@ export type RulesDebugInfo = {
   tone: "casual" | "formal";
   escalated: boolean;
   matchedPattern: string | null;
+  /** present when this reply came from knowledge retrieval (Phase 2) */
+  retrieval?: {
+    entryId: string | null;
+    fileTitle: string | null;
+    tier: "high" | "medium" | "low";
+    score: number;
+    alternatives: string[];
+  };
 };
 
 function streamDelayMs(): number {
@@ -58,23 +68,47 @@ export class RulesProvider implements LLMProvider {
       [...request.messages].reverse().find((m) => m.role === "assistant")
         ?.content ?? null;
 
-    const decision = decideReply({
-      currentMessage: current,
-      historyUserMessages: userTexts,
-      lastAssistantReply: lastAssistant,
-    });
     const cls = classify(current);
+    const previousUserText =
+      userTexts.length >= 2 ? userTexts[userTexts.length - 2]! : null;
+
+    // Phase 2 routing: only `unknown` intent messages may hit retrieval —
+    // greetings, small talk, and every other classified intent never do.
+    let text: string | null = null;
+    let retrieval: RulesDebugInfo["retrieval"] | undefined;
+    let tone: "casual" | "formal" = detectTone(normalize(current));
+    let escalated = false;
+
+    if (cls.intent === "unknown") {
+      const kb = knowledgeReply(current, previousUserText);
+      if (kb) {
+        text = kb.text;
+        retrieval = kb.debug;
+      }
+    }
+
+    if (text === null) {
+      const decision = decideReply({
+        currentMessage: current,
+        historyUserMessages: userTexts,
+        lastAssistantReply: lastAssistant,
+      });
+      text = decision.text;
+      tone = decision.tone;
+      escalated = decision.escalated;
+    }
 
     this.debug = {
       provider: "rules",
-      intent: decision.intent,
+      intent: cls.intent,
       confidence: cls.confidence,
-      tone: decision.tone,
-      escalated: decision.escalated,
+      tone,
+      escalated,
       matchedPattern: cls.matchedPattern,
+      ...(retrieval ? { retrieval } : {}),
     };
 
-    const parts = decision.text.match(/\S+\s*/g) ?? [decision.text];
+    const parts = text.match(/\S+\s*/g) ?? [text];
     const delay = streamDelayMs();
     for (const part of parts) {
       if (signal?.aborted) {

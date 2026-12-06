@@ -1,0 +1,245 @@
+health ok after 1s
+=== REQ 1: what is interpretation ===
+event: meta
+data: {"type":"meta","conversationId":"f8aac617-a9c6-41b6-884f-77f2e021ea45","mode":"general","language":"en"}
+
+event: token
+data: {"type":"token","text":"Interpreting "}
+
+event: token
+data: {"type":"token","text":"means "}
+
+event: token
+data: {"type":"token","text":"rendering "}
+
+event: token
+data: {"type":"token","text":"a "}
+
+event: token
+data: {"type":"token","text":"message "}
+
+event: token
+data: {"type":"token","text":"fully "}
+
+event: token
+data: {"type":"token","text":"and "}
+
+event: token
+data: {"type":"token","text":"accurately "}
+
+event: token
+data: {"type":"token","text":"from "}
+
+event: token
+data: {"type":"token","text":"one "}
+
+event: token
+data: {"type":"token","text":"language "}
+
+event: token
+data: {"type":"token","text":"into "}
+
+event: token
+data: {"type":"token","text":"another, "}
+
+event: token
+data: {"type":"token","text":"without "}
+
+event: token
+data: {"type":"token","text":"adding, "}
+
+event: token
+data: {"type":"token","text":"omitting, "}
+
+event: token
+data: {"type":"token","text":"or "}
+
+event: token
+data: {"type":"token","text":"changing "}
+
+event: token
+data: {"type":"token","text":"meaning "}
+
+event: token
+data: {"type":"token","text":"(SAMPLE). "}
+
+event: token
+data: {"type":"token","text":"Interpreting "}
+
+event: token
+data: {"type":"token","text":"is "}
+
+event: token
+data: {"type":"token","text":"available "}
+
+event: token
+data: {"type":"token","text":"in "}
+
+event: token
+data: {"type":"token","text":"both "}
+
+event: token
+data: {"type":"token","text":"directions, "}
+
+event: token
+data: {"type":"token","text":"for "}
+
+event: token
+data: {"type":"token","text":"example "}
+
+event: token
+data: {"type":"token","text":"English "}
+
+event: token
+data: {"type":"token","text":"to "}
+
+event: token
+data: {"type":"token","text":"Bengali "}
+
+event: token
+data: {"type":"token","text":"and "}
+
+event: token
+data: {"type":"token","text":"Bengali "}
+
+event: token
+data: {"type":"token","text":"to "}
+
+event: token
+data: {"type":"token","text":"English "}
+
+event: token
+data: {"type":"token","text":"(SAMPLE).\n\n"}
+
+event: token
+data: {"type":"token","text":"Source: "}
+
+event: token
+data: {"type":"token","text":"Services"}
+
+event: done
+data: {"type":"done","usage":{"promptTokens":421,"completionTokens":69},"latencyMs":541,"provider":"rules","debug":{"provider":"rules","intent":"unknown","confidence":0.45,"tone":"formal","escalated":false,"matchedPattern":null,"retrieval":{"entryId":"services#what-interpretation-is","fileTitle":"Services","tier":"high","score":0.769,"alternatives":["services#modes-of-interpreting","how-to-book#booking-an-interpreter-in-five-steps","services#what-a-session-covers"]}}}
+
+
+=== REQ 2: do you offer helicopter tours ===
+event: meta
+data: {"type":"meta","conversationId":"1e701833-78fb-4dee-9d95-a9a30b3ff4a4","mode":"general","language":"en"}
+
+event: token
+data: {"type":"token","text":"I "}
+
+event: token
+data: {"type":"token","text":"don't "}
+
+event: token
+data: {"type":"token","text":"have "}
+
+event: token
+data: {"type":"token","text":"that "}
+
+event: token
+data: {"type":"token","text":"information. "}
+
+event: token
+data: {"type":"token","text":"If "}
+
+event: token
+data: {"type":"token","text":"you'd "}
+
+event: token
+data: {"type":"token","text":"like, "}
+
+event: token
+data: {"type":"token","text":"use "}
+
+event: token
+data: {"type":"token","text":"the "}
+
+event: token
+data: {"type":"token","text":"Talk "}
+
+event: token
+data: {"type":"token","text":"to "}
+
+event: token
+data: {"type":"token","text":"a "}
+
+event: token
+data: {"type":"token","text":"human "}
+
+event: token
+data: {"type":"token","text":"button "}
+
+event: token
+data: {"type":"token","text":"and "}
+
+event: token
+data: {"type":"token","text":"I'll "}
+
+event: token
+data: {"type":"token","text":"raise "}
+
+event: token
+data: {"type":"token","text":"a "}
+
+event: token
+data: {"type":"token","text":"ticket "}
+
+event: token
+data: {"type":"token","text":"for "}
+
+event: token
+data: {"type":"token","text":"the "}
+
+event: token
+data: {"type":"token","text":"team."}
+
+event: done
+data: {"type":"done","usage":{"promptTokens":422,"completionTokens":29},"latencyMs":614,"provider":"rules","debug":{"provider":"rules","intent":"unknown","confidence":0.45,"tone":"formal","escalated":false,"matchedPattern":null,"retrieval":{"entryId":null,"fileTitle":null,"tier":"low","score":0,"alternatives":[]}}}
+
+
+=== REQ 3: hi ===
+event: meta
+data: {"type":"meta","conversationId":"1e701833-78fb-4dee-9d95-a9a30b3ff4a4","mode":"general","language":"en"}
+
+event: token
+data: {"type":"token","text":"Good "}
+
+event: token
+data: {"type":"token","text":"day! "}
+
+event: token
+data: {"type":"token","text":"What "}
+
+event: token
+data: {"type":"token","text":"can "}
+
+event: token
+data: {"type":"token","text":"I "}
+
+event: token
+data: {"type":"token","text":"do "}
+
+event: token
+data: {"type":"token","text":"for "}
+
+event: token
+data: {"type":"token","text":"you?"}
+
+event: done
+data: {"type":"done","usage":{"promptTokens":452,"completionTokens":8},"latencyMs":124,"provider":"rules","debug":{"provider":"rules","intent":"greeting","confidence":0.95,"tone":"formal","escalated":false,"matchedPattern":"hi"}}
+
+
+=== assembled replies + done metadata ===
+> what is interpretation
+  reply : 'Interpreting means rendering a message fully and accurately from one language into another, without adding, omitting, or changing meaning (SAMPLE). Interpreting is available in both directions, for example English to Bengali and Bengali to English (SAMPLE).\n\nSource: Services'
+  done  : provider=rules debug={"provider": "rules", "intent": "unknown", "confidence": 0.45, "tone": "formal", "escalated": false, "matchedPattern": null, "retrieval": {"entryId": "services#what-interpretation-is", "fileTitle": "Services", "tier": "high", "score": 0.769, "alternatives": ["services#modes-of-interpreting", "how-to-book#booking-an-interpreter-in-five-steps", "services#what-a-session-covers"]}}
+
+> do you offer helicopter tours
+  reply : "I don't have that information. If you'd like, use the Talk to a human button and I'll raise a ticket for the team."
+  done  : provider=rules debug={"provider": "rules", "intent": "unknown", "confidence": 0.45, "tone": "formal", "escalated": false, "matchedPattern": null, "retrieval": {"entryId": null, "fileTitle": null, "tier": "low", "score": 0, "alternatives": []}}
+
+> hi
+  reply : 'Good day! What can I do for you?'
+  done  : provider=rules debug={"provider": "rules", "intent": "greeting", "confidence": 0.95, "tone": "formal", "escalated": false, "matchedPattern": "hi"}
+

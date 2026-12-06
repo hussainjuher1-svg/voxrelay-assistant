@@ -1,0 +1,9 @@
+# Synonym groups for knowledge retrieval (Phase 2).
+# Every member maps to the first member of its group after stemming,
+# so query and document tokens meet in one canonical space.
+# Owner-specified groups: booking/book/reserve/appointment,
+# interpreter/interpretation/translator, price/cost/fee/rate.
+groups:
+  - [booking, book, reserve, reservation, reservations, appointment]
+  - [interpreter, interpretation, interpreting, translator]
+  - [price, pricing, cost, fee, rate, rates, charge, charges]
