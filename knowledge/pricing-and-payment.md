@@ -10,7 +10,7 @@ last_reviewed: 2026-12-05
 ## How pricing works
 
 Sessions are billed in 15-minute blocks with a 15-minute minimum, and video
-and phone sessions are priced the same in the sample structure.
+and phone sessions are billed the same way.
 Invoices are issued weekly for the previous week's sessions, with each line
 listing date, duration, language pair, and setting.
 

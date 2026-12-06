@@ -145,6 +145,31 @@ export function matchLanguagePair(
   return undefined;
 }
 
+/** Common answers that are not language names and must not become one. */
+const NOT_A_LANGUAGE_ANSWER = new Set([
+  "yes", "yeah", "yep", "no", "nope", "ok", "okay", "sure", "skip", "next",
+  "none", "nothing", "please", "thanks", "help", "book", "booking", "later",
+  "same", "other", "another", "any", "both", "default", "whatever", "hello",
+  "hi", "hey", "okay", "start", "over", "back", "cancel", "stop", "today",
+  "tomorrow", "morning", "evening", "afternoon", "noon", "midnight",
+]);
+
+/** One or two bare words that are sitting in the language slot. */
+function bareLanguageCandidate(text: string): string | null {
+  const words = String(text ?? "")
+    .toLowerCase()
+    .replace(/[^\p{L}\s-]+/gu, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+  if (words.length === 0 || words.length > 2) return null;
+  const joined = words.join(" ");
+  if (NOT_A_LANGUAGE_ANSWER.has(joined)) return null;
+  if (words.every((w) => NOT_A_LANGUAGE_ANSWER.has(w))) return null;
+  const first = words[0]!;
+  if (first.length < 3) return null;
+  return first.charAt(0).toUpperCase() + first.slice(1);
+}
+
 export type LanguageSlotOutcome = {
   /** what happened, for the dialog manager to choose a reply */
   kind: "pair" | "same" | "ambiguous" | "unknown";
@@ -444,6 +469,26 @@ export function extractSlots(
   if (setting) slots.setting = setting;
   const tz = matchTimezone(text);
   if (tz) slots.timezone = tz;
+
+  /* Phase 3E (B/C): while the manager is waiting for the language, a bare
+   * word we cannot place is an unknown LANGUAGE, not a mystery message — it
+   * goes down the slot-recovery path (re-ask, buttons, then a human) instead
+   * of counting as "I don't understand you". */
+  if (
+    opts?.expectsLanguage &&
+    !slots.language &&
+    issues.length === 0 &&
+    Object.keys(slots).length === 0
+  ) {
+    const candidate = bareLanguageCandidate(text);
+    if (candidate) {
+      issues.push({
+        field: "language",
+        value: candidate,
+        reason: `I don't know ${candidate} as an interpreting language.`,
+      });
+    }
+  }
 
   return { slots, issues };
 }

@@ -1186,3 +1186,33 @@ select {
   color: var(--danger);
   font-size: 0.78rem;
 }
+
+/* ---------------------------------------------------------------- */
+/* Phase 3E (A.5): right-to-left replies and composer                */
+/* Arabic, Urdu, Persian, Pashto and Hebrew read right-to-left. The  */
+/* direction is set per message from the script actually used, so a  */
+/* mixed conversation stays readable without switching the UI.        */
+/* ---------------------------------------------------------------- */
+
+.msg-body[dir="rtl"],
+.user-bubble[dir="rtl"],
+.chat-composer textarea[dir="rtl"] {
+  text-align: right;
+}
+
+.msg-body[dir="rtl"] ol,
+.msg-body[dir="rtl"] ul {
+  padding-inline-start: var(--sp-5);
+  padding-inline-end: 0;
+}
+
+/* keep the source chip and controls on the reading side */
+.msg-body[dir="rtl"] .source-chip {
+  margin-inline-start: 0;
+  margin-inline-end: auto;
+}
+
+.user-bubble[dir="rtl"] {
+  border-start-end-radius: var(--r-sm);
+  border-start-start-radius: var(--r-lg);
+}

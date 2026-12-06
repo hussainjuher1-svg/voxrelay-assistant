@@ -288,7 +288,34 @@ function renderBody(body: string, streaming: boolean): ReactNode[] {
 }
 
 /** Follow-up chips: only under the last answer, never on greetings/shorts. */
+/**
+ * Phase 3E (A.5): Arabic, Urdu, Persian, Pashto and Hebrew read right-to-left.
+ * Messages and the composer follow the script the text is actually written in,
+ * which keeps a mixed conversation readable without a locale switch.
+ */
+const RTL_SCRIPT = /[\u0590-\u05FF\u0600-\u06FF\u0700-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+
+function textDirection(text: string): "rtl" | "ltr" {
+  if (!text) return "ltr";
+  const rtl = (text.match(new RegExp(RTL_SCRIPT, "g")) ?? []).length;
+  const letters = (text.match(/[\p{L}]/gu) ?? []).length;
+  return letters > 0 && rtl / letters > 0.5 ? "rtl" : "ltr";
+}
+
 function quickRepliesFor(reply: string): string[] {
+  // Phase 3E (B): "Did you mean X or Y?" always offers both as buttons
+  const didYouMean = reply.match(/Did you mean (.+?) or (.+?)\?/i);
+  if (didYouMean) {
+    return [didYouMean[1]!, didYouMean[2]!].map((s) => s.trim());
+  }
+  const didYouMeanOne = reply.match(/Did you mean ([^.?!]+?)\?/i);
+  if (didYouMeanOne) return [didYouMeanOne[1]!.trim()];
+
+  // Phase 3E (A.3): the request offer is a yes/no
+  if (reply.includes("I can send a request and the team will check")) {
+    return ["Yes, request it", "No, choose another"];
+  }
+
   if (reply.length < 140) return [];
   const t = reply.toLowerCase();
   if (t.includes("cancel")) {
@@ -746,9 +773,11 @@ export default function Chat() {
               )}
               <div className="msg-col">
                 {m.role === "user" ? (
-                  <div className="user-bubble">{m.content}</div>
+                  <div className="user-bubble" dir={textDirection(m.content)}>
+                    {m.content}
+                  </div>
                 ) : (
-                  <div className="msg-body">
+                  <div className="msg-body" dir={textDirection(m.content)}>
                     {body.length > 0 && renderBody(body, streamingThis)}
                     {source && (
                       <span className="source-chip">Source: {source}</span>
@@ -870,6 +899,8 @@ export default function Chat() {
               }
             }}
             placeholder="Type a message… (Enter to send, Shift+Enter for newline)"
+            dir="auto"
+            lang={locale}
             maxLength={1000}
             rows={1}
             aria-label="Message"

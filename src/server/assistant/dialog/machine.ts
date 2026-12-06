@@ -874,6 +874,7 @@ export async function runDialog(
       slots.languageStatus === "on_request" &&
       !state.fields.languageOnRequest
     ) {
+      slotUnderstood = true;
       const names = slots.languageOnRequestNames ?? [];
       const sentence = onRequestSentence(names);
       state.awaiting = "language_on_request";
@@ -1271,6 +1272,7 @@ export async function runDialog(
     if (hadNew) mergeSlots(slots);
 
     if (issues.length > 0) {
+      slotUnderstood = true;
       const issue = issues[0]!;
       /* Phase 3E (D.1): miss 1 -> ask again with an example; miss 2 -> the
        * same ask with buttons; miss 3 -> offer a human, and file a ticket
@@ -1294,7 +1296,7 @@ export async function runDialog(
         } else if (slot?.kind === "same") {
           q = `${issue.reason} Which two languages should I book? For example English and Bengali.`;
         } else {
-          q = `${issue.reason} I have ${supportedList()} confirmed — or type another language and I'll check.`;
+          q = `${issue.reason} I have ${supportedList()} confirmed — or type another language and I'll check. If it's not something we can cover, I can pass you to a person.`;
         }
         state.pendingQuestion = q;
         return {
@@ -1788,7 +1790,7 @@ export async function runDialog(
         }
         const q = lang?.supported
           ? "Which two languages? For example English and Bengali."
-          : `${lang?.value ?? "That"} isn't in the supported list — we have English, Bengali, Arabic.`;
+          : `${lang?.value ?? "That"} isn't in the supported list — I have ${supportedList()} confirmed.`;
         state.pendingQuestion = q;
         return { kind: "reply", text: q, action: "ask_for_field:language" };
       }
@@ -2041,6 +2043,13 @@ export async function runDialog(
   let terminal: string | null = null;
   /** Phase 3E: options offered with the final reply */
   let terminalButtons: string[] | undefined;
+  /**
+   * Phase 3E (D.1): set when the turn was understood as an ANSWER (even a
+   * wrong one) to a pending slot question. A re-ask is not "I don't
+   * understand you", so it must not feed the 3-unknowns handoff counter —
+   * otherwise the third miss files a ticket by the back door.
+   */
+  let slotUnderstood = false;
   let lastTool: { name: string; result: ToolResult; decision: Decision } | null = null;
 
   /** Phase 3C (fix 3): the short "already handed off" notice (with ticket id). */
@@ -2627,7 +2636,7 @@ export async function runDialog(
   // touches frustration or the handoff counter (unknownCount was already
   // bumped sparsely in phase C). Non-gibberish unknowns without an answer
   // count toward the handoff threshold (decided in consume()).
-  if (intent !== "unknown" || retrieval) {
+  if (intent !== "unknown" || retrieval || slotUnderstood) {
     state.unansweredUnknowns = 0;
     state.unknownCount = 0;
     if (intent !== "insult_frustration") state.frustrationCount = 0;

@@ -64,9 +64,21 @@ function readRegistry(): LanguageEntry[] {
   }
   if (cache && cache.signature === signature) return cache.entries;
   const doc = parse(readFileSync(file, "utf8")) as RegistryDoc;
-  const entries = (doc?.languages ?? []).filter(
-    (l) => l && typeof l.code === "string" && typeof l.english_name === "string",
-  );
+  const entries = (doc?.languages ?? [])
+    .filter(
+      (l) => l && typeof l.code === "string" && typeof l.english_name === "string",
+    )
+    .map((l) => ({
+      ...l,
+      aliases: Array.isArray(l.aliases) ? l.aliases : [],
+      common_misspellings: Array.isArray(l.common_misspellings)
+        ? l.common_misspellings
+        : [],
+      endonym: typeof l.endonym === "string" ? l.endonym : l.english_name,
+      rtl: Boolean(l.rtl),
+      reviewed: l.reviewed === true,
+      status: (l.status ?? "on_request") as LanguageStatus,
+    }));
   cache = { signature, entries };
   return entries;
 }

@@ -126,7 +126,7 @@ const VS_CUE = /\b(?:vs\.?|versus|or|and|from)\b/i;
 export function distinctionTerms(query: string): [string, string] | null {
   const text = String(query ?? "").trim();
   if (!text) return null;
-  if (!DIFFERENCE_CUE.test(text) && !/\bvs\.?\b/i.test(text)) return null;
+  if (!DIFFERENCE_CUE.test(text) && !/\bvs\.?\b|\bversus\b/i.test(text)) return null;
 
   // "difference between X and Y" / "how is X different from Y" / "X vs Y"
   let m = text.match(
@@ -138,7 +138,9 @@ export function distinctionTerms(query: string): [string, string] | null {
     );
   }
   if (!m) {
-    m = text.match(/^(.+?)\s+(?:vs\.?|versus)\s+(.+?)\s*[.?!]*$/i);
+    m = text.match(
+      /^(.+?)\s+(?:vs\.?|versus)\s+(.+?)\s*[.?!]*$/i,
+    );
   }
   if (!m) return null;
   const clean = (t: string) =>

@@ -9,9 +9,10 @@ last_reviewed: 2026-12-06
 
 ## Confirmed languages
 
-I have {{supported_languages}} interpreters confirmed. Interpreting runs in
-both directions for any pair, for example English to Bengali and Bengali to
-English.
+I have {{supported_languages}} interpreters confirmed, plus
+{{on_request_count}} more languages I can request for you. Interpreting runs
+in both directions for any pair, for example English to Bengali and Bengali to
+English. Just type the language you need and I'll check it.
 
 - keywords: languages, supported languages, confirmed languages, english, bengali, bangla, arabic, language list, both directions, what languages
 - sample questions: what languages do you support, which languages are supported, do you support bengali, is arabic available, what language pairs do you offer, what languages can I book
