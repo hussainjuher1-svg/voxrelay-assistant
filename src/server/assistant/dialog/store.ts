@@ -25,7 +25,9 @@ export type Booking = {
   durationMinutes: number | null;
   contact: string;
   name?: string;
-  status: "confirmed" | "cancelled";
+  /** Phase 3D: submitted (awaiting assignment) | assigned | cancelled.
+   * Legacy JSON files may still say "confirmed" — normalized on load. */
+  status: "submitted" | "assigned" | "cancelled";
   idempotencyKey?: string;
   createdAt: string;
   cancelledAt?: string;
@@ -53,7 +55,7 @@ export interface BookingStore {
   create(input: CreateBookingInput): Promise<Booking>;
   get(id: string, contact: string): Promise<Booking | null>;
   cancel(id: string, contact: string): Promise<Booking | null>;
-  /** Does the slot collide with an existing confirmed booking? */
+  /** Does the slot collide with an existing live booking? */
   checkAvailability(input: {
     date: string;
     time: string;
@@ -69,7 +71,7 @@ function collides(
   time: string,
 ): boolean {
   return existing.some(
-    (b) => b.status === "confirmed" && b.date === date && b.time === time,
+    (b) => b.status !== "cancelled" && b.date === date && b.time === time,
   );
 }
 
@@ -100,7 +102,7 @@ export class MemoryBookingStore implements BookingStore {
   async create(input: CreateBookingInput): Promise<Booking> {
     if (input.idempotencyKey) {
       const existing = this.bookings.find(
-        (b) => b.idempotencyKey === input.idempotencyKey && b.status === "confirmed",
+        (b) => b.idempotencyKey === input.idempotencyKey && b.status !== "cancelled",
       );
       if (existing) return existing;
     }
@@ -114,7 +116,7 @@ export class MemoryBookingStore implements BookingStore {
       durationMinutes: input.durationMinutes ?? null,
       contact: input.contact,
       name: input.name,
-      status: "confirmed",
+      status: "submitted",
       idempotencyKey: input.idempotencyKey,
       createdAt: new Date().toISOString(),
     };
@@ -170,6 +172,11 @@ export class JsonBookingStore implements BookingStore {
     try {
       const raw = await fs.readFile(this.file, "utf8");
       const parsed = JSON.parse(raw) as Booking[];
+      // Phase 3D: legacy pre-3D files recorded "confirmed" at submit time —
+      // those requests were submitted, never assigned.
+      for (const b of parsed) {
+        if ((b as { status?: string }).status === "confirmed") b.status = "submitted";
+      }
       (this.memory as unknown as { bookings: Booking[] }).bookings = parsed;
     } catch {
       /* first run: empty store */

@@ -138,10 +138,10 @@ describe("acceptance transcripts (end-to-end, actual replies)", () => {
     await c.send("book a Bengali phone interpreter tomorrow at 3pm");
     await c.send("user@example.com");
     const first = await c.send("yes");
-    expect(first.bot).toMatch(/confirmed: BK-/);
+    expect(first.bot).toMatch(/submitted \(reference BK-/);
     const second = await c.send("yes");
     expect(c.store.all()).toHaveLength(1);
-    expect(second.bot).toContain("already confirmed");
+    expect(second.bot).toContain("already submitted");
     expect(second.bot).toContain(c.state.lastBookingId!);
   });
 
@@ -200,7 +200,7 @@ describe("acceptance transcripts (end-to-end, actual replies)", () => {
     expect(c.state.awaiting).toBe("confirm");
     c.refresh();
     const done = await c.send("yes");
-    expect(done.bot).toMatch(/confirmed: BK-/);
+    expect(done.bot).toMatch(/submitted \(reference BK-/);
     expect(c.store.all()).toHaveLength(1);
   });
 

@@ -671,9 +671,11 @@ export async function runDialog(
         const f = state.pendingConfirm ?? state.fields;
         const details = fieldLines(f).join(", ");
         clearBooking();
+        // Phase 3D (change 1): honest wording — nothing is "confirmed"
+        // until an interpreter is actually assigned.
         return {
           kind: "reply",
-          text: `Done — your booking is confirmed: ${id} — ${details}. Anything else I can help with?`,
+          text: `Your request is submitted (reference ${id}). You'll get a confirmation once an interpreter is assigned.\n\n${details}\n\nYou can ask "my booking" with your reference and contact to check it, change it, or cancel it.`,
           action: "booking_created",
         };
       }
@@ -1058,7 +1060,7 @@ export async function runDialog(
     if (AFFIRM.test(n) && state.lastBookingId) {
       return {
         kind: "reply",
-        text: `That's already confirmed — booking ${state.lastBookingId} exists. Anything else I can help with?`,
+        text: `That request is already submitted — booking ${state.lastBookingId} exists, so I won't create a second one.`,
         action: "reply",
       };
     }

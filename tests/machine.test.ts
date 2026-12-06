@@ -166,7 +166,7 @@ describe("confirmation + idempotent create (task 4)", () => {
     const h = harness();
     await toConfirm(h);
     const r = await h.send("yes");
-    expect(r.text).toContain("confirmed");
+    expect(r.text).toContain("submitted");
     expect(r.text).toMatch(/BK-/);
     expect(h.store.all()).toHaveLength(1);
     expect(h.state.lastBookingId).toBeTruthy();
@@ -180,7 +180,7 @@ describe("confirmation + idempotent create (task 4)", () => {
     const second = await h.send("yes");
     expect(h.store.all()).toHaveLength(1);
     expect(second.text).toContain(h.state.lastBookingId!);
-    expect(second.text).toContain("already confirmed");
+    expect(second.text).toContain("already submitted");
   });
 
   it("never claims a booking without a returned id", async () => {
@@ -188,7 +188,7 @@ describe("confirmation + idempotent create (task 4)", () => {
     await toConfirm(h);
     const r = await h.send("yes");
     if (r.state.lastBookingId === null) {
-      expect(r.text).not.toContain("confirmed");
+      expect(r.text).not.toContain("submitted");
     } else {
       expect(r.text).toContain(r.state.lastBookingId);
     }
