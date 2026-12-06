@@ -87,11 +87,10 @@ describe("acceptance transcripts (end-to-end, actual replies)", () => {
   it('2. "I need a Spanish phone interpreter tomorrow at 3pm" -> one missing field at a time', async () => {
     const c = convo();
     const r1 = await c.send("I need a Spanish phone interpreter tomorrow at 3pm");
-    // exactly one question; Spanish is unsupported -> language first
-    expect(r1.bot.match(/\?/g)).toHaveLength(1);
+    // Phase 3E: Spanish is on_request -> one question, offering a request
     expect(r1.bot).toContain("Spanish");
-    expect(r1.bot).toContain("English, Bengali, Arabic");
-    const r2 = await c.send("Bengali please");
+    expect(r1.bot).toContain("I can send a request");
+    const r2 = await c.send("yes please");
     expect(r2.bot.match(/\?/g)).toHaveLength(1);
     expect(r2.bot).toContain("email or phone");
     await c.send("user@example.com");

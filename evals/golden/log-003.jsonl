@@ -12,8 +12,9 @@
 {"turn": 12, "user": "who is your owner", "pending": true, "expect": {"contains": ["VoxRelay"], "lacks": ["I don't have that information"], "note": "owner FAQ with team contact"}}
 {"turn": 13, "user": "what is differnt between interpretation and translation", "pending": true, "expect": {"contains": ["spoken", "written"], "note": "distinction handler with typo tolerance"}}
 {"turn": 14, "user": "rakin@example.com", "pending": true, "expect": {"contains": ["How long"], "note": "email accepted, duration asked"}}
-{"turn": 15, "user": "1 hour", "pending": true, "expect": {"contains": ["clinic"], "note": "setting asked"}}
-{"turn": 16, "user": "clinic", "pending": true, "expect": {"contains": ["timezone"], "note": "timezone asked"}}
-{"turn": 17, "user": "yes", "pending": true, "expect": {"contains": ["booking summary", "Language: English"], "note": "default timezone accepted, summary shown"}}
-{"turn": 18, "user": "yes", "pending": true, "expect": {"match": "(BK-[A-Z0-9-]+|booked|confirmed)", "note": "booking created"}}
-{"turn": 19, "user": "what is your cancellation policy?", "pending": true, "expect": {"contains": ["Inside 24 hours", "USD 15"], "lacks": ["placeholder", "TODO", "TBD"], "note": "cancellation entry rewritten as a normal sentence"}}
+{"turn": 15, "user": "1 hour", "pending": true, "expect": {"contains": ["timezone"], "note": "duration taken, timezone asked"}}
+{"turn": 16, "user": "yes", "pending": true, "expect": {"contains": ["specialty", "skip"], "note": "default timezone accepted"}}
+{"turn": 17, "user": "skip", "pending": true, "expect": {"contains": ["Anything to add"], "note": "specialty skipped"}}
+{"turn": 18, "user": "skip", "pending": true, "expect": {"contains": ["booking summary", "Language: English"], "note": "notes skipped, summary shown"}}
+{"turn": 19, "user": "yes", "pending": true, "expect": {"match": "(BK-[A-Z0-9-]+|submitted)", "note": "booking created"}}
+{"turn": 20, "user": "what is your cancellation policy?", "pending": true, "expect": {"contains": ["Inside 24 hours", "USD 15"], "lacks": ["placeholder", "TODO", "TBD"], "note": "cancellation entry rewritten as a normal sentence"}}

@@ -11,6 +11,9 @@ import {
 } from "../src/server/assistant/dialog/slots";
 
 const NOW = new Date(2026, 11, 6, 10, 0, 0); // Sun 2026-12-06 10:00
+/** Phase 3E: the language SLOT — the manager is waiting for this answer, so a
+ * bare language name counts without a cue. */
+const slot = (text: string) => extractSlots(text, NOW, { expectsLanguage: true });
 
 describe("service type (keywords + synonyms)", () => {
   it("detects phone / video / on-site", () => {
@@ -30,14 +33,17 @@ describe("service type (keywords + synonyms)", () => {
 
 describe("language (list + fuzzy matching)", () => {
   it("supported languages are canonicalized", () => {
-    // Phase 3D (change 2): one language -> pair with the default
+    // one language -> pair with the default (config.booking.defaultLanguage)
     expect(extractSlots("a Bengali interpreter", NOW).slots.language).toBe("Bengali to English");
-    expect(extractSlots("bangla please", NOW).slots.language).toBe("Bengali to English");
-    expect(extractSlots("Arabic phone", NOW).slots.language).toBe("Arabic to Bengali");
-    expect(extractSlots("english", NOW).slots.language).toBe("English to Bengali");
+    expect(slot("bangla please").slots.language).toBe("Bengali to English");
+    expect(slot("Arabic phone").slots.language).toBe("Arabic to Bengali");
+    expect(slot("english").slots.language).toBe("English to Bengali");
     // two languages -> pair as written
     expect(extractSlots("English to Bengali", NOW).slots.language).toBe("English to Bengali");
     expect(extractSlots("Bengali-English", NOW).slots.language).toBe("Bengali to English");
+    // Phase 3E: status comes from the registry, not a hardcoded list
+    expect(slot("bengali").slots.languageStatus).toBe("supported");
+    expect(slot("french").slots.languageStatus).toBe("on_request");
   });
 
   it("fuzzy-matches typos in supported languages", () => {
@@ -46,21 +52,43 @@ describe("language (list + fuzzy matching)", () => {
     expect(r.slots.languageSupported).toBe(true);
   });
 
-  it("unsupported language before 'interpreter' is extracted with an issue", () => {
+  it("a language we would have to request is captured as on_request, not a rejection", () => {
+    // Phase 3E (A.3): on_request is a real answer — the manager offers a request
     const r = extractSlots("a Spanish phone interpreter", NOW);
-    expect(r.slots.language).toBe("Spanish");
+    expect(r.slots.language).toBe("Spanish to Bengali");
+    expect(r.slots.languageStatus).toBe("on_request");
     expect(r.slots.languageSupported).toBe(false);
-    expect(r.issues[0]?.field).toBe("language");
-    expect(r.issues[0]?.reason).toContain("Spanish");
-    for (const name of SUPPORTED_LANGUAGE_NAMES) {
-      expect(r.issues[0]?.reason).toContain(name);
-    }
+    expect(r.slots.languageOnRequestNames).toEqual(["Spanish"]);
+    expect(r.issues.filter((i) => i.field === "language")).toHaveLength(0);
+    // the supported list is still available for wording, from the registry
+    expect(SUPPORTED_LANGUAGE_NAMES).toContain("English");
+    expect(SUPPORTED_LANGUAGE_NAMES).toContain("Bengali");
+    expect(SUPPORTED_LANGUAGE_NAMES).toContain("Arabic");
   });
 
   it("'in <language>' form is caught too", () => {
     const r = extractSlots("we need interpreting in french", NOW);
-    expect(r.slots.language).toBe("French");
-    expect(r.slots.languageSupported).toBe(false);
+    expect(r.slots.language).toBe("French to Bengali");
+    expect(r.slots.languageStatus).toBe("on_request");
+  });
+
+  it("Phase 3E: a language we cannot arrange at all is an issue", () => {
+    const r = slot("Klingon and English");
+    expect(r.slots.language).toBeUndefined();
+    expect(r.issues[0]?.field).toBe("language");
+    expect(r.issues[0]?.reason).toContain("Klingon");
+  });
+
+  it("Phase 3E: the same language twice is asked again", () => {
+    const r = slot("english to english");
+    expect(r.slots.language).toBeUndefined();
+    expect(r.issues[0]?.reason).toContain("one language");
+  });
+
+  it("Phase 3E: free text without a cue never starts the language slot", () => {
+    for (const text of ["english breakfast", "i sell bangle", "french fries"]) {
+      expect(extractSlots(text, NOW).slots.language, text).toBeUndefined();
+    }
   });
 });
 
@@ -124,12 +152,11 @@ describe("every field in one message", () => {
   it('"book a Spanish phone interpreter tomorrow at 3pm" fills four slots', () => {
     const r = extractSlots("book a Spanish phone interpreter tomorrow at 3pm", NOW);
     expect(r.slots.service).toBe("phone");
-    expect(r.slots.language).toBe("Spanish");
+    expect(r.slots.language).toBe("Spanish to Bengali"); // Phase 3E: on_request pair
+    expect(r.slots.languageStatus).toBe("on_request");
     expect(r.slots.date).toBe("2026-12-07");
     expect(r.slots.time).toBe("15:00");
-    // Spanish is unsupported -> issue alongside the good slots
-    expect(r.issues).toHaveLength(1);
-    expect(r.issues[0]?.field).toBe("language");
+    expect(r.issues).toHaveLength(0);
   });
 
   it("everything valid: service+language+date+time+contact in one message", () => {

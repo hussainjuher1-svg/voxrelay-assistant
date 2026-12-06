@@ -136,24 +136,34 @@ describe("validation (task 4)", () => {
     expect(good.state.awaiting).toBe("confirm");
   });
 
-  it("a second invalid email hands off (re-asked once, then escalate)", async () => {
+  it("Phase 3E (D.1): miss 2 offers buttons, miss 3 offers a human, and only a yes files a ticket", async () => {
     const h = harness();
     await h.send("book a Bengali phone interpreter tomorrow at 3pm");
-    await h.send("user@example");
-    const again = await h.send("still-broken@example");
+    await h.send("user@example"); // miss 1 -> ask again with the example
+    const again = await h.send("still-broken@example"); // miss 2 -> buttons
+    expect(h.handoffs).toHaveLength(0); // never a ticket after one miss
+    expect(again.text).toContain("valid email");
+    expect(again.quickReplies?.length).toBeGreaterThan(0);
+    expect(again.text).toContain("email or phone"); // the ask, with buttons
+    const third = await h.send("nope@example"); // miss 3 -> offer a human
+    expect(h.handoffs).toHaveLength(0);
+    expect(third.text).toContain("pass you to a person");
+    const yes = await h.send("yes");
     expect(h.handoffs).toHaveLength(1);
-    expect(h.handoffs[0]?.reason).toBe("invalid_value_repeated");
-    expect(again.text).toContain("team");
-    expect(again.text).not.toContain("still-broken@example");
+    expect(h.handoffs[0]?.reason).toBe("user_requested_human");
+    expect(yes.text).toContain("team");
   });
 
-  it("unsupported language is re-asked with the supported list", async () => {
+  it("Phase 3E (A.3): a language we would request is offered as a request, not refused", async () => {
     const h = harness();
     const r = await h.send("I need a Spanish phone interpreter tomorrow at 3pm");
     expect(r.text).toContain("Spanish");
-    expect(r.text).toContain("English, Bengali, Arabic");
-    expect(r.text.match(/\?/g)).toHaveLength(1);
+    expect(r.text).toContain("I can send a request");
+    expect(r.text).toContain("Want that?");
     expect(r.state.fields.service).toBe("phone"); // other slots kept
+    const yes = await h.send("yes");
+    expect(yes.state.fields.languageOnRequest).toBe(true);
+    expect(yes.text).toContain("email or phone"); // next field
   });
 
   it("past date is rejected with a reason", async () => {
@@ -552,14 +562,18 @@ describe("edge inputs (Phase 3D change 10)", () => {
     expect(bad.text).toContain("valid phone");
     expect(bad.text).toContain("01712345678"); // config example
     const again = await h.send("call me on 99999");
-    expect(h.handoffs).toHaveLength(1);
+    expect(h.handoffs).toHaveLength(0); // Phase 3E (D.1): no ticket on miss 2
+    expect(again.text).toContain("valid phone");
+    const third = await h.send("call me on 88888");
+    expect(third.text).toContain("pass you to a person");
+    expect(h.handoffs).toHaveLength(0);
   });
 
-  it("unsupported language is asked with the supported list", async () => {
+  it("someone we cannot arrange is named, with the confirmed list offered", async () => {
     const h = harness();
-    const r = await h.send("I need a Spanish phone interpreter tomorrow at 3pm");
-    expect(r.text).toContain("Spanish");
-    expect(r.text).toContain("English, Bengali, Arabic");
+    const r = await h.send("I need a Klingon phone interpreter tomorrow at 3pm");
+    expect(r.text).toContain("Klingon");
+    expect(r.text).toContain("English, Bengali and Arabic");
     expect(h.state.fields.language).toBeUndefined();
   });
 

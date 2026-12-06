@@ -14,14 +14,28 @@ import {
   type ParsedTime,
 } from "./datetime";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
+import type { LanguageStatus } from "./languages";
+import {
+  resolveLanguagePair,
+  supportedNames,
+  type PairOutcome,
+} from "./languagePair";
 
 export type ServiceType = "on-site" | "phone" | "video";
 
 export type BookingFields = {
   service?: ServiceType;
-  /** canonical supported name, or the raw candidate when unsupported */
+  /** canonical pair label, e.g. "English to Bengali (বাংলা)" */
   language?: string;
   languageSupported?: boolean;
+  /** Phase 3E: supported | on_request | unsupported */
+  languageStatus?: LanguageStatus;
+  /** Phase 3E: the user said yes to a request the team will check */
+  languageOnRequest?: boolean;
+  /** Phase 3E: sides we still need to confirm (names) */
+  languageOnRequestNames?: string[];
+  /** Phase 3E: "Got it: English and Bengali." — echoed once on accept */
+  languageEcho?: string;
   date?: string; // yyyy-mm-dd
   dateRaw?: string;
   time?: string; // HH:MM
@@ -60,16 +74,11 @@ export type Extraction = {
 };
 
 /**
- * Supported languages — sourced from knowledge/languages.md (SAMPLE list).
- * [TODO: confirm with owner] if the real list differs.
+ * Phase 3E (A.4): languages we can book today. data/languages.yaml is the
+ * single source of truth — this is a snapshot of its `status: supported`
+ * entries, kept as a named export for existing callers and tests.
  */
-export const SUPPORTED_LANGUAGES: Array<{ name: string; aliases: string[] }> = [
-  { name: "English", aliases: ["english"] },
-  { name: "Bengali", aliases: ["bengali", "bangla"] },
-  { name: "Arabic", aliases: ["arabic"] },
-];
-
-export const SUPPORTED_LANGUAGE_NAMES = SUPPORTED_LANGUAGES.map((l) => l.name);
+export const SUPPORTED_LANGUAGE_NAMES = supportedNames();
 
 /** Phase 3D (change 4): proper email shape (local@domain.tld). */
 const EMAIL_RE =
@@ -98,117 +107,74 @@ function matchService(text: string): ServiceType | undefined {
   return best?.service;
 }
 
-/** Resolve one word to a supported language (exact alias, then fuzzy typo). */
-function resolveLangWord(word: string): string | null {
-  const w = word.toLowerCase();
-  for (const lang of SUPPORTED_LANGUAGES) {
-    for (const alias of lang.aliases) {
-      if (w === alias) return lang.name;
-    }
-  }
-  for (const lang of SUPPORTED_LANGUAGES) {
-    for (const alias of lang.aliases) {
-      if (alias.length < 4) continue;
-      if (
-        fuzzyMatch(w, alias, assistantConfig.rules.fuzzy) ||
-        fuzzyMatch(alias, w, assistantConfig.rules.fuzzy)
-      ) {
-        return lang.name;
-      }
-    }
-  }
-  return null;
-}
-
-/** Words that look pair-shaped but are not languages ("video to clinic"). */
-const NOT_A_LANGUAGE_PAIR = new Set([
-  "a", "an", "the", "my", "our", "your", "this", "that", "one", "today",
-  "tomorrow", "morning", "afternoon", "evening", "video", "phone", "clinic",
-  "hospital", "telehealth", "onsite", "site", "hour", "hours", "minute",
-  "minutes", "day", "days", "week", "weeks", "yes", "no", "skip", "please",
-]);
-
 /**
- * Phase 3D (change 2): language PAIR extraction.
- * Accepts "English to Bengali", "Bengali-English", "English and Bengali",
- * or a single language — the other side comes from
- * config.booking.defaultLanguage ([TODO: confirm default language]).
- * Both sides validate against languages.md (SUPPORTED_LANGUAGES).
+ * Phase 3E (C): pair extraction, thin wrapper over the registry matcher.
+ * Returns the pair value for callers that only need it (the lookup flow).
  */
-export function matchLanguagePair(text: string): { value: string; supported: boolean } | undefined {
-  const normalized = normalize(text);
-  const tokens = normalized.split(/[^a-z]+/).filter(Boolean);
-
-  // 1) every supported-language mention in order of appearance
-  const distinct: string[] = [];
-  for (const t of tokens) {
-    const name = resolveLangWord(t);
-    if (name && !distinct.includes(name)) distinct.push(name);
+export function matchLanguagePair(
+  text: string,
+  opts: { expectsLanguage?: boolean } = {},
+): {
+  value: string;
+  supported: boolean;
+  status: LanguageStatus;
+  onRequest: string[];
+  echo: string;
+} | undefined {
+  const r = resolveLanguagePair(text, {
+    requireCue: !opts.expectsLanguage,
+  });
+  if (r.kind === "pair") {
+    return {
+      value: r.value,
+      supported: r.status === "supported",
+      status: r.status,
+      onRequest: r.onRequest,
+      echo: r.echo,
+    };
   }
-
-  if (distinct.length >= 2) {
-    return { value: `${distinct[0]} to ${distinct[1]}`, supported: true };
-  }
-
-  // 2) pair shape with one supported side: "Klingon to English" / "English to Klingon"
-  if (distinct.length === 1) {
-    const given = distinct[0]!;
-    const pairShape = normalized.match(
-      /\b([a-z]+)\s+(?:to|and|-|\/|then)\s+([a-z]+)\b/,
-    );
-    if (pairShape) {
-      const resolved = [pairShape[1]!, pairShape[2]!].map((s) => ({
-        s,
-        name: resolveLangWord(s),
-      }));
-      // unsupported partner: a language-ish word that does not resolve
-      const foreign = resolved.find(
-        (x) => x.name === null && !NOT_A_LANGUAGE_PAIR.has(x.s) && x.s.length >= 3,
-      );
-      if (foreign) return { value: cap(foreign.s), supported: false };
-      const otherName = resolved.find((x) => x.name && x.name !== given)?.name;
-      if (otherName) {
-        const first = resolved[0]!.name ?? given;
-        const second = resolved[1]!.name ?? otherName;
-        return { value: `${first} to ${second}`, supported: true };
-      }
-    }
-    // 3) single language -> pair with the default
-    const def = assistantConfig.booking.defaultLanguage;
-    const otherSide =
-      given === def
-        ? SUPPORTED_LANGUAGE_NAMES.find((n) => n !== given) ?? def
-        : def;
-    return { value: `${given} to ${otherSide}`, supported: true };
-  }
-
-  // 4) no supported language: legacy unsupported detection
-  return matchUnsupportedLanguage(normalized);
-}
-
-function cap(s: string): string {
-  return s[0]!.toUpperCase() + s.slice(1);
-}
-
-/** Candidate word before "interpreter" or after "in" — unsupported language. */
-function matchUnsupportedLanguage(normalized: string): { value: string; supported: boolean } | undefined {
-  const NOT_A_LANGUAGE = new Set([
-    "a", "an", "the", "my", "our", "your", "his", "her", "their", "this",
-    "that", "one", "need", "needs", "want", "get", "find", "hire", "request",
-    "book", "looking", "professional", "certified", "qualified", "good",
-    "best", "same", "no",
-  ]);
-  const cand = normalized.match(
-    /\b([a-z]+)\s+(?:(?:on-?site|phone|video)\s+)?interpreters?\b/,
-  );
-  if (cand && cand[1] && !NOT_A_LANGUAGE.has(cand[1])) {
-    return { value: cap(cand[1]), supported: false };
-  }
-  const inLang = normalized.match(/\b(?:in|language:)\s+([a-z]+)\b/);
-  if (inLang && inLang[1] && inLang[1].length >= 3) {
-    return { value: cap(inLang[1]), supported: false };
+  if (r.kind === "unknown") {
+    return {
+      value: r.raw,
+      supported: false,
+      status: "unsupported",
+      onRequest: [],
+      echo: "",
+    };
   }
   return undefined;
+}
+
+export type LanguageSlotOutcome = {
+  /** what happened, for the dialog manager to choose a reply */
+  kind: "pair" | "same" | "ambiguous" | "unknown";
+  pair?: PairOutcome;
+  raw?: string;
+  candidates?: string[];
+};
+
+/** The language slot itself, with the full result the manager needs. */
+export function extractLanguageSlot(
+  text: string,
+  opts: { expectsLanguage?: boolean } = {},
+): LanguageSlotOutcome | null {
+  const r = resolveLanguagePair(text, { requireCue: !opts.expectsLanguage });
+  switch (r.kind) {
+    case "pair":
+      return { kind: "pair", pair: r };
+    case "same":
+      return { kind: "same", raw: r.entry.english_name };
+    case "ambiguous":
+      return {
+        kind: "ambiguous",
+        candidates: r.candidates.map((c) => c.english_name),
+        raw: r.raw,
+      };
+    case "unknown":
+      return { kind: "unknown", raw: r.raw };
+    default:
+      return null;
+  }
 }
 
 function matchDuration(text: string): { minutes: number; raw: string } | undefined {
@@ -329,7 +295,11 @@ function matchName(text: string): string | undefined {
  * Extract every field present in one message. Never mutates — the dialog
  * manager decides what to do with slots and issues.
  */
-export function extractSlots(text: string, now: Date): Extraction {
+export function extractSlots(
+  text: string,
+  now: Date,
+  opts?: { expectsLanguage?: boolean },
+): Extraction {
   const slots: BookingFields = {};
   const issues: SlotIssue[] = [];
   const lower = text.toLowerCase();
@@ -337,17 +307,39 @@ export function extractSlots(text: string, now: Date): Extraction {
   const service = matchService(lower);
   if (service) slots.service = service;
 
-  const lang = matchLanguagePair(text);
-  if (lang) {
-    slots.language = lang.value;
-    slots.languageSupported = lang.supported;
-    if (!lang.supported) {
-      issues.push({
-        field: "language",
-        value: lang.value,
-        reason: `${lang.value} isn't in the supported list — we have ${SUPPORTED_LANGUAGE_NAMES.join(", ")}.`,
-      });
+  // Phase 3E: the language slot. `opts.expectsLanguage` is set while the
+  // manager is waiting for this answer, which is what lets a bare "bengali"
+  // count without a cue; every other message needs the cue (B false-positive
+  // guard, e.g. "english breakfast").
+  const lang = extractLanguageSlot(text, {
+    expectsLanguage: opts?.expectsLanguage ?? false,
+  });
+  if (lang?.kind === "pair" && lang.pair) {
+    slots.language = lang.pair.value;
+    slots.languageSupported = lang.pair.status === "supported";
+    slots.languageStatus = lang.pair.status;
+    slots.languageEcho = lang.pair.echo;
+    if (lang.pair.onRequest.length > 0) {
+      slots.languageOnRequestNames = lang.pair.onRequest;
     }
+  } else if (lang?.kind === "same") {
+    issues.push({
+      field: "language",
+      value: lang.raw ?? "",
+      reason: `${lang.raw} on both sides is one language — I need two different languages.`,
+    });
+  } else if (lang?.kind === "ambiguous") {
+    issues.push({
+      field: "language",
+      value: lang.raw ?? "",
+      reason: `I'm not sure which language "${lang.raw}" means.`,
+    });
+  } else if (lang?.kind === "unknown") {
+    issues.push({
+      field: "language",
+      value: lang.raw ?? "",
+      reason: `I don't know ${lang.raw} as an interpreting language.`,
+    });
   }
 
   const date: ParsedDate | null = parseDate(text, now);

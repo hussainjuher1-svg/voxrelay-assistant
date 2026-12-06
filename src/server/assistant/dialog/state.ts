@@ -31,7 +31,11 @@ export type AwaitTarget =
   | "urgent_later"
   | "lookup_id"
   | "lookup_contact"
-  | "lookup_change";
+  | "lookup_change"
+  /** Phase 3E: "I don't have X interpreters confirmed yet … Want that?" */
+  | "language_on_request"
+  /** Phase 3E: third consecutive miss — offer a human (no ticket yet) */
+  | "human_offer";
 
 export type StepLog = {
   step: "normalize" | "detect_intent" | "update_session_state" | "choose_action" | "execute" | "check_result" | "build_reply";
@@ -276,7 +280,9 @@ export type RequiredField = (typeof REQUIRED_FIELDS)[number];
 
 export function firstMissingField(fields: BookingFields): RequiredField | "none" {
   if (!fields.service) return "service";
-  if (!fields.language || fields.languageSupported === false) return "language";
+  // Phase 3E: an on_request language IS a language (the manager asks whether
+  // to send a request); only "unsupported" counts as missing.
+  if (!fields.language || fields.languageStatus === "unsupported") return "language";
   if (!fields.date) return "date";
   if (!fields.time) return "time";
   if (!fields.email && !fields.phone) return "contact";

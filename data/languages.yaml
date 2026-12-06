@@ -1,0 +1,833 @@
+# Phase 3E: interpreting-language registry — the SINGLE SOURCE OF TRUTH.
+#
+# Used by: language slot validation, the "what languages do you support"
+# answer, knowledge/languages.md, and the sound-alike matcher.
+# Nothing else in the codebase may hold a hardcoded language list.
+#
+# status:
+#   supported   — interpreters confirmed; booking continues
+#   on_request  — not confirmed yet; we offer to send a request and the team
+#                 checks (sets language_on_request so the team sees it)
+#   unsupported — we say so and offer a human
+#
+# reviewed: false on EVERY entry — these were seeded from general knowledge
+# and must be verified by the owner before they are treated as policy.
+# [TODO: confirm with owner] for every code, endonym and alias below.
+
+version: 1
+reviewed: false
+statuses: [supported, on_request, unsupported]
+
+languages:
+  - code: en
+    english_name: English
+    endonym: English
+    aliases: [english, eng, anglais, ingles]
+    common_misspellings: [englsh, engish, inglish, englsh]
+    script: Latin
+    rtl: false
+    status: supported
+    reviewed: false
+    notes: ""
+
+  - code: bn
+    english_name: Bengali
+    endonym: বাংলা
+    aliases: [bengali, bangla, bangali, bengla]
+    common_misspellings: [bangle, banglla, bengli, bangli, bengoli, bengla]
+    script: Bengali
+    rtl: false
+    status: supported
+    reviewed: false
+    notes: "Bangla is the endonym; 'Bengali' is the English name."
+
+  - code: ar
+    english_name: Arabic
+    endonym: العربية
+    aliases: [arabic, arabi, arabik, arab, عربى]
+    common_misspellings: [arabik, arabic, araby, arabec]
+    script: Arabic
+    rtl: true
+    status: supported
+    reviewed: false
+    notes: ""
+
+  - code: hi
+    english_name: Hindi
+    endonym: हिन्दी
+    aliases: [hindi, hindee, hindhi]
+    common_misspellings: [hindhi, hindee, hinda]
+    script: Devanagari
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: ur
+    english_name: Urdu
+    endonym: اردو
+    aliases: [urdu, urdoo]
+    common_misspellings: [urdoo, urduu]
+    script: Arabic
+    rtl: true
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: es
+    english_name: Spanish
+    endonym: Español
+    aliases: [spanish, espanol, castellano, espagnol]
+    common_misspellings: [spanis, spanisch, spannish, espnol]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: fr
+    english_name: French
+    endonym: Français
+    aliases: [french, francais, francophone, francés]
+    common_misspellings: [frnch, french, frensh, franch, frenc]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: de
+    english_name: German
+    endonym: Deutsch
+    aliases: [german, deutsch]
+    common_misspellings: [germen, german, germen]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: "'Dutch' is a different language (nl) — never alias it here."
+
+  - code: it
+    english_name: Italian
+    endonym: Italiano
+    aliases: [italian, italiano]
+    common_misspellings: [italain, itallian]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: pt
+    english_name: Portuguese
+    endonym: Português
+    aliases: [portuguese, portugues, brasileiro]
+    common_misspellings: [portugese, portugees, portuguee, portuguesse]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: ru
+    english_name: Russian
+    endonym: Русский
+    aliases: [russian, russkiy, russky]
+    common_misspellings: [russain, russion]
+    script: Cyrillic
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: zh
+    english_name: Mandarin
+    endonym: 中文
+    aliases: [mandarin, chinese, putonghua, guoyu, mandarinchinese]
+    common_misspellings: [mandrin, mandarine, mandarian, chinees]
+    script: Han
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: "English name is 'Mandarin'; 'Chinese' is treated as Mandarin here — Cantonese is separate (yue)."
+
+  - code: yue
+    english_name: Cantonese
+    endonym: 廣東話
+    aliases: [cantonese, yue, guangdonghua]
+    common_misspellings: [cantonise, cantoneese]
+    script: Han
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: ja
+    english_name: Japanese
+    endonym: 日本語
+    aliases: [japanese, nihongo]
+    common_misspellings: [japanse, japaneese]
+    script: Japanese
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: ko
+    english_name: Korean
+    endonym: 한국어
+    aliases: [korean, hangugo, hanguk]
+    common_misspellings: [koreean, korean]
+    script: Hangul
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: "'Koran' is a book, never a language."
+
+  - code: vi
+    english_name: Vietnamese
+    endonym: Tiếng Việt
+    aliases: [vietnamese, viet, tiengviet]
+    common_misspellings: [vietnamees, vietmanese]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: th
+    english_name: Thai
+    endonym: ไทย
+    aliases: [thai, siamois]
+    common_misspellings: [thia, thia]
+    script: Thai
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: "'Tai' is a language family, not this entry."
+
+  - code: id
+    english_name: Indonesian
+    endonym: Bahasa Indonesia
+    aliases: [indonesian, bahasa indonesia, indonesia]
+    common_misspellings: [indonesain, indonesion]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: ms
+    english_name: Malay
+    endonym: Bahasa Melayu
+    aliases: [malay, bahasa melayu, malaysian]
+    common_misspellings: [maley, malaay]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: fil
+    english_name: Filipino
+    endonym: Filipino
+    aliases: [filipino, tagalog, pilipino]
+    common_misspellings: [filipno, tagalong, tagaloog]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: "Tagalog is the basis of Filipino — treated as one entry."
+
+  - code: tr
+    english_name: Turkish
+    endonym: Türkçe
+    aliases: [turkish, turkce, turk]
+    common_misspellings: [turkich, turksh]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: fa
+    english_name: Persian
+    endonym: فارسی
+    aliases: [persian, farsi, dari, parsi]
+    common_misspellings: [farsii, persain, farsi]
+    script: Arabic
+    rtl: true
+    status: on_request
+    reviewed: false
+    notes: "Farsi is the endonym; Dari (Afghanistan) treated as the same entry."
+
+  - code: ps
+    english_name: Pashto
+    endonym: پښتو
+    aliases: [pashto, pushto, pashtu, pakhto]
+    common_misspellings: [pushtu, pashtoo]
+    script: Arabic
+    rtl: true
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: pa
+    english_name: Punjabi
+    endonym: ਪੰਜਾਬੀ
+    aliases: [punjabi, panjabi, gurmukhi]
+    common_misspellings: [punjab, punjabi, panjab]
+    script: Gurmukhi
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: gu
+    english_name: Gujarati
+    endonym: ગુજરાતી
+    aliases: [gujarati, gujerati]
+    common_misspellings: [gujrati, gujerathi]
+    script: Gujarati
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: mr
+    english_name: Marathi
+    endonym: मराठी
+    aliases: [marathi, marati, murathi]
+    common_misspellings: [marati, marathee]
+    script: Devanagari
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: ta
+    english_name: Tamil
+    endonym: தமிழ்
+    aliases: [tamil, tamizh, thamizh]
+    common_misspellings: [tamal, tamil]
+    script: Tamil
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: te
+    english_name: Telugu
+    endonym: తెలుగు
+    aliases: [telugu, telgu]
+    common_misspellings: [telgu, telungu]
+    script: Telugu
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: kn
+    english_name: Kannada
+    endonym: ಕನ್ನಡ
+    aliases: [kannada, kannad, canada?]
+    common_misspellings: [kanada, kannad, kannda]
+    script: Kannada
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: "'Canada' is a country — never alias it here."
+
+  - code: ml
+    english_name: Malayalam
+    endonym: മലയാളം
+    aliases: [malayalam, malyalam]
+    common_misspellings: [malyalam, malaylam]
+    script: Malayalam
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: ne
+    english_name: Nepali
+    endonym: नेपाली
+    aliases: [nepali, nepalese, gorkhali]
+    common_misspellings: [nepal, nepali]
+    script: Devanagari
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: si
+    english_name: Sinhala
+    endonym: සිංහල
+    aliases: [sinhala, sinhalese, cingalese]
+    common_misspellings: [sinhala, sinhal]
+    script: Sinhala
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: my
+    english_name: Burmese
+    endonym: မြန်မာ
+    aliases: [burmese, myanmar, bama]
+    common_misspellings: [burmes, bermese]
+    script: Myanmar
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: km
+    english_name: Khmer
+    endonym: ខ្មែរ
+    aliases: [khmer, cambodian]
+    common_misspellings: [khemer, kmers]
+    script: Khmer
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: lo
+    english_name: Lao
+    endonym: ລາວ
+    aliases: [lao, laotian]
+    common_misspellings: [laos, laotian]
+    script: Lao
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: mn
+    english_name: Mongolian
+    endonym: Монгол
+    aliases: [mongolian, mongol]
+    common_misspellings: [monglian, mongolia]
+    script: Cyrillic
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: sw
+    english_name: Swahili
+    endonym: Kiswahili
+    aliases: [swahili, kiswahili]
+    common_misspellings: [swahilli, swahil]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: am
+    english_name: Amharic
+    endonym: አማርኛ
+    aliases: [amharic, amharigna]
+    script: Ethiopic
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: so
+    english_name: Somali
+    endonym: Soomaali
+    aliases: [somali, somalia]
+    common_misspellings: [somalie, somali]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: ti
+    english_name: Tigrinya
+    endonym: ትግርኛ
+    aliases: [tigrinya, tigrigna]
+    common_misspellings: [tigrinyia, tigray]
+    script: Ethiopic
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: om
+    english_name: Oromo
+    endonym: Afaan Oromoo
+    aliases: [oromo, afaan oromo, oromiffa]
+    common_misspellings: [oromo, oroma]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: ha
+    english_name: Hausa
+    endonym: Hausa
+    aliases: [hausa]
+    common_misspellings: [housa, haussa]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: yo
+    english_name: Yoruba
+    endonym: Yorùbá
+    aliases: [yoruba, yorouba]
+    common_misspellings: [yorouba, yoruba]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: ig
+    english_name: Igbo
+    endonym: Igbo
+    aliases: [igbo, ibo]
+    common_misspellings: [igboo, ibo]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: zu
+    english_name: Zulu
+    endonym: isiZulu
+    aliases: [zulu, isizulu]
+    common_misspellings: [zuluu, zullu]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: af
+    english_name: Afrikaans
+    endonym: Afrikaans
+    aliases: [afrikaans, afrikaner]
+    common_misspellings: [afrikaans, africaans]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: he
+    english_name: Hebrew
+    endonym: עברית
+    aliases: [hebrew, ivrit]
+    common_misspellings: [hebrew, hebrew]
+    script: Hebrew
+    rtl: true
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: ku
+    english_name: Kurdish
+    endonym: Kurdî
+    aliases: [kurdish, kurdi, kurmanji, sorani, kurmanci]
+    common_misspellings: [kurdsh, kuridsh]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: "Covers Kurmanji and Sorani; Sorani is written in Arabic script and is RTL — handle case by case."
+
+  - code: hy
+    english_name: Armenian
+    endonym: Հայերեն
+    aliases: [armenian, hayeren]
+    common_misspellings: [armnenian, armenain]
+    script: Armenian
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: ka
+    english_name: Georgian
+    endonym: ქართული
+    aliases: [georgian, kartuli]
+    common_misspellings: [georgain, georgan]
+    script: Georgian
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: az
+    english_name: Azerbaijani
+    endonym: Azərbaycanca
+    aliases: [azerbaijani, azeri, azerbaijiani]
+    common_misspellings: [azerbijani, azerbhaijani]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: uz
+    english_name: Uzbek
+    endonym: Oʻzbekcha
+    aliases: [uzbek, uzbekcha, ozbek]
+    common_misspellings: [uzbak, uzbhek]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: kk
+    english_name: Kazakh
+    endonym: Қазақша
+    aliases: [kazakh, qazaq, kazak]
+    common_misspellings: [kazak, kazahk]
+    script: Cyrillic
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: pl
+    english_name: Polish
+    endonym: Polski
+    aliases: [polish, polski]
+    common_misspellings: [polsh, pollish]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: "'Polish' (language) must not be confused with 'to polish' — only a language cue or the slot context matches it."
+
+  - code: uk
+    english_name: Ukrainian
+    endonym: Українська
+    aliases: [ukrainian, ukrainskaya]
+    common_misspellings: [ukranian, ukrainian]
+    script: Cyrillic
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: ro
+    english_name: Romanian
+    endonym: Română
+    aliases: [romanian, romana, limba romana]
+    common_misspellings: [romainian, romenian]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: "'Roman' / 'Rome' are not this language."
+
+  - code: el
+    english_name: Greek
+    endonym: Ελληνικά
+    aliases: [greek, ellinika]
+    common_misspellings: [grek, greeek]
+    script: Greek
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: nl
+    english_name: Dutch
+    endonym: Nederlands
+    aliases: [dutch, nederlands, flemish]
+    common_misspellings: [duch, netherlands]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: "Distinct from German (de) — do not collapse the two."
+
+  - code: sv
+    english_name: Swedish
+    endonym: Svenska
+    aliases: [swedish, svenska]
+    common_misspellings: [swedsh, swedisch]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: nb
+    english_name: Norwegian
+    endonym: Norsk
+    aliases: [norwegian, norsk, bokmal]
+    common_misspellings: [norwejian, norvegian]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: "Bokmål (nb) and Nynorsk (nn) treated as one entry until the owner confirms."
+
+  - code: da
+    english_name: Danish
+    endonym: Dansk
+    aliases: [danish, dansk]
+    common_misspellings: [dannish, danis]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: fi
+    english_name: Finnish
+    endonym: Suomi
+    aliases: [finnish, suomi]
+    common_misspellings: [finish, finnsh]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: "'Finish' is an English verb — only a language cue or the slot context matches it."
+
+  - code: cs
+    english_name: Czech
+    endonym: Čeština
+    aliases: [czech, cestina, bohemian]
+    common_misspellings: [chech, czeck]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: hu
+    english_name: Hungarian
+    endonym: Magyar
+    aliases: [hungarian, magyar]
+    common_misspellings: [hungarien, hunagrian]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: bg
+    english_name: Bulgarian
+    endonym: Български
+    aliases: [bulgarian, balgarski]
+    common_misspellings: [bulgerian, bulgarain]
+    script: Cyrillic
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: sr
+    english_name: Serbian
+    endonym: Српски
+    aliases: [serbian, srpski]
+    common_misspellings: [serbain, servian]
+    script: Cyrillic
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: hr
+    english_name: Croatian
+    endonym: Hrvatski
+    aliases: [croatian, hrvatski]
+    common_misspellings: [croatain, croation]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: bs
+    english_name: Bosnian
+    endonym: Bosanski
+    aliases: [bosnian, bosanski]
+    common_misspellings: [bosnain, bosinan]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: sq
+    english_name: Albanian
+    endonym: Shqip
+    aliases: [albanian, shqip, shqiptar]
+    common_misspellings: [albanain, albanien]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: ""
+
+  - code: ht
+    english_name: Haitian Creole
+    endonym: Kreyòl ayisyen
+    aliases: [haitian creole, creole, haitian, kreyol]
+    common_misspellings: [haitain creole, creol]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: "Bare 'creole' maps here — [TODO: confirm which creole patients actually need]."
+
+  - code: sd
+    english_name: Sindhi
+    endonym: سنڌي
+    aliases: [sindhi, sindi]
+    common_misspellings: [sindhi, sindhy]
+    script: Arabic
+    rtl: true
+    status: on_request
+    reviewed: false
+    notes: "Added in Phase 3E so 'sindhi' cannot be mistaken for Hindi."
+
+  - code: syl
+    english_name: Sylheti
+    endonym: সিলেটি
+    aliases: [sylheti, sylheti bangla, sylhet]
+    common_misspellings: [syloty, sileti]
+    script: Bengali
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: "[TODO: confirm how to treat] Sylheti is often requested as 'Bengali'; it is a separate spoken variety written in Sylheti Nagri or Bengali script."
+
+  - code: ctg
+    english_name: Chittagonian
+    endonym: চাটগাঁইয়া
+    aliases: [chittagonian, chittagong, chatgaiya, chittagongian]
+    common_misspellings: [chittagongian, sitagonian]
+    script: Bengali
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: "[TODO: confirm how to treat] Chittagonian is a distinct spoken variety of the Chattogram area; usually booked as Bengali today."
+
+  - code: rhg
+    english_name: Rohingya
+    endonym: Ruáingga
+    aliases: [rohingya, ruaingga, rohinga]
+    common_misspellings: [rohinya, rohinga, rohynga]
+    script: Latin
+    rtl: false
+    status: on_request
+    reviewed: false
+    notes: "[TODO: confirm how to treat] Rohingya is written in Hanifi Rohingya, Arabic or Latin script — script and RTL handling need owner input."

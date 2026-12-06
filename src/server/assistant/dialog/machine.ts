@@ -12,6 +12,14 @@
  */
 import { assistantConfig } from "../config";
 import { classify } from "../rules/classify";
+import { isQuestionLike } from "../knowledge/answer";
+import {
+  languageQuestion,
+  languageReask,
+  onRequestSentence,
+  supportedList,
+  didYouMean,
+} from "./languagePair";
 import { decideReply, trailingSameIntentCount } from "../rules/reply";
 import { normalize } from "../rules/normalize";
 import { knowledgeReply, type KnowledgeAnswer } from "../knowledge/answer";
@@ -46,6 +54,7 @@ import {
   contactOf,
   maskContact,
   matchLanguagePair,
+  extractLanguageSlot,
   sanitizeUserText,
   type BookingFields,
 } from "./slots";
@@ -120,6 +129,9 @@ export type DialogOutcome = {
     flow: string;
     awaiting: string;
   };
+  /** Phase 3E (D.1/B): tappable options for the reply, when the manager has
+   * a closed set to offer (re-ask buttons, "did you mean X or Y?"). */
+  quickReplies?: string[];
 };
 
 /* ------------------------------------------------------------------ */
@@ -158,6 +170,63 @@ const BACK = /^(back|go back|previous|prev)(!|\.)?$/;
 const START_OVER = /\b(start over|start again|restart|from scratch)\b/;
 const BARE_CANCEL = /^(cancel|abort|stop|never mind|nevermind|forget it)( the| my)?( booking| appointment)?(!|\.)?$/;
 const CONTINUE = /^(continue|resume|keep going|go on|pick up where we left off)(!|\.)?$/;
+
+/* ---------- Phase 3E: language status, contact refusal, filler ---------- */
+
+/** D.4 — "ok", "ok take it", "hmm": not an answer, just filler. */
+const FILLER =
+  /^(?:ok|okay|k+|hmm+|hm+|mm+|uh+|um+|err*|alright|right|sure|fine|yeah|yep|ok take it|okay take it|take it|go on|and\?*)(?:\s+(?:then|so|ok|okay|take it))?[.!]*$/i;
+
+/** D.3 — refusing a phone number (the wording varies wildly in real chats). */
+const CONTACT_REFUSAL =
+  /\b(?:don'?t|do not|dont|doesn'?t|no|without|not)\s+(?:even\s+)?(?:have\s+|own\s+|got\s+)?(?:a\s+|any\s+|my\s+)?(?:phone|number|mobile|cell|telephone)\b|^(?:no|not?)\s*(?:phone|number|mobile|cell)$|can\s+i\s+(?:use|give|just\s+give)\s+(?:you\s+)?(?:my\s+)?e-?mail|(?:use|give)\s+(?:my\s+)?e-?mail\s+instead|(?:just\s+)?(?:my\s+)?e-?mail\s+(?:is\s+)?(?:fine|ok|okay|only)|only\s+(?:my\s+)?e-?mail/i;
+
+/** D.3 — refusing both channels at once. */
+const REFUSE_BOTH =
+  /\b(?:don'?t|do not|won'?t|not)\s+want\s+to\s+(?:give|share|leave)\s+(?:either|any|a\s+(?:phone|number)|contact)|\bneither\b|\bno\s+contact\b|i'?d\s+rather\s+not/i;
+
+/** D.4 — the pending question again, in different words. */
+const ALT_ASK: Record<string, string> = {
+  service: "On-site, phone, or video — which suits you?",
+  language: "Which two languages should I book for you? For example English and Bengali.",
+  date: "Which day should I put down for it?",
+  time: "What start time should I use?",
+  contact: "Where can the interpreter reach you — an email or a phone number?",
+  duration: "Roughly how long is the appointment?",
+  setting: "Is that at a clinic or a hospital?",
+  timezone: "Which timezone are you in?",
+  specialty: "Is there a specialty or visit reason, or shall I skip that?",
+  notes: "Anything I should pass on? Say skip and I'll leave it blank.",
+  alternative: "Which of those times works best?",
+  confirm: "Happy with those details? Say yes and I'll send it.",
+};
+
+/** D.1 — the "buttons" offered on a second miss for a slot. */
+const FIELD_BUTTONS: Record<string, string[]> = {
+  service: ["On-site", "Phone", "Video"],
+  language: [...["English"], "Bengali", "Arabic", "Another language"],
+  duration: ["30 minutes", "1 hour", "2 hours"],
+  setting: ["Clinic", "Hospital"],
+  timezone: ["Yes, use my local timezone"],
+  contact: ["Use my email", "Use my phone number"],
+  email: ["Try another email", "Use a phone number instead"],
+  phone: ["Try another number", "Use my email instead"],
+  date: ["Tomorrow", "Next Monday"],
+};
+
+function humanFieldName(field: string): string {
+  switch (field) {
+    case "service": return "service type";
+    case "language": return "two languages";
+    case "date": return "date";
+    case "time": return "time";
+    case "contact": return "contact details";
+    case "duration": return "duration";
+    case "setting": return "setting";
+    case "timezone": return "timezone";
+    default: return "detail";
+  }
+}
 /** Phase 3D (change 7): "my booking" lookup triggers (never a cancel phrase). */
 const MY_BOOKING =
   /\b(?:my|the|check|show|find|look up|status(?:\s+of)?|where(?:'s|\s+is)|what(?:'s|\s+is))\s+(?:the\s+)?(?:my\s+)?booking\b|\bbooking status\b/i;
@@ -182,12 +251,14 @@ function askText(field: string): string {
     case "service":
       return "What do you need — an on-site, phone, or video interpreter?";
     case "language":
-      return "Which two languages? For example English and Bengali.";
+      return languageQuestion();
     case "date":
       return "What date works for you? (for example: tomorrow, next Monday, or 12 Dec)";
     case "time":
       return "What time should it start? (for example: 3pm or 15:00)";
     case "contact":
+    case "email":
+    case "phone":
       return "What's the best email or phone number to reach you?";
     case "duration":
       return "About how long will it be? (say 30 minutes or 1 hour — or say yes for 1 hour)";
@@ -259,7 +330,13 @@ function describeFields(f: BookingFields): string {
 /* ------------------------------------------------------------------ */
 
 type Decision =
-  | { kind: "reply"; text: string; action: string }
+  | {
+      kind: "reply";
+      text: string;
+      action: string;
+      /** Phase 3E (D.1): tappable options offered with a re-ask */
+      quickReplies?: string[];
+    }
   | {
       kind: "tool";
       tool: string;
@@ -637,13 +714,15 @@ export async function runDialog(
   const mergeSlots = (slots: BookingFields) => {
     for (const [k, v] of Object.entries(slots)) {
       if (v === undefined) continue;
-      if (k === "language" && slots.languageSupported === false) continue;
+      if (k === "language" && slots.languageStatus === "unsupported") continue;
       (state.fields as Record<string, unknown>)[k] = v;
       delete state.fieldAttempts[k];
       if (k === "email" || k === "phone") delete state.fieldAttempts.contact;
     }
-    if (slots.language && slots.languageSupported) {
+    if (slots.language && slots.languageStatus !== "unsupported") {
       delete state.fieldAttempts.language;
+      // a new pair always needs its own request confirmation
+      if (slots.languageStatus === "on_request") delete state.fields.languageOnRequest;
     }
     // Phase 3D (change 5): service type answers the setting; tz is remembered
     if (state.fields.service && state.fields.service !== "on-site" && !state.fields.setting) {
@@ -656,6 +735,47 @@ export async function runDialog(
       delete state.fields.urgent;
       delete state.fields.leadTimeException;
     }
+  };
+
+  /**
+   * Phase 3E (A.3/B): what to say about a freshly resolved language pair.
+   *   on_request -> offer to send a request (and remember if they said yes)
+   *   supported  -> echo it once, then carry on with the next field
+   * Returns null when there is nothing to say.
+   */
+  const languagePrompt = (
+    slots: BookingFields,
+    echoIt: boolean,
+  ): Decision | null => {
+    if (!slots.language) return null;
+    if (
+      slots.languageStatus === "on_request" &&
+      !state.fields.languageOnRequest
+    ) {
+      const names = slots.languageOnRequestNames ?? [];
+      const sentence = onRequestSentence(names);
+      state.awaiting = "language_on_request";
+      state.pendingQuestion = sentence;
+      const echo = echoIt ? (slots.languageEcho ?? "") : "";
+      return {
+        kind: "reply",
+        text: `${echo} ${sentence}`.trim(),
+        action: "ask_language_request",
+        ...(echoIt ? { quickReplies: ["Yes, request it", "No, choose another"] } : {}),
+      };
+    }
+    if (slots.languageStatus === "supported" && echoIt) {
+      state.awaiting = "none";
+      const missing = firstMissingField(state.fields);
+      if (missing === "none") return null;
+      const next = askField(missing);
+      return {
+        kind: "reply",
+        text: `${slots.languageEcho ?? ""} ${next.kind === "reply" ? next.text : ""}`.trim(),
+        action: `ask_for_field:${missing}`,
+      };
+    }
+    return null;
   };
 
   const availabilityArgs = (): Record<string, unknown> => ({
@@ -911,6 +1031,48 @@ export async function runDialog(
       }
     }
 
+    /* Phase 3E (A.3): the user is answering "Want that?" for an on_request
+     * language. Yes -> continue and flag it for the team; No -> back to the
+     * language question. Anything else falls through to normal extraction. */
+    if (state.awaiting === "language_on_request") {
+      if (AFFIRM.test(n)) {
+        state.fields.languageOnRequest = true;
+        state.awaiting = "none";
+        state.pendingQuestion = null;
+        delete state.fieldAttempts.language;
+      } else if (NEG.test(n)) {
+        const names = state.fields.languageOnRequestNames ?? [];
+        clearField("language");
+        delete state.fields.languageOnRequest;
+        delete state.fields.languageOnRequestNames;
+        state.awaiting = "language";
+        const q = names.length
+          ? `No problem — I've taken ${names.join(" and ")} out. Which two languages shall I book? I have ${supportedList()} confirmed.`
+          : languageReask("No problem.");
+        state.pendingQuestion = q;
+        return { kind: "reply", text: q, action: "ask_for_field:language" };
+      }
+    }
+
+    /* Phase 3E (D.1): the third miss offers a human — the ticket is only
+     * created if the user accepts. */
+    if (state.awaiting === "human_offer") {
+      if (AFFIRM.test(n)) {
+        state.awaiting = "none";
+        return {
+          kind: "handoff",
+          reason: "user_requested_human",
+          apology: "Of course — I'm passing this to the team now.",
+          action: "handoff",
+        };
+      }
+      if (NEG.test(n)) {
+        state.awaiting = "none";
+        const missing = firstMissingField(state.fields);
+        return askField(missing === "none" ? "language" : missing);
+      }
+    }
+
     /* Phase 3D (change 5): default answers for duration / timezone */
     if (state.awaiting === "duration" && AFFIRM.test(n)) {
       state.fields.durationMinutes = 60;
@@ -943,22 +1105,92 @@ export async function runDialog(
       }
     }
 
+    /* Phase 3E (D.2/D.3): the pending contact question comes first. A phone
+     * refusal switches to email instead of re-asking the same question. */
+    const contactPending =
+      state.awaiting === "contact" || firstMissingField(state.fields) === "contact";
+    if (contactPending && !state.fields.email && !state.fields.phone) {
+      if (REFUSE_BOTH.test(n)) {
+        state.awaiting = "human_offer";
+        const q =
+          "I understand. I do need one way to reach you — an email or a phone number — so the interpreter can be told about this booking. If you'd rather not share either, I can pass you to a person instead. Want that?";
+        state.pendingQuestion = q;
+        return { kind: "reply", text: q, action: "offer_human" };
+      }
+      if (CONTACT_REFUSAL.test(n)) {
+        state.awaiting = "contact";
+        const q = "No problem, email works too. What's your email?";
+        state.pendingQuestion = q;
+        return { kind: "reply", text: q, action: "ask_for_field:contact" };
+      }
+    }
+
+    /* Phase 3E (D.4): filler is not an answer — repeat the pending question
+     * in other words instead of asking "where do we go from here". */
+    if (
+      FILLER.test(n) &&
+      state.awaiting !== "none" &&
+      state.awaiting !== "confirm" &&
+      !state.fields.languageOnRequest
+    ) {
+      const q = ALT_ASK[state.awaiting] ?? state.pendingQuestion;
+      if (q) {
+        state.pendingQuestion = q;
+        return { kind: "reply", text: q, action: "repeat_pending" };
+      }
+    }
+
     // 5) slot extraction
-    const { slots, issues } = extractSlots(text, now);
+    const { slots, issues } = extractSlots(text, now, {
+      expectsLanguage: state.awaiting === "language",
+    });
     const hadNew =
       Object.keys(slots).length > 0 || issues.length > 0;
     if (hadNew) mergeSlots(slots);
 
     if (issues.length > 0) {
       const issue = issues[0]!;
+      /* Phase 3E (D.1): miss 1 -> ask again with an example; miss 2 -> the
+       * same ask with buttons; miss 3 -> offer a human, and file a ticket
+       * only if the user accepts. */
       const attempts = state.fieldAttempts[issue.field] ?? 0;
       state.fieldAttempts[issue.field] = attempts + 1;
-      if (attempts >= assistantConfig.dialog.invalidFieldReasks) {
+      const miss = attempts + 1;
+      if (miss >= 3) {
+        state.awaiting = "human_offer";
+        const q = `I'm still not getting the ${humanFieldName(issue.field)} right. Want me to pass you to a person? (yes or no)`;
+        state.pendingQuestion = q;
+        return { kind: "reply", text: q, action: "offer_human" };
+      }
+      if (issue.field === "language") {
+        // Phase 3E (B): ambiguity is always confirmed, never silently guessed
+        const slot = extractLanguageSlot(text, { expectsLanguage: true });
+        state.awaiting = "language";
+        let q: string;
+        if (slot?.kind === "ambiguous" && (slot.candidates?.length ?? 0) > 0) {
+          q = `${didYouMean(slot.candidates ?? [])} Reply with the one you meant, or type the language again.`;
+        } else if (slot?.kind === "same") {
+          q = `${issue.reason} Which two languages should I book? For example English and Bengali.`;
+        } else {
+          q = `${issue.reason} I have ${supportedList()} confirmed — or type another language and I'll check.`;
+        }
+        state.pendingQuestion = q;
         return {
-          kind: "handoff",
-          reason: "invalid_value_repeated",
-          apology: "I'm sorry — I still can't get that detail right, so I've passed this to the team.",
-          action: "handoff",
+          kind: "reply",
+          text: q,
+          action: "ask_for_field:language",
+          ...(miss === 2 ? { quickReplies: FIELD_BUTTONS.language ?? [] } : {}),
+        };
+      }
+      if (miss === 2) {
+        const q = `${issue.reason} ${askText(issue.field)}`;
+        state.awaiting = issue.field as DialogState["awaiting"];
+        state.pendingQuestion = q;
+        return {
+          kind: "reply",
+          text: q,
+          action: `ask_for_field:${issue.field}`,
+          ...(FIELD_BUTTONS[issue.field] ? { quickReplies: FIELD_BUTTONS[issue.field]! } : {}),
         };
       }
       const ask = askField(issue.field);
@@ -968,6 +1200,12 @@ export async function runDialog(
         action: `ask_for_field:${issue.field}`,
       };
     }
+
+    /* Phase 3E (A.3/B): a language answer is echoed once. Confirmed pair ->
+     * straight on to the next field; on_request pair -> offer to send a
+     * request before anything else happens. */
+    const langPrompt = languagePrompt(slots, state.awaiting === "language" || state.flow === "booking");
+    if (langPrompt) return langPrompt;
 
     /* Phase 3D (change 5): optional specialty / notes answers */
     if (state.awaiting === "specialty" || state.awaiting === "notes") {
@@ -1563,16 +1801,11 @@ export async function runDialog(
       state.awaiting = "none";
       const { slots, issues } = extractSlots(clean, now);
       mergeSlots(slots);
-      if (issues.length > 0) {
-        const issue = issues[0]!;
-        state.fieldAttempts[issue.field] = 1;
-        const ask = askField(issue.field);
-        return {
-          kind: "reply",
-          text: `${issue.reason} ${ask.kind === "reply" ? ask.text : askText(issue.field)}`,
-          action: `ask_for_field:${issue.field}`,
-        };
-      }
+      // Phase 3E: issues (ambiguous / unknown language, bad date…) and the
+      // on_request offer are handled by exactly one code path.
+      if (issues.length > 0) return bookingTurn(null);
+      const prompt = languagePrompt(slots, true);
+      if (prompt) return prompt;
       const missing = firstMissingField(state.fields);
       if (missing !== "none") return askField(missing);
       const futureIssue = checkFutureOrAsk();
@@ -1676,6 +1909,8 @@ export async function runDialog(
 
   /* ---------- main loop ---------- */
   let terminal: string | null = null;
+  /** Phase 3E: options offered with the final reply */
+  let terminalButtons: string[] | undefined;
   let lastTool: { name: string; result: ToolResult; decision: Decision } | null = null;
 
   /** Phase 3C (fix 3): the short "already handed off" notice (with ticket id). */
@@ -1810,6 +2045,7 @@ export async function runDialog(
 
     if (decision.kind === "reply") {
       terminal = decision.text;
+      if (decision.quickReplies?.length) terminalButtons = decision.quickReplies;
       break;
     }
 
@@ -2031,7 +2267,9 @@ export async function runDialog(
 
     if (state.flow === "booking") {
       // booking turn with no pending tool result: check off-topic first
-      const { slots, issues } = extractSlots(clean, now);
+      const { slots, issues } = extractSlots(clean, now, {
+        expectsLanguage: state.awaiting === "language",
+      });
       const isCommandish =
         START_OVER.test(normalize(clean)) ||
         BARE_CANCEL.test(normalize(clean)) ||
@@ -2045,9 +2283,16 @@ export async function runDialog(
         (state.awaiting === "timezone" && AFFIRM.test(normalize(clean))) ||
         (state.awaiting === "setting" &&
           (AFFIRM.test(normalize(clean)) || NEG.test(normalize(clean)))) ||
-        state.awaiting === "specialty" ||
-        state.awaiting === "notes" ||
+        // Phase 3E (D.2): a question is not an answer — specialty/notes only
+        // swallow text that does not look like a question of its own.
+        (state.awaiting === "specialty" && !isQuestionLike(clean)) ||
+        (state.awaiting === "notes" && !isQuestionLike(clean)) ||
         (state.awaiting === "alternative" && parseTime(clean, now) !== null) ||
+        state.awaiting === "language_on_request" ||
+        state.awaiting === "human_offer" ||
+        (state.awaiting === "contact" &&
+          (CONTACT_REFUSAL.test(normalize(clean)) || REFUSE_BOTH.test(normalize(clean)))) ||
+        (FILLER.test(normalize(clean)) && Boolean(state.pendingQuestion)) ||
         Object.keys(slots).length > 0 ||
         issues.length > 0;
       if (!isCommandish) {
@@ -2266,6 +2511,7 @@ export async function runDialog(
     text: outText,
     state,
     steps,
+    ...(terminalButtons ? { quickReplies: terminalButtons } : {}),
     debug: {
       intent,
       confidence,
