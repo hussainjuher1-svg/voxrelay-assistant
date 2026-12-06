@@ -291,6 +291,75 @@ describe("availability + alternatives (task 4)", () => {
   });
 });
 
+describe("summary edits (Phase 3D change 6)", () => {
+  async function toConfirm(h: Harness) {
+    await h.send("book a Bengali phone interpreter tomorrow at 3pm");
+    await h.send("user@example.com");
+    await h.send("yes"); // duration
+    await h.send("yes"); // timezone
+    await h.send("skip"); // specialty
+    await h.send("skip"); // notes
+  }
+
+  it('"change time" at the summary re-asks the time and returns to it', async () => {
+    const h = harness();
+    await toConfirm(h);
+    const r = await h.send("change time");
+    expect(r.text).toContain("What time");
+    expect(h.state.fields.time).toBeUndefined();
+    expect(h.state.fields.date).toBe("2026-12-07"); // other fields intact
+    expect(h.state.awaiting).toBe("time");
+    const back = await h.send("4pm");
+    expect(back.text).toContain("booking summary");
+    expect(back.text).toContain("16:00");
+    expect(h.state.awaiting).toBe("confirm");
+  });
+
+  it('"change language" at the summary re-asks the language pair', async () => {
+    const h = harness();
+    await toConfirm(h);
+    const r = await h.send("change language");
+    expect(r.text).toContain("two languages");
+    expect(h.state.fields.language).toBeUndefined();
+    expect(h.state.awaiting).toBe("language");
+    const back = await h.send("Arabic to English");
+    expect(back.text).toContain("booking summary");
+    expect(h.state.fields.language).toBe("Arabic to English");
+    expect(h.state.awaiting).toBe("confirm");
+  });
+
+  it('"go back" at the summary re-asks the last form field', async () => {
+    const h = harness();
+    await toConfirm(h);
+    const r = await h.send("go back");
+    expect(r.text).toContain("timezone");
+    expect(h.state.awaiting).toBe("timezone");
+    expect(h.state.fields.service).toBe("phone"); // the rest is kept
+    expect(h.state.pendingConfirm).toBeNull();
+  });
+
+  it('"cancel" at the summary drops the request without booking', async () => {
+    const h = harness();
+    await toConfirm(h);
+    const r = await h.send("cancel");
+    expect(r.text).toContain("Nothing was booked");
+    expect(h.store.all()).toHaveLength(0);
+    expect(h.state.flow).toBe("none");
+    expect(h.state.fields).toEqual({});
+  });
+
+  it('"start over" at the summary clears everything and asks the first field', async () => {
+    const h = harness();
+    await toConfirm(h);
+    const r = await h.send("start over");
+    expect(r.text).toContain("Starting over");
+    expect(r.text).toContain("on-site, phone, or video");
+    expect(h.state.fields).toEqual({});
+    expect(h.state.awaiting).toBe("service");
+    expect(h.store.all()).toHaveLength(0);
+  });
+});
+
 describe("cancel flow (task 4/5)", () => {
   it("asks id then contact, confirms, cancels", async () => {
     const store = new MemoryBookingStore();
