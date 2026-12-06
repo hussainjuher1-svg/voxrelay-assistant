@@ -68,7 +68,13 @@ describe("Phase 4 (1–2): training set + statistical classifier", () => {
   it("training data: every real intent has ≥15 examples (slang/typos/romanized included)", () => {
     const byIntent = new Map<string, number>();
     for (const r of train) byIntent.set(r.intent, (byIntent.get(r.intent) ?? 0) + 1);
-    const real = loadIntents().map((i) => i.id);
+    // Phase 3E: the two health intents are answered by fixed safety text in
+    // dialog/safety.ts and are never produced by reply variants, so they are
+    // deliberately rule-only and absent from the statistical training set.
+    const SAFETY_ONLY = new Set(["user_unwell", "medicine_question"]);
+    const real = loadIntents()
+      .map((i) => i.id)
+      .filter((id) => !SAFETY_ONLY.has(id));
     for (const id of real) {
       expect(byIntent.get(id) ?? 0, `intent ${id}`).toBeGreaterThanOrEqual(15);
     }

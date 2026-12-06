@@ -1,0 +1,53 @@
+# Phase 3E (E.1): someone says they are unwell.
+#
+# Safety intent: the reply NEVER diagnoses, doses or treats. It says what the
+# assistant is, points at a doctor or emergency services, and offers an
+# interpreter for the visit. The wording lives in dialog/safety.ts.
+id: user_unwell
+label: "feeling unwell"
+priority: 96
+patterns:
+  - sick
+  - i m sick
+  - i am sick
+  - feel sick
+  - i feel sick
+  - feeling sick
+  - unwell
+  - i m unwell
+  - not feeling well
+  - i dont feel well
+  - i feel bad
+  - i have fever
+  - i ve got fever
+  - fever
+  - i have a fever
+  - i am ill
+  - feeling ill
+  - i feel ill
+  - vomiting
+  - i am in pain
+  - i have pain
+  - hurt
+  - i cant breathe
+  - my child is sick
+  - my mother is sick
+  - my father is sick
+examples:
+  - i m sick now
+  - i feel sick now
+  - i have fever
+  - sick
+  - i'm not feeling well
+variants:
+  casual:
+    - "I'm sorry you're feeling unwell."
+    - "Sorry to hear that — I hope you feel better soon."
+    - "That sounds rough. I'm sorry."
+  formal:
+    - "I'm sorry to hear that you're unwell."
+    - "I'm sorry you're not feeling well."
+    - "I'm sorry to hear that."
+  escalated:
+    - "I'm sorry — I really can't help with the medical side, but I can get you a person."
+    - "I'm sorry. If you'd like a human to help with this, use the Talk to a human button."

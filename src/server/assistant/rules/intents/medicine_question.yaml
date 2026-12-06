@@ -1,0 +1,60 @@
+# Phase 3E (E.2): someone asks about a medicine, a dose, or whether to take it.
+#
+# Safety intent: the reply NEVER advises on medicines or doses. It says so,
+# points at a pharmacist or doctor, and offers an interpreter for a pharmacy
+# or clinic visit. Drug names are matched against data/drug_names.yaml
+# ([TODO: confirm with owner] — generic names only).
+id: medicine_question
+label: "medicines"
+priority: 94
+patterns:
+  - dose
+  - dosage
+  - dosing
+  - how much should i take
+  - how many should i take
+  - should i take
+  - should i stop
+  - should i start
+  - can i take
+  - is it safe to take
+  - side effect
+  - side effects
+  - overdose
+  - medicine
+  - medicines
+  - medication
+  - medications
+  - tablet
+  - tablets
+  - pill
+  - pills
+  - capsule
+  - syrup
+  - antibiotic
+  - antibiotics
+  - painkiller
+  - painkillers
+  - paracetamol
+  - parastamol
+  - acetaminophen
+  - ibuprofen
+  - aspirin
+  - mg
+examples:
+  - what dose of paracetamol
+  - should I stop my medicine
+  - i mean parastamol
+  - can i take ibuprofen with this
+variants:
+  casual:
+    - "I can't advise on medicines or doses."
+    - "That one's for a pharmacist or doctor, not me."
+    - "I'm not the right one for medicine questions."
+  formal:
+    - "I'm not able to advise on medicines or doses."
+    - "Medicine and dose questions are outside what I can answer."
+    - "I'm not able to advise on that."
+  escalated:
+    - "I can't advise on medicines — a pharmacist or doctor can, and I can book an interpreter for that visit."
+    - "I'm not able to help with dosing at all, but I can get an interpreter for you."

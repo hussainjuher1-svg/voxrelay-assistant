@@ -118,6 +118,12 @@ export const assistantConfig = {
     /** A known-valid number in the default region, shown as an example. */
     // [TODO: confirm example number]
     examplePhone: "01712345678",
+    /**
+     * Phase 3E (E.1): quoted when someone says they are unwell and it sounds
+     * urgent. Never a substitute for local advice.
+     */
+    // [TODO: confirm emergency number]
+    emergencyNumber: "999",
   },
   /**
    * Rules engine (Phase 1) — all thresholds for the no-LLM path.

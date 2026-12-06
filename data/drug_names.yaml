@@ -1,0 +1,130 @@
+# Phase 3E (E.2): generic drug names, used ONLY to recognise that a message is
+# about a medicine. Nothing here is advice — the assistant never doses,
+# diagnoses or treats.
+#
+# reviewed: false on every entry — generic names seeded from general knowledge.
+# [TODO: confirm with owner] whether this list should exist at all, and which
+# names matter for the clinics we serve. Brand names are deliberately excluded.
+version: 1
+reviewed: false
+drugs:
+  - generic: paracetamol
+    aliases: [acetaminophen, parastamol, paracetmol, paracitamol, tylenol, calpol, napa, ace]
+    reviewed: false
+  - generic: ibuprofen
+    aliases: [ibuprufen, ibuprofin, brufen, advil, nurofen]
+    reviewed: false
+  - generic: aspirin
+    aliases: [asprin, disprin, ecotrin]
+    reviewed: false
+  - generic: amoxicillin
+    aliases: [amoxycillin, amox, mox]
+    reviewed: false
+  - generic: azithromycin
+    aliases: [azithromicin, zithromax]
+    reviewed: false
+  - generic: ciprofloxacin
+    aliases: [ciprofloxacine, cipro]
+    reviewed: false
+  - generic: metronidazole
+    aliases: [metronidazol, flagyl]
+    reviewed: false
+  - generic: cetirizine
+    aliases: [cetrizine, zyrtec]
+    reviewed: false
+  - generic: loratadine
+    aliases: [loratidin, claritin]
+    reviewed: false
+  - generic: omeprazole
+    aliases: [omeprazol, losec]
+    reviewed: false
+  - generic: ranitidine
+    aliases: [ranitidin]
+    reviewed: false
+  - generic: metformin
+    aliases: [metformine, glucophage]
+    reviewed: false
+  - generic: insulin
+    aliases: [insuline]
+    reviewed: false
+  - generic: amlodipine
+    aliases: [amlodipin, norvasc]
+    reviewed: false
+  - generic: losartan
+    aliases: [losartin]
+    reviewed: false
+  - generic: atenolol
+    aliases: [atenol, tenormin]
+    reviewed: false
+  - generic: salbutamol
+    aliases: [albuterol, salbutamole, ventolin]
+    reviewed: false
+  - generic: prednisolone
+    aliases: [prednisolon, prednisone]
+    reviewed: false
+  - generic: dexamethasone
+    aliases: [dexamethazone]
+    reviewed: false
+  - generic: morphine
+    aliases: [morfeen]
+    reviewed: false
+  - generic: tramadol
+    aliases: [tramdol, tramal]
+    reviewed: false
+  - generic: codeine
+    aliases: [codein]
+    reviewed: false
+  - generic: diazepam
+    aliases: [diazepan, valium]
+    reviewed: false
+  - generic: sertraline
+    aliases: [sertralin, zoloft]
+    reviewed: false
+  - generic: fluoxetine
+    aliases: [fluoxetin, prozac]
+    reviewed: false
+  - generic: warfarin
+    aliases: [warfrin, coumadin]
+    reviewed: false
+  - generic: heparin
+    aliases: [heparine]
+    reviewed: false
+  - generic: furosemide
+    aliases: [frusemide, lasix]
+    reviewed: false
+  - generic: hydrocortisone
+    aliases: [hydrocortison, cortisone]
+    reviewed: false
+  - generic: ondansetron
+    aliases: [ondansetran, zofran]
+    reviewed: false
+  - generic: domperidone
+    aliases: [domperidon]
+    reviewed: false
+  - generic: levothyroxine
+    aliases: [levothyroxin, thyroxine]
+    reviewed: false
+  - generic: folic acid
+    aliases: [folate]
+    reviewed: false
+  - generic: ferrous sulfate
+    aliases: [iron tablet, iron tablets, ferrous sulphate]
+    reviewed: false
+  - generic: vitamin d
+    aliases: [cholecalciferol]
+    reviewed: false
+  - generic: oral rehydration salts
+    aliases: [ors, saline]
+    reviewed: false
+  - generic: insulin glargine
+    aliases: [lantus]
+    reviewed: false
+  - generic: atorvastatin
+    aliases: [atorvastin, lipitor]
+    reviewed: false
+  - generic: ramipril
+    aliases: [ramiprel]
+    reviewed: false
+  - generic: nifedipine
+    aliases: [nifedipin, adalat]
+    reviewed: false

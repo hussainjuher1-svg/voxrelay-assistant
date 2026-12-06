@@ -14,6 +14,13 @@ import { assistantConfig } from "../config";
 import { classify } from "../rules/classify";
 import { isQuestionLike } from "../knowledge/answer";
 import {
+  findDrug,
+  medicineReply,
+  missingTermReply,
+  unwellReply,
+} from "./safety";
+import { log } from "../../lib/logger";
+import {
   languageQuestion,
   languageReask,
   onRequestSentence,
@@ -214,6 +221,27 @@ const FIELD_BUTTONS: Record<string, string[]> = {
   date: ["Tomorrow", "Next Monday"],
 };
 
+/**
+ * Phase 3E (E.3): "i mean X" / "no, i meant X" — a correction of the last term.
+ * Returns the term, stripped of quotes and trailing punctuation.
+ */
+function correctionTarget(text: string): string | null {
+  const m = String(text ?? "")
+    .trim()
+    .match(
+      /^(?:no[,.\s]+)?(?:sorry[,.]?\s+)?(?:i\s+(?:mean|meant)|i\s+was\s+asking\s+about|i\s+said)\s+(.{2,60})$/i,
+    );
+  if (!m || !m[1]) return null;
+  const term = m[1]
+    .replace(/^(?:the\s+)?(?:term|word)\s+/i, "")
+    .replace(/[.?!,;:]+$/g, "")
+    .replace(/^["'“”]|["'“”]$/g, "")
+    .trim();
+  if (!term || term.split(/\s+/).length > 4) return null;
+  if (/^(?:it|that|this|you|yes|no|ok|okay)$/i.test(term)) return null;
+  return term;
+}
+
 function humanFieldName(field: string): string {
   switch (field) {
     case "service": return "service type";
@@ -336,6 +364,8 @@ type Decision =
       action: string;
       /** Phase 3E (D.1): tappable options offered with a re-ask */
       quickReplies?: string[];
+      /** Phase 3E (E): a safety answer is never shortened mid-flow */
+      fullText?: boolean;
     }
   | {
       kind: "tool";
@@ -557,6 +587,98 @@ export async function runDialog(
 
   /* ---------- shared: answer an off-topic / idle message ---------- */
   const decideIdle = (current: string): Decision => {
+    /* Phase 3E (E): safety answers come first and are never shortened.
+     * No dosing, no diagnosis, no treatment — only a route to a clinician and
+     * an offer to book an interpreter. */
+    if (intent === "user_unwell") {
+      push({
+        step: "build_reply",
+        action: "safety_unwell",
+        durationMs: 0,
+        success: true,
+      });
+      return {
+        kind: "reply",
+        text: unwellReply(),
+        action: "safety_unwell",
+        fullText: true,
+        quickReplies: ["Book an interpreter", "No thanks"],
+      };
+    }
+    if (intent === "medicine_question") {
+      const drug = findDrug(current);
+      push({
+        step: "build_reply",
+        action: "safety_medicine",
+        durationMs: 0,
+        success: true,
+        ...(drug ? { note: `drug=${drug}` } : {}),
+      });
+      return {
+        kind: "reply",
+        text: medicineReply(drug),
+        action: "safety_medicine",
+        fullText: true,
+        quickReplies: ["Book an interpreter", "No thanks"],
+      };
+    }
+
+    /* Phase 3E (E.3): "i mean X" re-runs the lookup on X and nothing else.
+     * A still-unknown term is named, logged and never answered with an
+     * unrelated glossary entry. */
+    const correction = correctionTarget(current);
+    if (correction) {
+      const drug = findDrug(correction);
+      if (drug) {
+        push({
+          step: "build_reply",
+          action: "correction_medicine",
+          durationMs: 0,
+          success: true,
+          note: `drug=${drug}`,
+        });
+        return {
+          kind: "reply",
+          text: medicineReply(drug),
+          action: "safety_medicine",
+          fullText: true,
+          quickReplies: ["Book an interpreter", "No thanks"],
+        };
+      }
+      const kb = knowledgeReply(correction, null, {
+        excludeFileIds: excludedFileIds(),
+      });
+      if (kb) {
+        push({
+          step: "build_reply",
+          action: "correction_lookup",
+          durationMs: 0,
+          success: true,
+          note: `entry=${kb.debug.entryId ?? "none"}`,
+        });
+        return {
+          kind: "reply",
+          text: kb.text,
+          action: "correction_answer",
+          fullText: true,
+        };
+      }
+      // still unknown: say so, log the gap, offer the interpreter
+      log("missing_term", { term: correction.slice(0, 60) });
+      push({
+        step: "build_reply",
+        action: "missing_term",
+        durationMs: 0,
+        success: true,
+      });
+      return {
+        kind: "reply",
+        text: missingTermReply(correction),
+        action: "missing_term",
+        fullText: true,
+      };
+    }
+
     const trailing = trailingSameIntentCount(history, intent);
     if (intent === "unknown") {
       // Phase 3C (fix 4): gibberish gets a friendly nudge — never a handoff,
@@ -1872,6 +1994,14 @@ export async function runDialog(
   const offTopicDecision = async (): Promise<Decision> => {
     const d = decideIdle(clean);
     if (d.kind === "handoff") return d;
+    if (d.kind === "reply" && d.fullText) {
+      const follow = followLine();
+      return {
+        ...d,
+        text: follow ? `${d.text}${follow}` : d.text,
+        action: "reply_and_return",
+      };
+    }
     if (d.kind === "tool") {
       // knowledge retrieval, then append the pending question
       return { ...d, action: "retrieve_and_return", backSuffix: followLine() };
