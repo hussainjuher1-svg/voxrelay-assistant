@@ -13,3 +13,4 @@ uploads/
 
 # local booking store (Phase 3, JSON file behind BookingStore interface)
 data/
+!src/server/assistant/rules/data/

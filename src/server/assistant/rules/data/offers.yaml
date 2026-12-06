@@ -1,0 +1,10 @@
+# Options the assistant offers from the capabilities reply
+# ("I can help with questions about bookings, the interpreting profession,
+# and how VoxRelay works."). The next user message is matched against these
+# labels FIRST (Phase 3B, fix 6).
+- label: bookings
+  query: how to book
+- label: the interpreting profession
+  query: the interpreting profession
+- label: how VoxRelay works
+  query: what is voxrelay

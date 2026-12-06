@@ -1,0 +1,21 @@
+# UI path info used by the help_locate intent (Phase 3B, fix 7).
+# Facts verified against the repo: the app is a single-page chat on the home
+# page (/), the Talk-to-a-human button sits under the chat, staff admin is
+# at /admin. Anything not confirmed stays as a TODO below, and the reply
+# answers honestly with a short way to reach a human.
+paths:
+  - id: chat
+    label: Chat
+    where: "The chat is this page — the home page (/). Type your question here."
+  - id: talk-to-human
+    label: Talk to a human
+    where: "The Talk to a human button under the chat box raises a ticket immediately."
+  - id: admin
+    label: Admin (staff)
+    where: "Staff document admin lives at /admin."
+  - id: bookings-overview
+    label: Where my bookings live
+    where: "[TODO: confirm UI path] No bookings page exists in the app yet — use Talk to a human to get booking details."
+  - id: invoices
+    label: Invoices
+    where: "[TODO: confirm UI path] Invoices are not visible in the app yet — use Talk to a human."
