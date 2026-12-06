@@ -7,3 +7,6 @@ coverage/
 .env.local
 *.tsbuildinfo
 npm-debug.log*
+
+# user uploads (not part of the repo)
+uploads/

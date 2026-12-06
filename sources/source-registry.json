@@ -1,0 +1,138 @@
+{
+  "$comment": "Provenance for every seed document ingested by `npm run db:seed`. All entries are SAMPLE placeholder content — not VoxRelay policy, not medical advice, not third-party licensed material. Real documents get added here (with source URL and license) before upload through the same §9 pipeline.",
+  "version": 1,
+  "entries": [
+    {
+      "id": "booking-basics",
+      "file": "src/db/seed-docs/booking-basics.md",
+      "title": "Booking an Interpreter (SAMPLE)",
+      "category": "booking",
+      "language": "en",
+      "visibility": "public",
+      "version": 1,
+      "phase": null,
+      "source": "SAMPLE — written for this repository",
+      "license": "placeholder — not policy"
+    },
+    {
+      "id": "cancellation-policy",
+      "file": "src/db/seed-docs/cancellation-policy.md",
+      "title": "Cancellation Policy (SAMPLE)",
+      "category": "booking",
+      "language": "en",
+      "visibility": "public",
+      "version": 1,
+      "phase": null,
+      "source": "SAMPLE — written for this repository",
+      "license": "placeholder — not policy"
+    },
+    {
+      "id": "supported-languages",
+      "file": "src/db/seed-docs/supported-languages.md",
+      "title": "Supported Languages (SAMPLE)",
+      "category": "platform_policy",
+      "language": "en",
+      "visibility": "public",
+      "version": 1,
+      "phase": null,
+      "source": "SAMPLE — written for this repository",
+      "license": "placeholder — not policy"
+    },
+    {
+      "id": "pricing-structure",
+      "file": "src/db/seed-docs/pricing-structure.md",
+      "title": "Pricing Structure (SAMPLE)",
+      "category": "pricing",
+      "language": "en",
+      "visibility": "public",
+      "version": 1,
+      "phase": null,
+      "source": "SAMPLE — written for this repository",
+      "license": "placeholder — not policy"
+    },
+    {
+      "id": "code-of-ethics",
+      "file": "src/db/seed-docs/code-of-ethics.md",
+      "title": "Interpreter Code of Ethics — Summary (SAMPLE)",
+      "category": "ethics",
+      "language": "en",
+      "visibility": "public",
+      "version": 1,
+      "phase": "Phase 2 — medical interpreting knowledge",
+      "source": "SAMPLE — informed by public interpreter-ethics literature; no text copied",
+      "license": "placeholder — not policy"
+    },
+    {
+      "id": "modes-of-interpreting",
+      "file": "src/db/seed-docs/modes-of-interpreting.md",
+      "title": "Modes of Interpreting (SAMPLE)",
+      "category": "interpreter_guide",
+      "language": "en",
+      "visibility": "public",
+      "version": 1,
+      "phase": "Phase 2 — medical interpreting knowledge",
+      "source": "SAMPLE — written for this repository",
+      "license": "placeholder — not policy"
+    },
+    {
+      "id": "medical-glossary",
+      "file": "src/db/seed-docs/medical-glossary.md",
+      "title": "Medical Interpreting Glossary (SAMPLE)",
+      "category": "glossary",
+      "language": "en",
+      "visibility": "public",
+      "version": 1,
+      "phase": "Phase 1 — medical terminology foundation",
+      "source": "SAMPLE — written for this repository",
+      "license": "placeholder — not policy"
+    },
+    {
+      "id": "escalation-support",
+      "file": "src/db/seed-docs/escalation-support.md",
+      "title": "Escalation and Support (SAMPLE)",
+      "category": "faq",
+      "language": "en",
+      "visibility": "public",
+      "version": 1,
+      "phase": null,
+      "source": "SAMPLE — written for this repository",
+      "license": "placeholder — not policy"
+    },
+    {
+      "id": "medical-terminology",
+      "file": "src/db/seed-docs/medical-terminology.md",
+      "title": "Medical Terminology Foundation (SAMPLE)",
+      "category": "glossary",
+      "language": "en",
+      "visibility": "public",
+      "version": 1,
+      "phase": "Phase 1 — medical terminology foundation",
+      "source": "SAMPLE — concepts with plain explanations; no clinical authority",
+      "license": "placeholder — not policy"
+    },
+    {
+      "id": "hospital-workflow",
+      "file": "src/db/seed-docs/hospital-workflow.md",
+      "title": "Hospital Communication Workflow (SAMPLE)",
+      "category": "interpreter_guide",
+      "language": "en",
+      "visibility": "public",
+      "version": 1,
+      "phase": "Phase 2 — medical interpreting knowledge",
+      "source": "SAMPLE — written for this repository",
+      "license": "placeholder — not policy"
+    },
+    {
+      "id": "conversation-phrases",
+      "file": "src/db/seed-docs/conversation-phrases.md",
+      "title": "Patient-Provider Conversation Phrases (SAMPLE)",
+      "category": "glossary",
+      "language": "en",
+      "visibility": "public",
+      "version": 1,
+      "phase": "Phase 3 — medical conversation vocabulary",
+      "source": "SAMPLE — written for this repository",
+      "license": "placeholder — not policy"
+    }
+  ]
+}

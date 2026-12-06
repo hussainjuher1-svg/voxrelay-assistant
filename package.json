@@ -16,10 +16,12 @@
   },
   "dependencies": {
     "drizzle-orm": "^0.44.0",
+    "mammoth": "^1.13.1",
     "next": "^15.3.0",
     "postgres": "^3.4.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "unpdf": "^2.2.3",
     "zod": "^3.24.0"
   },
   "devDependencies": {

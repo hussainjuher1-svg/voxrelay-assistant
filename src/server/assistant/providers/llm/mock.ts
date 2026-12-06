@@ -5,6 +5,9 @@ import type {
   TokenUsage,
 } from "../types";
 import { ProviderError } from "../types";
+import { estimateTokens } from "../../../lib/tokens";
+
+export { estimateTokens };
 
 /**
  * Deterministic mock LLM (§11): canned conversational replies, no network.
@@ -28,10 +31,6 @@ export function fnv1a(text: string): number {
     h = Math.imul(h, 0x01000193);
   }
   return h >>> 0;
-}
-
-export function estimateTokens(text: string): number {
-  return Math.max(1, Math.ceil(text.length / 4));
 }
 
 function pickReply(lastUserMessage: string): string {

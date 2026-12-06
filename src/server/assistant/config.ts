@@ -67,6 +67,14 @@ export const assistantConfig = {
   upload: {
     maxBytes: 10 * 1024 * 1024,
   },
+  /** §9: chunking and embedding pipeline. */
+  ingest: {
+    chunkTargetMinTokens: 500,
+    chunkTargetMaxTokens: 800,
+    chunkOverlapPct: 12,
+    embedBatchSize: 32,
+    embedMaxAttempts: 3,
+  },
   /** §13: per-mode sampling temperature. */
   temperature: {
     platform_fact: 0.2,

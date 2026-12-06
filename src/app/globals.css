@@ -325,3 +325,121 @@ select {
     max-width: 92%;
   }
 }
+
+/* ---------- Admin ---------- */
+
+.admin-page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 3rem;
+}
+
+.admin-page h1 {
+  font-size: 1.3rem;
+  margin: 0 0 0.25rem;
+}
+
+.admin-note {
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin-top: 0;
+}
+
+.admin-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem;
+  margin: 1rem 0;
+}
+
+.admin-card h2 {
+  font-size: 1rem;
+  margin: 0 0 0.75rem;
+}
+
+.admin-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.admin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.admin-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  flex: 1;
+  min-width: 140px;
+}
+
+.admin-form input,
+.admin-form select {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.45rem 0.55rem;
+  background: var(--bg);
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.admin-table th,
+.admin-table td {
+  text-align: left;
+  padding: 0.5rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.admin-actions {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.btn-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.badge-active { background: #e5f4e8; color: #1c6b2f; }
+.badge-processing { background: #fff3cd; color: #7a5b00; }
+.badge-failed { background: #fdecea; color: var(--danger); }
+.badge-superseded { background: #ececec; color: #555; }
+.badge-draft { background: #e8eefc; color: var(--accent); }
+
+.admin-notice {
+  background: #e5f4e8;
+  border: 1px solid #bfe3c8;
+  color: #1c6b2f;
+  border-radius: 8px;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.88rem;
+  margin: 0.5rem 0;
+}
+
+.admin-err {
+  color: var(--danger);
+  font-size: 0.78rem;
+}
