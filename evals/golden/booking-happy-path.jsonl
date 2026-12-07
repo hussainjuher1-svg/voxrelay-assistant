@@ -1,9 +1,9 @@
 {"turn":1,"user":"bro what's up","reply":"Hey! Not much going on here — what's on your mind?"}
-{"turn":2,"user":"how to book","reply":"Open the booking form and choose the language pair, set the date, time, and expected duration, pick the setting (clinic, hospital, telehealth, video, or phone), add the specialty, and submit the request — you receive a confirmation once an interpreter is assigned. Standard requests should be submitted at least 24 hours in advance, and same-day slots may be available for urgent requests.\n\nSource: How to Book\n\nWant me to start a booking for you? Just say yes."}
+{"turn":2,"user":"how to book","reply":"Open the booking form, pick the language pair, date, time and expected duration, choose the setting (clinic, hospital, telehealth, video or phone), add the specialty and submit — you get a confirmation once an interpreter is assigned. Standard requests need 24 hours' notice; same-day slots may be available if it is urgent.\n\nSource: How to Book\n\nWant me to start a booking for you? Just say yes."}
 {"turn":3,"user":"yes","reply":"What do you need — an on-site, phone, or video interpreter?"}
-{"turn":4,"user":"i need booking you say to say yes","reply":"Happy to help you book.\n\nWhat do you need — an on-site, phone, or video interpreter?"}
-{"turn":5,"user":"video","reply":"Which two languages? For example English and Bengali."}
-{"turn":6,"user":"English","reply":"What date works for you? (for example: tomorrow, next Monday, or 12 Dec)"}
+{"turn":4,"user":"i need booking you say to say yes","reply":"Great — I can set that up.\n\nWhat do you need — an on-site, phone, or video interpreter?"}
+{"turn":5,"user":"video","reply":"Which two languages? For example English and Bengali, or type any other language and I'll check."}
+{"turn":6,"user":"English","reply":"Got it: English and Bengali. What date works for you? (for example: tomorrow, next Monday, or 12 Dec)"}
 {"turn":7,"user":"today afternoon","reply":"What time should it start? (for example: 3pm or 15:00)"}
 {"turn":8,"user":"2:50pm","reply":"What's the best email or phone number to reach you?"}
 {"turn":9,"user":"+8801712345678","reply":"About how long will it be? (say 30 minutes or 1 hour — or say yes for 1 hour)"}
