@@ -408,12 +408,35 @@ export const outbox = pgTable(
     sentAt: timestamp("sent_at", { withTimezone: true }),
     channel: text("channel"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    /* R6 watchdog: a claim is a LEASE, not a lock held for the whole pass. A
+     * worker that dies mid-send leaves locked_at behind; the watchdog releases
+     * the row when the lease is older than OUTBOX_LEASE_MS instead of letting
+     * it sit claimed forever. */
+    lockedAt: timestamp("locked_at", { withTimezone: true }),
+    lockedBy: text("locked_by"),
   },
   (t) => [
     index("outbox_status_next_idx").on(t.status, t.nextAttemptAt),
     index("outbox_created_at_idx").on(t.createdAt),
+    index("outbox_locked_at_idx").on(t.lockedAt),
   ],
 );
+
+/**
+ * R6 — one row per running worker, written every pass.
+ *
+ * Without it a dead worker is invisible: rows stay pending, nothing errors, and
+ * the only symptom is mail that never arrives. `beat()` writes the row,
+ * `staleWorkers()` reads the ones that stopped writing.
+ */
+export const workerHeartbeats = pgTable("worker_heartbeats", {
+  worker: text("worker").primaryKey(),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+  beatAt: timestamp("beat_at", { withTimezone: true }).notNull(),
+  drains: integer("drains").notNull().default(0),
+  stuckReleased: integer("stuck_released").notNull().default(0),
+  meta: jsonb("meta").default(sql`'{}'::jsonb`),
+});
 
 export const adminUsers = pgTable(
   "admin_users",

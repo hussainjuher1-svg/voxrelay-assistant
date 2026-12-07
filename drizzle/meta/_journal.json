@@ -36,6 +36,13 @@
       "when": 1796665571566,
       "tag": "0004_abandoned_wallow",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796666266744,
+      "tag": "0005_perpetual_pixie",
+      "breakpoints": true
     }
   ]
 }
