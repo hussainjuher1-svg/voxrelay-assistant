@@ -1672,7 +1672,14 @@ export async function runDialog(
       delete state.fieldAttempts.duration;
       // fall through
     }
-    if (state.awaiting === "timezone" && AFFIRM.test(n)) {
+    /* R6.1: "skip" at the timezone question means "use your default" — it is
+     * an answer, not junk. Before this the question was re-asked and then
+     * answered with "Still on this one:", which reads as a loop. */
+    if (
+      state.awaiting === "timezone" &&
+      (AFFIRM.test(n) ||
+        /^(?:skip|none|no preference|whatever|any|default|use yours)(?:\s+thanks)?[.!]*$/i.test(n.trim()))
+    ) {
       state.fields.timezone = assistantConfig.booking.defaultTimezone;
       state.timezone = assistantConfig.booking.defaultTimezone;
       state.awaiting = "none";
@@ -2304,6 +2311,21 @@ export async function runDialog(
     return { kind: "reply", text: q, action: "ask_for_field:lookup_id" };
   };
 
+  /* R6.1: a message made of booking details and nothing else — "video
+   * bengali 20 dec 2pm 45 min x@y.com" — is a booking request even without the
+   * words "book" or "need". Before this it got "I'm afraid I didn't follow."
+   * The gate needs three details, or two of which one is a date, a time or a
+   * contact: "video bengali" alone is a topic, not an order. */
+  const looksLikeBookingDetails = (): boolean => {
+    const { slots } = extractSlots(clean, now, { expectsContact: true, expectsLanguage: true });
+    const found = [
+      slots.service, slots.language, slots.date, slots.time,
+      slots.durationMinutes, contactOf(slots as never),
+    ].filter((v) => v !== undefined && v !== null && v !== "").length;
+    const hasWhen = Boolean(slots.date || slots.time || contactOf(slots as never));
+    return found >= 3 || (found >= 2 && hasWhen);
+  };
+
   const idleTurn = async (): Promise<Decision> => {
     /* R6.4 (4B): mood escalation, once per conversation. Three frustration
      * signals in a row means the assistant is not helping, and repeating
@@ -2485,6 +2507,38 @@ export async function runDialog(
       return { kind: "reply", text: q, action: "ask_for_field:cancel_id" };
     }
 
+    /* R6.1: a message made of booking details and nothing else is a booking
+     * request even without "book" or "need". */
+    if (intent === "unknown" && !state.knowledgeOffer && looksLikeBookingDetails()) {
+      const { slots, issues } = extractSlots(clean, now, { expectsContact: true, expectsLanguage: true });
+      if (issues.length === 0) {
+        state.flow = "booking";
+        state.fields = {};
+        state.fieldAttempts = {};
+        state.awaiting = "none";
+        mergeSlots(slots);
+        push({
+          step: "build_reply",
+          action: "booking_from_details",
+          durationMs: 0,
+          success: true,
+          note: Object.keys(slots).join(","),
+        });
+        const prompt = languagePrompt(slots, true);
+        if (prompt) return prompt;
+        const missing = firstMissingField(state.fields);
+        if (missing !== "none") return askField(missing);
+        const futureIssue = checkFutureOrAsk();
+        if (futureIssue) return futureIssue;
+        return {
+          kind: "tool",
+          tool: "check_availability",
+          action: "call_tool",
+          args: availabilityArgs(),
+        };
+      }
+    }
+
     return decideIdle(clean);
   };
 
@@ -2523,6 +2577,34 @@ export async function runDialog(
   };
 
   const offTopicDecision = async (): Promise<Decision> => {
+    /* R6.4: the escalation must reach a person mid-booking too. The idle path
+     * had it; inside a flow the third insult got another apology and the
+     * fourth got "Still on this one:" with the date question — which is the
+     * loop the escalation exists to break. Once per conversation, then never. */
+    if (
+      intent === "insult_frustration" &&
+      state.frustrationCount >= 3 &&
+      state.escalated !== true &&
+      !state.handoffTicket
+    ) {
+      state.escalated = true;
+      push({
+        step: "build_reply",
+        action: "mood_escalation",
+        durationMs: 0,
+        success: true,
+        note: `frustration=${state.frustrationCount} flow=${state.flow}`,
+      });
+      const follow = followLine();
+      return {
+        kind: "reply",
+        text:
+          "I've clearly missed what you need, and I don't want to keep guessing. " +
+          "Use Talk to a human and I'll raise a ticket so a person can take over." +
+          (follow ? `\n\n(Your booking details are saved — say "continue" to keep going.)` : ""),
+        action: "mood_escalation",
+      };
+    }
     const d = decideIdle(clean);
     if (d.kind === "handoff") return d;
     if (d.kind === "reply" && d.fullText) {
@@ -3036,7 +3118,8 @@ export async function runDialog(
         ((state.awaiting === "urgent" || state.awaiting === "urgent_later") &&
           (AFFIRM.test(normalize(clean)) || NEG.test(normalize(clean)))) ||
         (state.awaiting === "duration" && AFFIRM.test(normalize(clean))) ||
-        (state.awaiting === "timezone" && AFFIRM.test(normalize(clean))) ||
+        (state.awaiting === "timezone" &&
+          (AFFIRM.test(normalize(clean)) || /^skip\b/i.test(normalize(clean)))) ||
         (state.awaiting === "setting" &&
           (AFFIRM.test(normalize(clean)) || NEG.test(normalize(clean)))) ||
         // Phase 3E (D.2): a question is not an answer — specialty/notes only
@@ -3049,9 +3132,24 @@ export async function runDialog(
         (state.awaiting === "contact" &&
           (CONTACT_REFUSAL.test(normalize(clean)) || REFUSE_BOTH.test(normalize(clean)))) ||
         (FILLER.test(normalize(clean)) && Boolean(state.pendingQuestion)) ||
+        /* R6.4: "repeat", "help" and "i'm stuck" are about the conversation.
+         * They are not off-topic questions, so they must reach bookingTurn —
+         * which answers them and puts the open question back. */
+        REPEAT_REQUEST.test(normalize(clean)) ||
+        /^i'?m\s+(?:stuck|lost|confused)\b/.test(normalize(clean)) ||
+        (HELP_REQUEST.test(normalize(clean)) && !HELP_HAS_TASK.test(clean)) ||
         Boolean(correction) ||
         Object.keys(slots).length > 0 ||
         issues.length > 0;
+      /* R6.4: "what about phone?" mid-booking is a question about the
+       * settings, not a new service. It parsed as a service slot, so the flow
+       * swallowed it and re-asked the date without answering. A what-about
+       * question about a setting is answered, then the date question returns. */
+      const settingQuestion =
+        /\b(?:what|how)\s+about\b[^?]*\b(?:phone|video|on-?site|clinic|hospital|telehealth)\b/i.test(
+          clean,
+        );
+      if (settingQuestion) return offTopicDecision();
       if (!isCommandish) {
         return offTopicDecision();
       }
@@ -3431,7 +3529,13 @@ const LANGUAGE_STATUS_STOP = new Set([
 function termEntry(
   term: string,
 ): { id: string; title: string; answer: string; fileTitle: string } | null {
-  const needle = String(term ?? "").trim().toLowerCase();
+  /* R6: the term arrives with its determiner — definitionQuery is "a
+   * no-show" — and the first word was then "a", so the heading rule matched
+   * any title containing the word "a" and anchored on the wrong entry. */
+  const needle = String(term ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/^(?:a|an|the)\s+/, "");
   if (needle.length < 3) return null;
   const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const re = new RegExp(`\\b${escaped}s?\\b`, "i");
@@ -3448,7 +3552,7 @@ function termEntry(
       (w) => w === head || w === needle || (stem.length >= 4 && w.startsWith(stem)),
     );
   const data0 = data.entries;
-  const headed = data0.filter((e) => headedBy(e.title));
+  const headed = head.length >= 3 ? data0.filter((e) => headedBy(e.title)) : [];
   if (headed.length > 0) {
     const bestHeaded = [...headed].sort((a, b) => a.answer.length - b.answer.length)[0]!;
     return {

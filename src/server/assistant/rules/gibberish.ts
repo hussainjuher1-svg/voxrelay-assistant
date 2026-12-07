@@ -12,6 +12,13 @@ import { normalize } from "./normalize";
 import { loadComplaintLexicon, loadIntents, loadVocab } from "./load";
 import { ROMANIZED_WORDS } from "../understand/language";
 
+/** Words that address the assistant rather than answer its question. */
+const COMMAND_WORDS = [
+  "repeat", "again", "help", "help me", "stuck", "lost", "confused",
+  "continue", "restart", "start over", "back", "skip", "cancel", "stop",
+  "human", "person", "agent", "operator", "wait", "one moment", "hello",
+];
+
 export function isGibberish(text: string): boolean {
   const words = normalize(text)
     .split(/[^a-z0-9]+/)
@@ -40,6 +47,11 @@ export function isGibberish(text: string): boolean {
   }
   // romanized Bengali/Hindi words are real, not junk ("kemon acho")
   for (const w of ROMANIZED_WORDS) anchor.add(w);
+  /* R6.4: commands about the conversation are words, not noise. Mid-booking
+   * "repeat" is six letters, so the nudge fired before the flow could answer
+   * it ("I didn't catch that." + the date question), and "help" and "again"
+   * went the same way. */
+  for (const w of COMMAND_WORDS) anchor.add(w);
   const real = (w: string): boolean =>
     anchor.has(w) || anchor.has(canonicalize([w])[0]);
   if (words.length === 1) return !(words[0].length >= 2 && real(words[0]));

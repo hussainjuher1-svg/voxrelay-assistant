@@ -147,6 +147,20 @@ describe("R6.1 — one message fills what it can", () => {
     });
   }
 
+  it("a bare list of details starts a booking, no verb needed", async () => {
+    /* R6.1: this used to get "I'm afraid I didn't follow." */
+    const h = harness();
+    const first = await turn("video bengali 20 dec 2pm 45 min x@y.com", freshState(), h.deps);
+    expect(first.text).toMatch(/timezone/i);
+    const second = await turn("skip", first.state, h.deps, first.text);
+    expect(second.text).toMatch(/specialty/i);
+    const third = await turn("skip", second.state, h.deps, second.text);
+    const fourth = await turn("skip", third.state, h.deps, third.text);
+    expect(fourth.text).toMatch(/Does everything look right/);
+    expect(fourth.text).toMatch(/Date: Sun, Dec 20, 2026/);
+    expect(fourth.text).toMatch(/45 minutes/);
+  });
+
   it("only the missing fields are asked, in the flow's order", async () => {
     const h = harness();
     const first = await turn(PHRASES[0]!.phrase, freshState(), h.deps);
@@ -259,6 +273,25 @@ describe("R6.4 — 4B behaviours, as transcripts", () => {
     expect(c.text).toMatch(/what date/i);
   });
 
+  it('mid-booking "repeat" at the date step re-asks the date, not "I didn\'t catch that"', async () => {
+    const h = harness();
+    const a = await turn("book a video interpreter", freshState(), h.deps);
+    const b = await turn("English and Bengali", a.state, h.deps, a.text);
+    const c = await turn("repeat", b.state, h.deps, b.text);
+    expect(c.text).toMatch(/what date/i);
+    expect(c.text).not.toMatch(/didn't (?:quite )?catch/i);
+  });
+
+  it("mid-booking \"what about phone?\" answers, then puts the date question back", async () => {
+    const h = harness();
+    const a = await turn("book a video interpreter", freshState(), h.deps);
+    const b = await turn("English and Bengali", a.state, h.deps, a.text);
+    const c = await turn("what about phone?", b.state, h.deps, b.text);
+    expect(c.text).toMatch(/setting/i);
+    expect(c.text).toMatch(/Source:/);
+    expect(c.text).toMatch(/what date/i);
+  });
+
   it("a setting follow-up is answered from the settings entry", async () => {
     const h = harness();
     const a = await turn("what is interpretation", freshState(), h.deps);
@@ -274,6 +307,23 @@ describe("R6.4 — 4B behaviours, as transcripts", () => {
     const b = await turn("no i meant translation", a.state, h.deps, a.text);
     expect(b.text).toMatch(/written/i);
     expect(b.text).toMatch(/Source:/);
+  });
+
+  it("mood escalation reaches a person mid-booking too, once", async () => {
+    const h = harness();
+    const a = await turn("book a video interpreter", freshState(), h.deps);
+    const b = await turn("English and Bengali", a.state, h.deps, a.text);
+    let state = b.state;
+    let last = b.text;
+    const texts: string[] = [];
+    for (const t of ["you are an idiot", "you are an idiot", "you are an idiot", "you are an idiot"]) {
+      const r = await turn(t, state, h.deps, last);
+      state = r.state;
+      last = r.text;
+      texts.push(r.text);
+    }
+    expect(texts.filter((t) => /don't want to keep guessing/.test(t))).toHaveLength(1);
+    expect(texts.filter((t) => /Still on this one/.test(t))).toHaveLength(0);
   });
 
   it("mood escalation happens once, then never again", async () => {
