@@ -90,6 +90,11 @@ jobs:
       - name: 3/7 Dialog transcripts and knowledge pipeline
         run: npx vitest run tests/dialog-transcripts.test.ts tests/r3-knowledge-pipeline.test.ts tests/knowledge.test.ts
 
+      # R6: a reply must not end mid-sentence, dangle a lead-in, or stack two
+      # enders. The lint is a gate, not a convention document.
+      - name: 3a/7 Reply lint (ends-in-dash, empty lead, dangling lead, double ender, colon-then-nothing)
+        run: npm run lint:replies
+
       - name: 3b/7 Goldens (exact snapshots, no tolerance)
         run: npm run goldens:check
 

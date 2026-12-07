@@ -277,16 +277,29 @@ describe("Phase 4 (4): language detection + translated variants", () => {
 /* ------------------------------------------------------------------ */
 
 describe("Phase 4 (6): memory", () => {
-  it('"what about phone?" after an interpretation answer resolves against the last topic', async () => {
+  it('"what about phone?" after an interpretation answer is answered from the settings entry', async () => {
     const a = await send("what is interpretation", [], freshState());
     // R2.1: the definition route is in the step log (`route_precedence`); the
     // reported intent stays the rules-engine label of the transcripts.
     expect(a.debug.intent).toBe("unknown");
+    /* R6.4 changed what the right answer is here. The old wiring resolved the
+     * ellipsis to "phone interpretation" and BM25 then returned "Modes of
+     * interpreting" — consecutive/simultaneous/sight translation, which is not
+     * what "what about phone?" asks. A setting word now goes to the entry that
+     * defines the settings, and the answer is required to mention phone. */
     const b = await send("what about phone?", ["what is interpretation"], a.state);
-    const ell = b.steps.find((s) => s.action === "ellipsis_query");
-    expect(ell?.note).toBe("phone interpretation");
     expect(b.text).toMatch(/Source:/);
     expect(b.text).toMatch(/phone/i);
+    expect(b.text).toMatch(/setting/i);
+    expect(b.text).not.toMatch(/simultaneous/i);
+  });
+
+  it('"what about cost?" still resolves through the ellipsis path', async () => {
+    const a = await send("what is interpretation", [], freshState());
+    const b = await send("what about cost?", ["what is interpretation"], a.state);
+    const ell = b.steps.find((s) => s.action === "ellipsis_query");
+    expect(ell?.note).toMatch(/cost/);
+    expect(b.text).toMatch(/Source:/);
   });
 
   it('"what does that mean?" answers the context entry (not a terminology prompt)', async () => {

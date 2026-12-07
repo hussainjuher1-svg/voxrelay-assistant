@@ -120,6 +120,44 @@ export function parseDate(text: string, now: Date): ParsedDate | null {
     push(tm.index ?? 0, d, tm[0]);
   }
 
+  /* R6.1: romanized Bengali date words, because this is Chattogram.
+   *   kal / kaal        tomorrow        agam kal / agamkal  day after tomorrow
+   *   "20 tarik"        the 20th        "20 tarikh"         the 20th
+   * A romanized speaker types these far more often than "tomorrow". */
+  const kalIdx = lower.search(/\b(?:agam\s*kal|agamkal)\b/);
+  if (kalIdx >= 0) {
+    const d = new Date(today);
+    d.setDate(d.getDate() + 2);
+    push(kalIdx, d, "agam kal");
+  } else {
+    const kal = lower.match(/\b(?:kal|kaal)\b/);
+    if (kal) {
+      const d = new Date(today);
+      d.setDate(d.getDate() + 1);
+      push(kal.index ?? 0, d, kal[0]);
+    }
+  }
+
+  /* "20 tarik" / "20 tarikh" — a day number with the Bengali word for date. */
+  for (const m of lower.matchAll(/\b(\d{1,2})\s*(?:tarik|tarikh|tariq)\b/g)) {
+    const day = Number(m[1]);
+    if (day >= 1 && day <= 31) {
+      const d = nextOccurrenceOfDay(today, day);
+      if (d) push(m.index ?? 0, d, m[0]);
+    }
+  }
+
+  /* "the 20th" / "on 20th" with no month named: the next 20th. A day number is
+   * unambiguous enough for a booking and the summary shows the full date, so
+   * the user can correct it there. */
+  for (const m of lower.matchAll(/\b(?:on\s+)?(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)\b/g)) {
+    const day = Number(m[1]);
+    if (day >= 1 && day <= 31) {
+      const d = nextOccurrenceOfDay(today, day);
+      if (d) push(m.index ?? 0, d, m[0].trim());
+    }
+  }
+
   // next <weekday> / bare <weekday> -> next strictly-future occurrence
   const wdRe = new RegExp(`\\b(next\\s+)?(${WEEKDAY_NAMES.join("|")})\\b`, "g");
   for (const m of lower.matchAll(wdRe)) {
@@ -133,7 +171,10 @@ export function parseDate(text: string, now: Date): ParsedDate | null {
 
   // "12 Dec" / "Dec 12" (with optional year)
   const dayMonthRe = new RegExp(
-    `\\b(\\d{1,2})\\s+(${MONTH_NAMES.join("|")})(?:\\s+(\\d{4}))?\\b`,
+    /* R6: a 4-digit year must look like one. "20 dec 1400" is not the year
+     * 1400 — it is a mis-read clock time, and the date must stay unspecified
+     * so the flow asks for it. */
+    `\\b(\\d{1,2})\\s+(${MONTH_NAMES.join("|")})(?:\\s+((?:19|20)\\d{2}))?\\b`,
     "g",
   );
   for (const m of lower.matchAll(dayMonthRe)) {
@@ -156,7 +197,7 @@ export function parseDate(text: string, now: Date): ParsedDate | null {
     }
   }
   const monthDayRe = new RegExp(
-    `\\b(${MONTH_NAMES.join("|")})\\s+(\\d{1,2})(?:,?\\s+(\\d{4}))?\\b`,
+    `\\b(${MONTH_NAMES.join("|")})\\s+(\\d{1,2})(?:,?\\s+((?:19|20)\\d{2}))?\\b`,
     "g",
   );
   for (const m of lower.matchAll(monthDayRe)) {
@@ -182,6 +223,21 @@ export function parseDate(text: string, now: Date): ParsedDate | null {
   candidates.sort((a, b) => a.pos - b.pos);
   const best = candidates[0]!;
   return { iso: best.iso, raw: best.raw, position: best.pos };
+}
+
+/**
+ * The next time a day-of-month comes around, today included only when it is
+ * still in the future. Used for "the 20th" and "20 tarik", where no month is
+ * named: try this month, then next month, then the one after.
+ */
+function nextOccurrenceOfDay(today: Date, day: number): Date | null {
+  for (let ahead = 0; ahead <= 2; ahead += 1) {
+    const probe = new Date(today.getFullYear(), today.getMonth() + ahead, day);
+    // a month without that day rolls over (31 Feb -> 3 Mar): reject it
+    if (probe.getDate() !== day) continue;
+    if (probe >= today) return probe;
+  }
+  return null;
 }
 
 type TimeCandidate = { pos: number; hm: string; raw: string };
@@ -225,6 +281,17 @@ export function parseTime(text: string, now?: Date): ParsedTime | null {
     let h = Number(m[1]);
     if (h >= 1 && h <= 11) h += 12; // bare hour -> afternoon
     push(m.index ?? 0, hm(h, 0), m[0].trim());
+  }
+  // R6.1: 1400 / at 1400 / 1400 hrs — military time, unambiguous when the
+  // digits are a valid clock reading and the token is not part of a longer
+  // number (a bare "2026" is a year, not 20:26).
+  for (const m of lower.matchAll(/\b(?:at\s+)?([01]\d|2[0-3])([0-5]\d)\s*(?:hrs|hours)?\b/g)) {
+    const before = lower.slice(Math.max(0, (m.index ?? 0) - 1), m.index ?? 0);
+    const after = lower.slice((m.index ?? 0) + m[0].length, (m.index ?? 0) + m[0].length + 1);
+    const glued = before === ":" || /[\d/.-]/.test(after) || /[\d/.-]/.test(before);
+    const explicit = /^\s*(?:hrs|hours)\s*$/.test(m[0].slice(m[0].indexOf(m[1]!) + 4)) || /\bat\s+/.test(m[0]);
+    if (glued || !explicit) continue;
+    push(m.index ?? 0, hm(Number(m[1]), Number(m[2])), m[0].trim());
   }
   // "at 3" / "at 15"
   for (const m of lower.matchAll(/\bat\s+(\d{1,2})\b(?!\s*:)/g)) {

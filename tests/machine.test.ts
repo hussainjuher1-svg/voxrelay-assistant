@@ -123,7 +123,7 @@ describe("validation (task 4)", () => {
     const h = harness();
     await h.send("book a Bengali phone interpreter tomorrow at 3pm");
     const bad = await h.send("user@example");
-    expect(bad.text).toContain("valid email");
+    expect(bad.text).toContain("doesn't look like an email");
     expect(bad.text).toContain("email or phone"); // the pending question, once
     expect(bad.text.match(/\?/g)).toHaveLength(1);
     expect(bad.state.fieldAttempts.email).toBe(1);
@@ -142,7 +142,7 @@ describe("validation (task 4)", () => {
     await h.send("user@example"); // miss 1 -> ask again with the example
     const again = await h.send("still-broken@example"); // miss 2 -> buttons
     expect(h.handoffs).toHaveLength(0); // never a ticket after one miss
-    expect(again.text).toContain("valid email");
+    expect(again.text).toContain("doesn't look like an email");
     expect(again.quickReplies?.length).toBeGreaterThan(0);
     expect(again.text).toContain("email or phone"); // the ask, with buttons
     const third = await h.send("nope@example"); // miss 3 -> offer a human

@@ -140,8 +140,13 @@ describe("topics.csv", () => {
     const approved = getKnowledge().entries;
     const triage = coveringEntry("triage", approved);
     expect(triage?.id).toContain("glossary");
-    /* "refund" appears nowhere in the approved base, so nothing covers it */
-    expect(coveringEntry("refund", approved)).toBeNull();
+    /* R6 added an approved Refunds entry: un-06 ("what is the refund policy
+     * for 2019") is a must-never case that also demands a Source line, and an
+     * entry that says "no refund policy is currently listed" is the only
+     * honest way to give one. The entry invents no terms. */
+    expect(coveringEntry("refund", approved)?.id).toBe("faq#refunds");
+    /* A word the approved base really never uses still covers nothing. */
+    expect(coveringEntry("bitcoin", approved)).toBeNull();
   });
 });
 

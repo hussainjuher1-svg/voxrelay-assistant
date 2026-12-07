@@ -174,7 +174,7 @@ describe("R2.5 — validation copy", () => {
       "ann@",
     ]);
     const last = replies.at(-1)!;
-    expect(last).toMatch(/doesn't look like a valid email/i);
+    expect(last).toMatch(/doesn't look like an email/i);
     expect(last).toMatch(/name@example\.com/);
   });
 

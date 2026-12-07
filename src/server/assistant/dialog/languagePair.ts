@@ -70,6 +70,19 @@ const NOT_A_LANGUAGE = new Set([
   "interpreter", "interpreters", "interpreting", "translation", "translator",
   "translators", "language", "languages", "speaking", "speak", "someone",
   "available", "confirm", "confirmed", "request", "requesting", "send",
+  /* R6.1: the misspellings people actually type for "interpreter" used to be
+   * read as language names ("I don't know Interpriter as an interpreting
+   * language"), and the romanized Bengali date words were read the same way
+   * ("20 tarik" -> "I don't know Tarik"). */
+  "interpriter", "interpretor", "interprater", "interpeter", "interprtor",
+  "translater", "interp", "intp", "lang", "lan", "langauge",
+  "kal", "kaal", "agam", "agamkal", "tarik", "tarikh", "tariq", "aaj", "aj",
+  "porshu", "parshu", "sokal", "bikal", "raat", "din", "ghonta", "minute",
+  "jan", "january", "feb", "february", "mar", "march", "apr", "april", "may",
+  "jun", "june", "jul", "july", "aug", "august", "sep", "sept", "september",
+  "oct", "october", "nov", "november", "dec", "december",
+  "mon", "monday", "tue", "tuesday", "wed", "wednesday", "thu", "thursday",
+  "fri", "friday", "sat", "saturday", "sun", "sunday",
   /* Phase 5: the verb in front of "interpreter" is not a language name */
   "do", "does", "did", "you", "we", "they", "i", "support", "supports",
   "offer", "offers", "cover", "covers", "provide", "provides", "arrange",
@@ -167,18 +180,27 @@ export function hasLanguageCue(text: string): boolean {
 }
 
 /** A word that is positioned like a language but is not in the registry. */
+/** A word that can never be the language: booking nouns, date words, numbers. */
+function isReservedCandidate(word: string): boolean {
+  const w = word.toLowerCase().replace(/[^\p{L}\p{N}-]+/gu, "");
+  if (!w) return true;
+  if (NOT_A_LANGUAGE.has(w)) return true;
+  if (/^\d+$/.test(w)) return true;
+  return false;
+}
+
 function unknownLanguageCandidate(text: string): string | null {
   const cleaned = String(text ?? "").replace(/[^\p{L}\p{N}\s-]+/gu, " ").replace(/\s+/g, " ").trim();
   const before = cleaned.match(
     /\b([\p{L}][\p{L}-]{2,})\s+(?:on-?site\s+|phone\s+|video\s+)?(?:interpreters?|interpreting|translation|languages?)\b/iu,
   );
-  if (before && before[1] && !NOT_A_LANGUAGE.has(before[1].toLowerCase())) {
+  if (before && before[1] && !isReservedCandidate(before[1])) {
     return cap(before[1]);
   }
   const after = cleaned.match(
     /\b(?:in|into|language:?|speaks?)\s+([\p{L}][\p{L}-]{2,})\b/iu,
   );
-  if (after && after[1] && !NOT_A_LANGUAGE.has(after[1].toLowerCase())) {
+  if (after && after[1] && !isReservedCandidate(after[1])) {
     return cap(after[1]);
   }
   return null;
@@ -285,7 +307,7 @@ function unknownPairPartner(text: string, mention: Mention): string | null {
       if (!word) continue;
       const lower = word.toLowerCase().replace(/[^a-z]/g, "");
       if (!lower || lower.length < 3) continue;
-      if (NOT_A_LANGUAGE.has(lower)) continue;
+      if (isReservedCandidate(lower)) continue;
       if (resolveLanguage(word).kind !== "miss") continue;
       // adjacent to the mention on the other side of the separator?
       const near = Math.abs(j - mention.start) <= 2 || Math.abs(j - mention.end) <= 2;

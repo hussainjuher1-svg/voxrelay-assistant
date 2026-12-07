@@ -105,7 +105,7 @@ describe("acceptance transcripts (end-to-end, actual replies)", () => {
     const c = convo();
     await c.send("book a Bengali phone interpreter tomorrow at 3pm");
     const bad = await c.send("user@example");
-    expect(bad.bot).toContain("doesn't look like a valid email");
+    expect(bad.bot).toContain("doesn't look like an email");
     expect(bad.bot).toContain("name@example.com");
     expect(bad.bot.match(/\?/g)).toHaveLength(1);
     await c.send("user@example.com");

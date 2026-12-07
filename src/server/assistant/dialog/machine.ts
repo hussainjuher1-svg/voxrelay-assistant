@@ -1511,6 +1511,27 @@ export async function runDialog(
       const q = state.pendingQuestion ?? ask(firstMissingField(state.fields));
       return { kind: "reply", text: q, action: "ask_for_field" };
     }
+    /* R6.4 (4B): mid-flow "repeat" and "help" are commands about the
+     * conversation, not answers to the question on screen. Before this they
+     * were fed into the language slot ("I don't know Repeat as an interpreting
+     * language") or into the date parser. Answer, then put the question back. */
+    if (REPEAT_REQUEST.test(n) || /^i'?m\s+(?:stuck|lost)\b/.test(n)) {
+      const lastQ = state.pendingQuestion;
+      const text = lastQ
+        ? `Of course — ${lastQ}`
+        : "Nothing to repeat yet — what would you like to book?";
+      return { kind: "reply", text, action: "ask_for_field" };
+    }
+    if (HELP_REQUEST.test(n) && !HELP_HAS_TASK.test(text)) {
+      const lastQ = state.pendingQuestion;
+      return {
+        kind: "reply",
+        text:
+          "I can take you through this one field at a time, or a person can take over — use Talk to a human for that." +
+          (lastQ ? `\n\n${lastQ}` : ""),
+        action: "help_flow",
+      };
+    }
 
     // 3) confirmation yes/no
     if (state.awaiting === "confirm") {
@@ -2284,6 +2305,33 @@ export async function runDialog(
   };
 
   const idleTurn = async (): Promise<Decision> => {
+    /* R6.4 (4B): mood escalation, once per conversation. Three frustration
+     * signals in a row means the assistant is not helping, and repeating
+     * "what do you need?" is what makes people leave. Offer the person once;
+     * never nag again in the same conversation. */
+    if (
+      state.frustrationCount >= 3 &&
+      state.escalated !== true &&
+      !state.handoffTicket
+    ) {
+      state.escalated = true;
+      push({
+        step: "build_reply",
+        action: "mood_escalation",
+        durationMs: 0,
+        success: true,
+        note: `frustration=${state.frustrationCount}`,
+      });
+      return {
+        kind: "reply",
+        text:
+          "I've clearly missed what you need, and I don't want to keep guessing. " +
+          "Use Talk to a human and I'll raise a ticket so a person can take over. " +
+          "I can keep trying in the meantime if you tell me the goal in a few words.",
+        action: "mood_escalation",
+      };
+    }
+
     // knowledge offer awaiting yes/no
     if (state.knowledgeOffer) {
       const n = normalize(clean);
@@ -2337,6 +2385,19 @@ export async function runDialog(
         action: "retrieve",
       };
     }
+    /* R6.4 (4B): "i need help" / "help me" / "i'm stuck" used to be answered
+     * with "Did you mean what you can do or bookings?" — a menu, when the
+     * person is asking for a human. Offer the ticket, and keep answering. */
+    if (HELP_REQUEST.test(normalize(clean)) && !HELP_HAS_TASK.test(clean)) {
+      return {
+        kind: "reply",
+        text:
+          "Happy to help. I can book an interpreter or explain how the service works. " +
+          "Say \"book\", ask a question, or use Talk to a human.",
+        action: "help_menu",
+      };
+    }
+
     if (intent === "terminology_request") {
       return {
         kind: "tool",
@@ -2879,7 +2940,28 @@ export async function runDialog(
 
     /* Phase 4 (task 6): ellipsis / pronoun follow-ups + repeat requests */
     if (state.flow === "none") {
+      /* R6.4 (4B): a setting word ("phone", "video", "clinic") is answered
+       * from the entry that lists the settings, which is the one entry that
+       * actually defines them. Otherwise BM25 ranks "Modes of interpreting"
+       * first and the user gets consecutive/simultaneous/sight translation
+       * when they asked about a phone session. */
+      const settingWord = /^\s*(?:and\s+|what about\s+)?(phone|video|on-?site|clinic|hospital|telehealth)\s*\??\s*$/i.exec(
+        clean,
+      );
+      if (settingWord && state.flow === "none") {
+        return {
+          kind: "tool",
+          tool: "search_knowledge",
+          args: { query: "what settings can i choose for a booking" },
+          action: "ellipsis",
+        };
+      }
+
       const eq = ellipsisQuery(clean, state.lastKnowledge?.query ?? null);
+      /* R6.4 (4B): "what about phone?" must not answer with whatever entry is
+       * merely nearby. If the approved material says nothing about the thing
+       * being asked about, say that and offer the action instead of a confident
+       * answer to a different question. */
       if (eq) {
         push({
           step: "build_reply",
@@ -2895,8 +2977,21 @@ export async function runDialog(
           action: "ellipsis",
         };
       }
+      if (REPEAT_REQUEST.test(normalize(clean)) && !state.lastKnowledge) {
+        return {
+          kind: "reply",
+          text: "There's nothing to repeat yet — ask me something and I'll say it again on request.",
+          action: "repeat_nothing",
+        };
+      }
       if (REPEAT_REQUEST.test(normalize(clean)) && state.lastKnowledge) {
-        const shorter = shortenForRepeat(state.lastKnowledge.text);
+        const lead = /\b(?:shorter|briefly|in short|summary)\b/i.test(clean)
+          ? "In short:"
+          : "Here it is again:";
+        /* R6.4: a repeat is the first sentence plus its Source line, not the
+         * whole answer again — "repeat" means "say the point once more". */
+        const sourceLine = (state.lastKnowledge.text.match(/\n\nSource: [^\n]+/) ?? [""])[0];
+        const shorter = `${firstSentence(state.lastKnowledge.text)}${sourceLine}`;
         state.lastKnowledge = { ...state.lastKnowledge, text: shorter };
         intent = "meta_style";
         confidence = 0.95;
@@ -2907,7 +3002,7 @@ export async function runDialog(
           durationMs: 0,
           success: true,
         });
-        return { kind: "reply", text: shorter, action: "repeat_answer" };
+        return { kind: "reply", text: `${lead} ${shorter}`, action: "repeat_answer" };
       }
     }
 
@@ -3107,6 +3202,14 @@ export async function runDialog(
           };
         }
 
+        /* R6.4 (4B): remember what the conversation is about */
+        if (state.flow === "none") {
+          const stack = state.topicStack ?? [];
+          if (stack[stack.length - 1] !== clean) {
+            state.topicStack = [...stack, clean].slice(-3);
+          }
+        }
+
         /* continuation pointer (fix 5) */
         if (entryId) {
           const fileId = entryId.split("#")[0] ?? "";
@@ -3242,16 +3345,16 @@ export async function runDialog(
   /* Phase 5: never send the same text twice in a row. A repeated re-ask is a
    * dead end for the user — change the lead-in and keep the question. */
   const prevReply = (input.lastAssistant ?? "").trim();
-  if (prevReply && outText.trim() === prevReply) {
+  /* R6.3: the anti-repeat rewrite is for RE-ASKS. A closed answer that happens
+   * to repeat (the third "yes" after a submitted booking) must be sent again
+   * unchanged, not dressed up as a fresh question. */
+  const isClosedAnswer = state.awaiting === "none" && state.flow === "none";
+  if (prevReply && outText.trim() === prevReply && !isClosedAnswer) {
     /* R2.6 (4B): after a correction the old wording ("Still on this one") is a
      * lie — the value did change; the question is still open. */
-    const lead = state.correctionApplied
-      ? "Updated. Next:"
-      : state.awaiting !== "none"
-        ? REPEAT_LEADS[0]!
-        : REPEAT_LEADS[1]!;
+    const lead = state.correctionApplied ? "Updated. Next:" : REPEAT_LEADS[0]!;
     state.correctionApplied = false;
-    const body = state.pendingQuestion ?? REPEAT_LEADS[2]!;
+    const body = state.pendingQuestion ?? outText;
     outText = `${lead} ${body}`.trim();
     state.repeatLeads = (state.repeatLeads ?? 0) + 1;
     if (state.repeatLeads % 2 === 0) REPEAT_LEADS.push(REPEAT_LEADS.shift()!);
@@ -3333,6 +3436,28 @@ function termEntry(
   const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const re = new RegExp(`\\b${escaped}s?\\b`, "i");
   const data = getKnowledge();
+  /* R6: the heading decides first. "cancellation" is not printed in the
+   * heading "Cancelling and rescheduling", so the old literal title test fell
+   * through to the body and the shortest entry that mentions the word won —
+   * the new Refunds entry — so "what is the cancellation policy" was anchored
+   * on "Refunds". A heading that starts with the same six letters names it. */
+  const head = (needle.split(/\s+/)[0] ?? needle).replace(/s$/, "");
+  const stem = head.slice(0, 6);
+  const headedBy = (title: string): boolean =>
+    (title.toLowerCase().match(/[a-z]+/g) ?? []).some(
+      (w) => w === head || w === needle || (stem.length >= 4 && w.startsWith(stem)),
+    );
+  const data0 = data.entries;
+  const headed = data0.filter((e) => headedBy(e.title));
+  if (headed.length > 0) {
+    const bestHeaded = [...headed].sort((a, b) => a.answer.length - b.answer.length)[0]!;
+    return {
+      id: bestHeaded.id,
+      title: bestHeaded.title,
+      answer: bestHeaded.answer.trim(),
+      fileTitle: bestHeaded.fileTitle,
+    };
+  }
   const hits = data.entries.filter((e) => re.test(e.answer) || re.test(e.title));
   if (hits.length === 0) return null;
   const withTitle = hits.filter((e) => re.test(e.title));
@@ -3342,16 +3467,26 @@ function termEntry(
   return { id: best.id, title: best.title, answer: best.answer.trim(), fileTitle: best.fileTitle };
 }
 
+/** R6.4: someone asking for help, not asking about a topic. */
+const HELP_REQUEST =
+  /^(?:i\s+)?(?:need|want|would like|could use)\s+(?:some\s+)?help\b|^help(?:\s+me)?\b|^i'?m\s+(?:stuck|lost|confused)\b|^can you help\b/i;
+/** "help me book a video interpreter" is a task, not a cry for a menu. */
+const HELP_HAS_TASK =
+  /\b(?:book|booking|interpreter|interpreters|interpret|schedule|appointment|video|phone|on-?site|language|bengali|hindi|arabic|english|urdu|cancel|my booking)\b/i;
+
 /** "do you support X" / "is X available" — a question about one language. */
 const askAboutOneLanguage =
   /\b(?:do you|can you|does voxrelay)\s+(?:support|have|offer|cover)\b|\bis\s+[a-z]+\s+(?:available|supported)\b|\bcan i (?:get|book)\b.*\b(?:in|into)\b/i;
 
-/** Lead-ins used when a reply would otherwise repeat the previous one. */
-const REPEAT_LEADS = [
-  "Still on this one:",
-  "Let me put that differently —",
-  "Where would you like to start?",
-];
+/**
+ * Lead-ins used when a re-ask would otherwise repeat the previous text word for
+ * word. R6.3 removed "Let me put that differently —" from this list: it was
+ * prefixed to replies that had nothing to rephrase, producing
+ * "Let me put that differently — Where would you like to start?", a sentence
+ * that ends in a dash and says nothing. `npm run lint:replies` now fails any
+ * reply that ends in a dash, so it cannot come back.
+ */
+const REPEAT_LEADS = ["Still on this one:", "Same question:"];
 
 // re-export for convenience in tests / provider
 export { normalizeState, freshState };
@@ -3397,6 +3532,10 @@ function contextTokens(query: string): string {
  *   "what does that mean?"    -> "meaning of interpretation"
  * Returns null when the message isn't an ellipsis follow-up.
  */
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function ellipsisQuery(raw: string, lastQuery: string | null): string | null {
   const n = normalize(raw);
   if (!n) return null;

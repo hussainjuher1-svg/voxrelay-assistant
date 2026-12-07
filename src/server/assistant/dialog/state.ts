@@ -72,6 +72,11 @@ export type DialogState = {
   repeatLeads?: number;
   /** R2.6 (4B): a correction was applied this turn — the re-ask lead-in changes. */
   correctionApplied?: boolean;
+  /** R6.4 (4B): the sustained-frustration offer of a human was made (once). */
+  escalated?: boolean;
+  /** R6.4 (4B): the last few things the conversation was about, newest last —
+   *  what "what about phone?" / "and that?" resolve against. */
+  topicStack?: string[];
   /** R4: the language this conversation is being answered in ("bn"/"hi"),
    *  remembered so a bare "video" mid-flow keeps the flow's language. */
   replyLocale?: "bn" | "hi";
@@ -204,6 +209,10 @@ export function normalizeState(raw: unknown): DialogState {
     lastReply: typeof r.lastReply === "string" ? r.lastReply : null,
     repeatLeads: typeof r.repeatLeads === "number" ? r.repeatLeads : 0,
     correctionApplied: r.correctionApplied === true,
+    escalated: r.escalated === true,
+    topicStack: Array.isArray(r.topicStack)
+      ? r.topicStack.filter((t): t is string => typeof t === "string").slice(-3)
+      : [],
     ...(r.replyLocale === "bn" || r.replyLocale === "hi"
       ? { replyLocale: r.replyLocale }
       : {}),

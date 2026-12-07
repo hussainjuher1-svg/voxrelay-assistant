@@ -53,12 +53,35 @@ function emptyHit(): RetrievalHit {
   };
 }
 
+/** Does the entry's heading name the topic the question asks about?
+ *  Titles keep their own stem ("cancell" for "Cancelling"); the question has
+ *  "cancellation". A prefix of at least four letters is the same word. */
+function headingMatches(
+  qTerms: ReturnType<typeof tokenizeQuery>,
+  entry: KbEntry,
+): boolean {
+  const titles = [...entry.titleTerms];
+  return qTerms.some((t) =>
+    titles.some(
+      (w) =>
+        w === t.canonical ||
+        (w.length >= 4 && t.canonical.startsWith(w)) ||
+        (t.canonical.length >= 4 && w.startsWith(t.canonical)),
+    ),
+  );
+}
+
 function bm25(
   qTerms: ReturnType<typeof tokenizeQuery>,
   entry: KbEntry,
   data: ReturnType<typeof getKnowledge>,
 ): number {
   let score = 0;
+  /* R6: an entry whose heading shares nothing with the question is about a
+   * different thing, however often it repeats the question's words. The
+   * "Refunds" entry says "cancellation policy" three times, so it used to win
+   * "what is your cancellation policy?" — from an entry whose heading is
+   * "Cancelling and rescheduling". A miss on every title term costs rank. */
   const N = data.entries.length;
   for (const { raw, canonical } of qTerms) {
     const tf = entry.terms.get(canonical);
@@ -135,7 +158,7 @@ export function retrieve(
 
   const scored: Array<{ entry: KbEntry; raw: number; overlap?: number }> = entries.map((entry) => {
     let raw = bm25(qTerms, entry, data);
-    if (prevTerms.length > 0 && raw > 0) {
+      if (prevTerms.length > 0 && raw > 0) {
       let overlap = 0;
       for (const t of prevTerms) if (entry.terms.has(t.canonical)) overlap += 1;
       if (overlap > 0) {

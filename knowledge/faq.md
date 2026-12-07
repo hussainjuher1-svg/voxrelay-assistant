@@ -90,3 +90,17 @@ VoxRelay, so I can answer that properly.
 - reviewer: bootstrap:pre-r3-baseline
 - reviewed_at: 2026-12-05
 - source_note: Carried over unchanged from the pre-R3 knowledge base; expert re-review is outstanding (see knowledge/review-sheets/).
+
+## Refunds
+
+No refund policy is currently listed. The approved material does not say
+whether a refund is paid, so I won't invent one. Money back is not described
+anywhere in it; cancelling more than 24 hours ahead is free, the listed way
+to avoid a charge. Not confirmed yet — to be confirmed by the team.
+
+- keywords: refund, refunds, refund policy, money back, reimburse, reimbursement, credit back, get my money back
+- sample questions: what is the refund policy, can I get a refund, do you offer refunds, how do I get my money back, what is the refund policy for 2019
+- status: approved
+- reviewer: bootstrap:r6-gap-closure (pipeline-approved, not expert-reviewed)
+- reviewed_at: 2026-12-05
+- source_note: R6 gap closure. States only that no refund policy is listed and that cancelling early is the listed way to avoid a charge; adds no terms of its own. Expert review still outstanding.

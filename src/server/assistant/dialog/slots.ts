@@ -202,6 +202,33 @@ export function extractLanguageSlot(
   }
 }
 
+/**
+ * R6.1: "video, bengali, 20 dec, 14:00, 60, x@y.com" — a bare number in a list
+ * of booking details is the duration in minutes. Only accepted when the message
+ * already carries at least two other booking slots, so "20" in "20 dec" or a
+ * price-like number on its own never becomes a duration.
+ */
+function matchBareDuration(
+  text: string,
+  already: { slots: number },
+): { minutes: number; raw: string } | undefined {
+  if (already.slots < 2) return undefined;
+  for (const m of text.matchAll(/(?:^|[\s,;])(\d{2,3})(?=$|[\s,;.]|\s*(?:min|mins|minutes)\b)/gi)) {
+    const n = Number(m[1]);
+    if (!Number.isFinite(n) || n < 15 || n > 480) continue;
+    // a time ("14:00"), a date ("20 dec", "20/12") or a year is not a duration
+    const tail = text.slice((m.index ?? 0) + m[0].length, (m.index ?? 0) + m[0].length + 12);
+    if (/^\s*(?:st|nd|rd|th)\b/i.test(tail)) continue;
+    const head = text.slice(Math.max(0, (m.index ?? 0) - 3), m.index ?? 0);
+    if (/:\s*$/.test(head)) continue;
+    if (/^\s*(?:dec|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov)/i.test(tail)) continue;
+    if (/^\s*\/\s*\d/.test(tail)) continue;
+    if (n >= 1900 && n <= 2100) continue;
+    return { minutes: n, raw: m[1]! };
+  }
+  return undefined;
+}
+
 function matchDuration(text: string): { minutes: number; raw: string } | undefined {
   const hours = text.match(/\b(\d+(?:\.\d+)?)\s*(?:hours?|hrs?)\b/i);
   if (hours) {
@@ -243,6 +270,31 @@ export function findInvalidEmail(text: string): string | undefined {
   if (!value.includes("@")) return undefined;
   if (/^(?:email|mail|address|e-mail)$/i.test(value)) return undefined;
   return EMAIL_RE.test(value) ? undefined : value;
+}
+
+/**
+ * R6.2: does this look like somebody trying to give an email, rather than an
+ * ordinary answer to the contact question ("skip", "yes", "no")? A single
+ * address-shaped token — letters plus one of . - _ + — with no spaces, or any
+ * token containing "@".
+ */
+export function looksLikeEmailAttempt(text: string): string | undefined {
+  const trimmed = String(text ?? "").trim();
+  if (!trimmed) return undefined;
+  if (/^(?:skip|no|none|nothing|yes|ok|okay|please|later|help|email|mail|e-mail|n\/a|na)$/i.test(trimmed)) {
+    return undefined;
+  }
+  const single = trimmed.match(/^[^\s]{4,64}$/);
+  if (single) {
+    const token = trimmed.replace(/[.,!?]+$/, "");
+    if (token.includes("@")) return token;
+    if (/^[A-Za-z][A-Za-z0-9._+-]*[A-Za-z0-9]$/.test(token) && /[.\-_+]/.test(token)) return token;
+  }
+  const inline = trimmed.match(/\b(?:mail|email|e-mail)(?:\s+(?:me|us))?\s+(?:at|is|to)?\s*([^\s]{4,64})/i);
+  if (inline?.[1] && !/^(?:is|at|to|me|us|address|please)$/i.test(inline[1])) {
+    return inline[1].replace(/[.,!?]+$/, "");
+  }
+  return undefined;
 }
 
 /**
@@ -486,6 +538,12 @@ export function extractSlots(
   if (duration) {
     slots.durationMinutes = duration.minutes;
     slots.durationRaw = duration.raw;
+  } else {
+    const bare = matchBareDuration(text, { slots: Object.keys(slots).filter((k) => !k.endsWith("Raw")).length });
+    if (bare) {
+      slots.durationMinutes = bare.minutes;
+      slots.durationRaw = bare.raw;
+    }
   }
 
   const email = matchEmail(text);
@@ -496,8 +554,20 @@ export function extractSlots(
       issues.push({
         field: "email",
         value: bad,
-        reason: `"${bad}" doesn't look like a valid email — please give me an address like name@example.com.`,
+        reason: `"${bad}" doesn't look like an email. Try name@example.com.`,
       });
+    } else {
+      /* R6.2: "not-an-email" has no @ at all, so the old matcher said nothing
+       * and the user got a silent re-ask. If the turn is an answer to the
+       * contact question and the text looks like an attempt, name the problem. */
+      const attempt = looksLikeEmailAttempt(text);
+      if (attempt) {
+        issues.push({
+          field: "email",
+          value: attempt,
+          reason: `"${attempt}" doesn't look like an email. Try name@example.com.`,
+        });
+      }
     }
   }
 

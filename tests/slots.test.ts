@@ -133,7 +133,9 @@ describe("email + phone + name", () => {
     const r = extractSlots("my email is user@example", NOW);
     expect(r.slots.email).toBeUndefined();
     expect(r.issues[0]?.field).toBe("email");
-    expect(r.issues[0]?.reason).toContain("valid email");
+    /* R6.2: the message names the problem and shows an example. */
+    expect(r.issues[0]?.reason).toContain("doesn't look like an email");
+    expect(r.issues[0]?.reason).toContain("name@example.com");
   });
 
   it("invalid phone -> issue", () => {
