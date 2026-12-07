@@ -82,13 +82,39 @@ const LOCALES = availableLocales(process.env.NEXT_PUBLIC_LOCALES_ENABLED).map((i
 }));
 
 /**
- * R0: double-submit CSRF token. The middleware sets a readable `voxrelay_csrf`
- * cookie; every state-changing request must echo it in `x-csrf-token`.
+ * CSRF-1: where the token comes from, in order of reliability.
+ *
+ *   1. the value the server last handed us (a 403 response carries a fresh one);
+ *   2. `<meta name="csrf-token">` in the document — survives a browser that
+ *      never stored the cookie or will not expose it to script;
+ *   3. the `voxrelay_csrf` cookie, for anything still reading it the old way.
+ *
+ * Before this, the ONLY source was (3), and every environment where that read
+ * failed sent messages forever with no token and no way back.
  */
-function csrfHeaders(): Record<string, string> {
-  if (typeof document === "undefined") return {};
+let csrfTokenMemory: string | null = null;
+
+function readCsrfToken(): string {
+  if (csrfTokenMemory) return csrfTokenMemory;
+  if (typeof document === "undefined") return "";
+  const meta = document.querySelector('meta[name="csrf-token"]')?.getAttribute("content") ?? "";
+  if (meta) {
+    csrfTokenMemory = meta;
+    return meta;
+  }
   const match = document.cookie.match(/(?:^|;\s*)voxrelay_csrf=([^;]+)/);
-  return match?.[1] ? { "x-csrf-token": match[1] } : {};
+  const cookieToken = match?.[1] ? decodeURIComponent(match[1]) : "";
+  if (cookieToken) csrfTokenMemory = cookieToken;
+  return cookieToken;
+}
+
+function setCsrfToken(token: string | null | undefined): void {
+  if (token) csrfTokenMemory = token;
+}
+
+function csrfHeaders(): Record<string, string> {
+  const token = readCsrfToken();
+  return token ? { "x-csrf-token": token } : {};
 }
 
 /**
@@ -107,11 +133,27 @@ function describeFailure(status: number, code: string | undefined, fallback?: st
       code: "rate_limited",
     };
   }
-  if (c === "csrf_token_invalid" || c === "cross_origin") {
+  if (c === "csrf_unrecoverable") {
+    return {
+      title: "This chat needs a fresh start",
+      text: "The security token could not be renewed, so this chat is stuck. Start a new chat and your message will go through.",
+      canRetry: false,
+      code: c,
+    };
+  }
+  if (c === "csrf_token_invalid") {
     return {
       title: "A security check blocked that send",
-      text: "That message was blocked by a security check. Sending it again should work.",
+      text: "That message was blocked by a security check. Retry sends it again with a fresh token.",
       canRetry: true,
+      code: c,
+    };
+  }
+  if (c === "cross_origin") {
+    return {
+      title: "This page cannot send messages",
+      text: "The app is open under an address it is not configured for, so sending is blocked. Open the app from its usual address.",
+      canRetry: false,
       code: c,
     };
   }
@@ -645,34 +687,54 @@ export default function Chat() {
         });
       };
 
+      /** The rejection body and header both carry a fresh token when we can recover. */
+      const readRejection = async (res: Response) => {
+        let code: string | undefined;
+        let serverMsg: string | undefined;
+        let token: string | undefined;
+        try {
+          const j = (await res.json()) as {
+            error?: { code?: string; message?: string; csrfToken?: string };
+          };
+          code = j.error?.code;
+          serverMsg = j.error?.message;
+          token = j.error?.csrfToken;
+        } catch {
+          /* keep defaults */
+        }
+        return { code, serverMsg, token: res.headers.get("x-csrf-token") ?? token };
+      };
+
       try {
         let res = await postOnce(0);
         if (!res.ok) {
-          let code: string | undefined;
-          let serverMsg: string | undefined;
-          try {
-            const j = (await res.json()) as { error?: { code?: string; message?: string } };
-            code = j.error?.code;
-            serverMsg = j.error?.message;
-          } catch {
-            /* keep defaults */
-          }
-          // A security check can fail once for a stale token — the rejected
-          // response carries a fresh cookie, so exactly one silent retry.
-          if (code === "csrf_token_invalid" || code === "cross_origin") {
-            await new Promise((r) => setTimeout(r, 120));
+          const first = await readRejection(res);
+          // CSRF-1: a stale/absent token is recoverable. Take the fresh one the
+          // rejection carries, then retry the SAME message exactly once with a
+          // new request id. This is what makes a rotated secret, a dropped
+          // cookie or an old tab a non-event instead of a dead end.
+          if (first.code === "csrf_token_invalid" && first.token) {
+            setCsrfToken(first.token);
             res = await postOnce(1);
+            if (!res.ok) {
+              const second = await readRejection(res);
+              if (second.code === "csrf_token_invalid") {
+                const failure = describeFailure(res.status, "csrf_unrecoverable", second.serverMsg);
+                setCsrfToken(second.token ?? first.token);
+                const err = new Error(failure.text) as Error & { failure?: Failure };
+                err.failure = failure;
+                throw err;
+              }
+              const failure = describeFailure(res.status, second.code ?? first.code, second.serverMsg);
+              const err = new Error(failure.text) as Error & { failure?: Failure };
+              err.failure = failure;
+              throw err;
+            }
           }
           if (!res.ok) {
-            let finalCode = code;
-            let finalMsg = serverMsg;
-            try {
-              const j = (await res.json()) as { error?: { code?: string; message?: string } };
-              finalCode = j.error?.code ?? code;
-              finalMsg = j.error?.message ?? serverMsg;
-            } catch {
-              /* keep */
-            }
+            const final = await readRejection(res);
+            const finalCode = final.code ?? first.code;
+            const finalMsg = final.serverMsg ?? first.serverMsg;
             const failure = describeFailure(res.status, finalCode, finalMsg);
             const err = new Error(failure.text) as Error & {
               failure?: Failure;
@@ -863,6 +925,10 @@ export default function Chat() {
     setConversationId(null);
     setMessages([]);
     setError(null);
+    // CSRF-1: a new chat must not keep a token that may be the reason it is
+    // stuck. Forget it, so the next send starts from the document's token (or
+    // the cookie) rather than from a value we already know was rejected.
+    csrfTokenMemory = null;
   }, []);
 
   const stop = useCallback(() => {

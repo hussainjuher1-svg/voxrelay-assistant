@@ -46,3 +46,4 @@ data/*.json
 
 # local TLS material for scripts/dev/https-proxy.mjs (screenshots only)
 scripts/dev/.certs/
+test-results/

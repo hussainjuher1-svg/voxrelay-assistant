@@ -50,13 +50,21 @@ export default async function RootLayout({
 }) {
   /* R0: the pre-paint theme script is inline, so it must carry the CSP nonce
    * that src/middleware.ts minted for this request. */
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  const h = await headers();
+  const nonce = h.get("x-nonce") ?? undefined;
+  /* CSRF-1: the signed token travels in the document, not only in a cookie.
+   * If the browser never stored (or never exposed) the cookie, this meta tag is
+   * still there and the first message works. */
+  const csrfToken = h.get("x-csrf-token") ?? "";
   return (
     <html
       lang="en"
       className={`${sans.variable} ${serif.variable} ${bengali.variable}`}
       suppressHydrationWarning
     >
+      <head>
+        <meta name="csrf-token" content={csrfToken} />
+      </head>
       <body>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeScript }} />
         {children}

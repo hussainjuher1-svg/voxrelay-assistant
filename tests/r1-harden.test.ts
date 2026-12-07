@@ -170,9 +170,9 @@ describe("R1-HARDEN 2 — cookies and CSP are always secure in production", () =
     expect(secureTransport({ https: true, env: "development" })).toBe(true);
   });
 
-  it("production: an http request still gets Secure cookie, upgrade-insecure-requests and HSTS", () => {
+  it("production: an http request still gets Secure cookie, upgrade-insecure-requests and HSTS", async () => {
     useEnv({ ...PROD, APP_ORIGINS: "https://app.example.com" });
-    const res = mw({ proto: "http" });
+    const res = await mw({ proto: "http" });
     const cookie = res.headers.get("set-cookie") ?? "";
     const csp = res.headers.get("content-security-policy") ?? "";
     expect(cookie).toMatch(/voxrelay_csrf=/);
@@ -181,9 +181,9 @@ describe("R1-HARDEN 2 — cookies and CSP are always secure in production", () =
     expect(res.headers.get("strict-transport-security")).toMatch(/max-age=31536000/);
   });
 
-  it("development: an http request gets neither Secure nor upgrade-insecure-requests", () => {
+  it("development: an http request gets neither Secure nor upgrade-insecure-requests", async () => {
     useEnv(DEV);
-    const res = mw({ proto: "http" });
+    const res = await mw({ proto: "http" });
     const cookie = res.headers.get("set-cookie") ?? "";
     const csp = res.headers.get("content-security-policy") ?? "";
     expect(cookie).toMatch(/voxrelay_csrf=/);
@@ -192,9 +192,9 @@ describe("R1-HARDEN 2 — cookies and CSP are always secure in production", () =
     expect(res.headers.get("strict-transport-security")).toBeNull();
   });
 
-  it("development over https: the cookie is Secure again (real scheme wins)", () => {
+  it("development over https: the cookie is Secure again (real scheme wins)", async () => {
     useEnv(DEV);
-    const res = mw({ proto: "https" });
+    const res = await mw({ proto: "https" });
     expect((res.headers.get("set-cookie") ?? "").toLowerCase()).toContain("secure");
     expect(res.headers.get("content-security-policy") ?? "").toContain("upgrade-insecure-requests");
   });

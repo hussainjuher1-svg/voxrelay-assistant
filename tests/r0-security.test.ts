@@ -21,6 +21,7 @@ import {
 } from "@/server/session";
 import { requireAdmin, adminMode } from "@/server/admin/auth";
 import { middleware } from "@/middleware";
+import { issueCsrfToken, verifyCsrfToken } from "@/server/http/csrf";
 import { GET as getConversation } from "@/app/api/conversations/[id]/route";
 import { GET as health } from "@/app/api/health/route";
 import { knowledgeReply } from "@/server/assistant/knowledge/answer";
@@ -163,8 +164,8 @@ describe("R0.2 — headers, origin and CSRF", () => {
     return middleware(req);
   };
 
-  it("sets every required header on a page request", () => {
-    const res = mw({});
+  it("sets every required header on a page request", async () => {
+    const res = await mw({});
     const csp = res.headers.get("content-security-policy") ?? "";
     expect(csp).toMatch(/default-src 'self'/);
     expect(csp).toMatch(/script-src 'self' 'nonce-[a-f0-9]+' 'strict-dynamic'/);
@@ -176,17 +177,17 @@ describe("R0.2 — headers, origin and CSRF", () => {
     expect(res.headers.get("permissions-policy")).toMatch(/camera=\(\)/);
   });
 
-  it("sends HSTS only in production", () => {
+  it("sends HSTS only in production", async () => {
     const before = process.env.NODE_ENV;
     env.NODE_ENV = "development";
-    expect(mw({}).headers.get("strict-transport-security")).toBeNull();
+    expect((await mw({})).headers.get("strict-transport-security")).toBeNull();
     env.NODE_ENV = "production";
-    expect(mw({}).headers.get("strict-transport-security")).toMatch(/max-age=31536000/);
+    expect((await mw({})).headers.get("strict-transport-security")).toMatch(/max-age=31536000/);
     env.NODE_ENV = before;
   });
 
-  it("blocks a cross-origin POST", () => {
-    const res = mw({
+  it("blocks a cross-origin POST", async () => {
+    const res = await mw({
       method: "POST",
       path: "/api/chat",
       headers: { origin: "https://evil.example", "sec-fetch-site": "cross-site" },
@@ -194,8 +195,8 @@ describe("R0.2 — headers, origin and CSRF", () => {
     expect(res.status).toBe(403);
   });
 
-  it("blocks a same-site-looking POST from a browser without the CSRF token", () => {
-    const res = mw({
+  it("blocks a same-site-looking POST from a browser without the CSRF token", async () => {
+    const res = await mw({
       method: "POST",
       path: "/api/chat",
       headers: { "sec-fetch-site": "same-origin" },
@@ -206,8 +207,11 @@ describe("R0.2 — headers, origin and CSRF", () => {
     });
   });
 
-  it("allows a browser POST that echoes the cookie token", () => {
-    const res = mw({
+  it("CSRF-1: an unsigned token is rejected, and the answer carries a signed one", async () => {
+    // the pre-CSRF-1 token was a bare uuid and the server compared it to the
+    // cookie; an arbitrary string is no longer a token, and the 403 must hand
+    // back something the client can retry with
+    const res = await mw({
       method: "POST",
       path: "/api/chat",
       headers: {
@@ -216,18 +220,59 @@ describe("R0.2 — headers, origin and CSRF", () => {
         cookie: "voxrelay_csrf=abc123",
       },
     });
+    expect(res.status).toBe(403);
+    const body = (await res.json()) as { error: { code: string; retryable: boolean; csrfToken: string } };
+    expect(body.error.code).toBe("csrf_token_invalid");
+    expect(body.error.retryable).toBe(true);
+    expect(await verifyCsrfToken(body.error.csrfToken)).toBe(true);
+    // the same token is on the response as a header and as a cookie
+    expect(res.headers.get("x-csrf-token")).toBe(body.error.csrfToken);
+    expect(res.cookies.get("voxrelay_csrf")?.value).toBe(body.error.csrfToken);
+  });
+
+  it("CSRF-1: accepts a signed token in the header even with no cookie at all", async () => {
+    const token = await issueCsrfToken();
+    const res = await mw({
+      method: "POST",
+      path: "/api/chat",
+      headers: { "sec-fetch-site": "same-origin", "x-csrf-token": token },
+    });
     expect(res.status).toBe(200);
   });
 
-  it("issues the CSRF cookie when missing, and does not overwrite it", () => {
-    const fresh = mw({});
-    expect(fresh.cookies.get("voxrelay_csrf")?.value).toBeTruthy();
-    const kept = mw({ headers: { cookie: "voxrelay_csrf=keepme" } });
-    expect(kept.cookies.get("voxrelay_csrf")).toBeUndefined();
+  it("CSRF-1: rejects a token signed with a different secret (rotation), recoverable", async () => {
+    const old = await issueCsrfToken("the-secret-before-the-restart");
+    const res = await mw({
+      method: "POST",
+      path: "/api/chat",
+      headers: { "sec-fetch-site": "same-origin", "x-csrf-token": old, cookie: `voxrelay_csrf=${old}` },
+    });
+    expect(res.status).toBe(403);
+    const body = (await res.json()) as { error: { csrfToken: string } };
+    expect(await verifyCsrfToken(body.error.csrfToken)).toBe(true);
   });
 
-  it("leaves GET alone and keeps the matcher off static assets", () => {
-    expect(mw({ method: "GET", path: "/api/health" }).status).toBe(200);
+  it("CSRF-1: issues a token when the cookie is missing, reuses one we signed, replaces a stale one", async () => {
+    const fresh = await mw({});
+    const issued = fresh.cookies.get("voxrelay_csrf")?.value ?? "";
+    expect(issued).toBeTruthy();
+    expect(await verifyCsrfToken(issued)).toBe(true);
+    expect(fresh.headers.get("x-csrf-token")).toBe(issued);
+
+    // the same signed cookie comes back untouched (two tabs converge)
+    const kept = await mw({ headers: { cookie: `voxrelay_csrf=${issued}` } });
+    expect(kept.cookies.get("voxrelay_csrf")).toBeUndefined();
+    expect(kept.headers.get("x-csrf-token")).toBe(issued);
+
+    // a cookie from an older build is signed with nothing we know: replace it
+    const stale = await mw({ headers: { cookie: "voxrelay_csrf=keepme" } });
+    const replaced = stale.cookies.get("voxrelay_csrf")?.value ?? "";
+    expect(replaced).not.toBe("keepme");
+    expect(await verifyCsrfToken(replaced)).toBe(true);
+  });
+
+  it("leaves GET alone and keeps the matcher off static assets", async () => {
+    expect((await mw({ method: "GET", path: "/api/health" })).status).toBe(200);
     expect(middlewareConfig.matcher[0]).toMatch(/_next\/static/);
   });
 });

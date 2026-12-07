@@ -100,10 +100,15 @@ jobs:
           npm run test:http
           npm run test:e2e
 
-      - name: 4b/7 The eval runner, through POST /api/chat
+      - name: 4b/7 Browser end-to-end (Chromium: first send, reload, stale cookie, two tabs, restart, retry)
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:browser
+
+      - name: 4c/7 The eval runner, through POST /api/chat
         run: npm run eval:http
 
-      - name: 4c/7 Deterministic eval + held-out score
+      - name: 4d/7 Deterministic eval + held-out score
         run: npm run eval -- --self-test
 
       # ---- 5. question-bank gate ------------------------------------------
@@ -124,6 +129,7 @@ jobs:
         with:
           name: reports
           path: |
+            test-results/
             evals/reports/latest.json
             evals/reports/eval-http-*.json
             evals/reports/heldout-*.json

@@ -20,9 +20,13 @@
  * State-changing requests (POST/PUT/PATCH/DELETE):
  *   - Origin, when present, must match the request host (else 403 cross_origin)
  *   - Sec-Fetch-Site: cross-site  → 403 cross_origin
- *   - Browser-initiated requests must also echo the voxrelay_csrf cookie in
- *     x-csrf-token (double-submit). Non-browser callers (no Sec-Fetch-Site,
- *     no Origin) are allowed so server-to-server and curl tooling still work.
+ *   - Browser-initiated requests must present a SIGNED CSRF token in
+ *     x-csrf-token (see src/server/http/csrf.ts). The token is issued in the
+ *     document (<meta name="csrf-token">) and in the voxrelay_csrf cookie, so a
+ *     client keeps working when either one is missing; a token that fails its
+ *     signature is answered with a fresh one, cookie and header both. Non-browser
+ *     callers (no Sec-Fetch-Site, no Origin) are allowed so server-to-server and
+ *     curl tooling still work.
  */
 import { NextResponse, type NextRequest } from "next/server";
 import {
@@ -31,9 +35,13 @@ import {
   requestIsHttps,
   secureTransport,
 } from "@/server/http/origin";
-
-const CSRF_COOKIE = "voxrelay_csrf";
-const CSRF_HEADER = "x-csrf-token";
+import {
+  CSRF_COOKIE,
+  CSRF_HEADER,
+  CSRF_MAX_AGE,
+  issueCsrfToken,
+  verifyCsrfToken,
+} from "@/server/http/csrf";
 
 /** Paths that must never be blocked (health probes, static assets). */
 const EXEMPT = new Set(["/api/health", "/favicon.ico", "/icon.svg"]);
@@ -87,7 +95,7 @@ function buildCsp(nonce: string, secure = true): string {
   ].join("; ");
 }
 
-export function middleware(req: NextRequest) {
+export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   /* ---- origin + CSRF, state-changing requests only ---- */
@@ -102,13 +110,19 @@ export function middleware(req: NextRequest) {
     const site = req.headers.get("sec-fetch-site");
     if (site === "cross-site") return reject(req, "cross_origin", { reason: "sec-fetch-site" });
 
-    // Browser-initiated (Sec-Fetch-Site present) must double-post the token.
+    // Browser-initiated requests must present a token we signed. The cookie is
+    // no longer the only place it can come from: an unreadable cookie, a
+    // stripped Set-Cookie or a rotated secret all end in a rejection that
+    // carries a fresh token, which the client retries exactly once.
     if (site) {
+      const headerToken = req.headers.get(CSRF_HEADER);
       const cookieToken = req.cookies.get(CSRF_COOKIE)?.value ?? "";
-      const headerToken = req.headers.get(CSRF_HEADER) ?? "";
-      if (!cookieToken || cookieToken !== headerToken) {
+      const valid = await verifyCsrfToken(headerToken);
+      if (!valid) {
         return reject(req, "csrf_token_invalid", {
-          cookieMatchesHeader: cookieToken === headerToken,
+          cookieMatchesHeader: Boolean(cookieToken) && cookieToken === headerToken,
+          hadCookie: Boolean(cookieToken),
+          hadHeader: Boolean(headerToken),
         });
       }
     }
@@ -143,12 +157,20 @@ export function middleware(req: NextRequest) {
     );
   }
 
-  /* ---- CSRF cookie for the browser client (double-submit) ---- */
-  if (!req.cookies.get(CSRF_COOKIE)) {
-    res.cookies.set(CSRF_COOKIE, crypto.randomUUID().replace(/-/g, ""), {
-      ...csrfCookieOptions(secure),
-      maxAge: 60 * 60 * 24 * 30,
-    });
+  /* ---- CSRF token for the browser client -------------------------------
+   * Issued on every page load: reused when the visitor already holds one we
+   * signed (so two tabs converge), minted otherwise. It goes into the request
+   * headers so the root layout can render it as a meta tag, and into the cookie
+   * so anything that double-submits still works. When the browser drops the
+   * cookie the meta tag is the only copy, and that is enough. */
+  const existing = req.cookies.get(CSRF_COOKIE)?.value ?? "";
+  const token = (await verifyCsrfToken(existing)) ? existing : await issueCsrfToken();
+  requestHeaders.set(CSRF_HEADER, token);
+  // also on the response: a client that is not rendering HTML (a script, a
+  // native shell) can bootstrap from it, and it is same-origin readable only
+  res.headers.set(CSRF_HEADER, token);
+  if (token !== existing) {
+    res.cookies.set(CSRF_COOKIE, token, { ...csrfCookieOptions(secure), maxAge: CSRF_MAX_AGE });
   }
 
   return res;
@@ -172,8 +194,19 @@ function isHttpsRequest(req: NextRequest): boolean {
   });
 }
 
-/** Diagnostic: one line per rejected request (no bodies, no PII). */
-function reject(req: NextRequest, code: string, detail: Record<string, unknown>): NextResponse {
+/**
+ * Diagnostic: one line per rejected request (no bodies, no PII).
+ *
+ * Every rejection is also a token (re)issue: the client gets a freshly signed
+ * token in the response header, in the response body and in the cookie, so its
+ * single automatic retry has something that actually works. A rejection with no
+ * way forward is how CSRF-1 became a dead end in the first place.
+ */
+async function reject(
+  req: NextRequest,
+  code: string,
+  detail: Record<string, unknown>,
+): Promise<NextResponse> {
   const line = {
     event: "request.blocked",
     code,
@@ -190,15 +223,20 @@ function reject(req: NextRequest, code: string, detail: Record<string, unknown>)
   };
   // always visible: a blocked request is a bug or an attack, never routine
   console.warn(JSON.stringify({ ts: new Date().toISOString(), ...line }));
-  const res = forbidden(code, typeof detail.reason === "string" ? detail.reason : undefined);
-  // a rejected browser request must still come back with a usable CSRF cookie,
-  // otherwise the client's one retry is guaranteed to fail as well
-  if (!req.cookies.get(CSRF_COOKIE)) {
-    res.cookies.set(
-      CSRF_COOKIE,
-      crypto.randomUUID().replace(/-/g, ""),
-      { ...csrfCookieOptions(secureTransport({ https: isHttpsRequest(req) })), maxAge: 60 * 60 * 24 * 30 },
-    );
+
+  // csrf failures are recoverable — the answer carries the fix
+  const token = code === "csrf_token_invalid" ? await issueCsrfToken() : null;
+  const res = forbidden(
+    code,
+    typeof detail.reason === "string" ? detail.reason : undefined,
+    token ?? undefined,
+  );
+  if (token) {
+    res.headers.set(CSRF_HEADER, token);
+    res.cookies.set(CSRF_COOKIE, token, {
+      ...csrfCookieOptions(secureTransport({ https: isHttpsRequest(req) })),
+      maxAge: CSRF_MAX_AGE,
+    });
   }
   return res;
 }
@@ -208,10 +246,25 @@ function reject(req: NextRequest, code: string, detail: Record<string, unknown>)
  * attack or a misconfiguration, and "cross_origin" alone told the R1-FIX
  * operator nothing. It names the rule, not the allowlist contents.
  */
-function forbidden(code: string, reason?: string): NextResponse {
+function forbidden(code: string, reason?: string, csrfToken?: string): NextResponse {
+  const retryable = code === "csrf_token_invalid";
   return NextResponse.json(
-    { error: { code, message: "Request blocked", retryable: false, ...(reason ? { reason } : {}) } },
-    { status: 403 },
+    {
+      error: {
+        code,
+        message:
+          code === "csrf_token_invalid"
+            ? "Security token expired"
+            : "Request blocked",
+        retryable,
+        ...(reason ? { reason } : {}),
+        ...(csrfToken ? { csrfToken } : {}),
+      },
+    },
+    {
+      status: 403,
+      headers: { "cache-control": "no-store" },
+    },
   );
 }
 

@@ -173,6 +173,21 @@ async function checkNotifications(): Promise<{ state: CheckState; detail: string
       };
 }
 
+/**
+ * CSRF-1: issue a token and use it. A health check that only says "the cookie
+ * exists" would have passed while every browser message was being rejected.
+ */
+async function checkCsrf(): Promise<{ state: "pass" | "fail"; detail: string }> {
+  const { issueCsrfToken, verifyCsrfToken } = await import("./http/csrf");
+  const token = await issueCsrfToken();
+  const accepted = await verifyCsrfToken(token);
+  const tampered = await verifyCsrfToken(`${token.slice(0, -2)}xx`);
+  const unsigned = await verifyCsrfToken("abc123");
+  if (!accepted) return { state: "fail", detail: "a freshly issued token did not verify" };
+  if (tampered || unsigned) return { state: "fail", detail: "an invalid token was accepted" };
+  return { state: "pass", detail: "issued a token, verified it, rejected a tampered one" };
+}
+
 export async function runSelfTest(): Promise<{
   status: "ok" | "degraded" | "down";
   checks: Check[];
@@ -189,6 +204,7 @@ export async function runSelfTest(): Promise<{
   checks.push(await timed("sessions", true, checkSessions));
   checks.push(await timed("dialog", true, checkDialog));
   checks.push(await timed("notifications", false, checkNotifications));
+  checks.push(await timed("csrf", true, checkCsrf));
 
   const reasons = checks
     .filter((c) => c.state !== "pass")

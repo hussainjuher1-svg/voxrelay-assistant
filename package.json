@@ -46,7 +46,8 @@
     "heldout:freeze": "tsx scripts/freeze-heldout.ts",
     "heldout:verify": "tsx scripts/freeze-heldout.ts",
     "check:golden-commit": "tsx scripts/check-golden-commit.ts",
-    "audit": "npm audit --audit-level=high"
+    "audit": "npm audit --audit-level=high",
+    "test:browser": "playwright test"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

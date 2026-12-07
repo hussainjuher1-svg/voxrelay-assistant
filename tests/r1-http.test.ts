@@ -56,6 +56,20 @@ async function waitForServer(timeoutMs = 45_000): Promise<void> {
 }
 
 /** The browser's own headers: Origin, Sec-Fetch-Site, CSRF cookie + header. */
+/**
+ * CSRF-1: a browser-shaped request needs a token the server actually signed.
+ * `test-token-123` used to pass because the check was "cookie equals header";
+ * it is now "the token verifies", so each test asks the server for one first —
+ * which is exactly what the real client does on page load.
+ */
+let cachedToken: string | null = null;
+async function validCsrfToken(): Promise<string> {
+  if (cachedToken) return cachedToken;
+  const res = await fetch(`${BASE}/`, { headers: { origin: ALLOWED_ORIGIN } });
+  cachedToken = res.headers.get("x-csrf-token") ?? "";
+  return cachedToken;
+}
+
 function browserHeaders(origin: string, csrf = "test-token-123"): Record<string, string> {
   return {
     "content-type": "application/json",
@@ -145,9 +159,21 @@ describe("R1-FIX — chat over HTTP with real browser headers", () => {
   });
 
   it("2. the same message with an allowlisted browser Origin gets a reply", async () => {
-    const out = await chat("hi", { headers: browserHeaders(ALLOWED_ORIGIN) });
+    const token = await validCsrfToken();
+    expect(token, "GET / hands the browser a token").toMatch(/^[0-9a-f]{32}\.[A-Za-z0-9_-]+$/);
+    const out = await chat("hi", { headers: browserHeaders(ALLOWED_ORIGIN, token) });
     expect(out.status).toBe(200);
     expect(out.reply?.length ?? 0).toBeGreaterThan(0);
+  });
+
+  it("2a. a browser request with a token that does not verify is rejected, and answered with a usable one", async () => {
+    const out = await chat("hi", { headers: browserHeaders(ALLOWED_ORIGIN, "test-token-123") });
+    expect(out.status).toBe(403);
+    expect(out.body).toContain("csrf_token_invalid");
+    const token = /"csrfToken":"([^"]+)"/.exec(out.body)?.[1] ?? "";
+    expect(token, "the rejection carries a replacement token").toMatch(/^[0-9a-f]{32}\./);
+    const retried = await chat("hi", { headers: browserHeaders(ALLOWED_ORIGIN, token) });
+    expect(retried.status, "the token from the rejection works").toBe(200);
   });
 
   it("2b. production rejects a loopback Origin (dev-only trust)", async () => {
@@ -168,9 +194,21 @@ describe("R1-FIX — chat over HTTP with real browser headers", () => {
   it("3. a proxy that rewrites Host (allowlisted preview origin) still gets a reply", async () => {
     /* This is the R1-FIX regression: the browser's Origin is the public
      * preview host while the app sees 127.0.0.1:PORT. */
-    const out = await chat("hi", { headers: browserHeaders(ALLOWED_ORIGIN) });
+    const token = await validCsrfToken();
+    expect(token, "GET / hands the browser a token").toMatch(/^[0-9a-f]{32}\.[A-Za-z0-9_-]+$/);
+    const out = await chat("hi", { headers: browserHeaders(ALLOWED_ORIGIN, token) });
     expect(out.status).toBe(200);
     expect(out.reply?.length ?? 0).toBeGreaterThan(0);
+  });
+
+  it("2a. a browser request with a token that does not verify is rejected, and answered with a usable one", async () => {
+    const out = await chat("hi", { headers: browserHeaders(ALLOWED_ORIGIN, "test-token-123") });
+    expect(out.status).toBe(403);
+    expect(out.body).toContain("csrf_token_invalid");
+    const token = /"csrfToken":"([^"]+)"/.exec(out.body)?.[1] ?? "";
+    expect(token, "the rejection carries a replacement token").toMatch(/^[0-9a-f]{32}\./);
+    const retried = await chat("hi", { headers: browserHeaders(ALLOWED_ORIGIN, token) });
+    expect(retried.status, "the token from the rejection works").toBe(200);
   });
 
   it("4. a foreign Origin is rejected with 403", async () => {
@@ -184,9 +222,21 @@ describe("R1-FIX — chat over HTTP with real browser headers", () => {
       notifications: { status: string };
     };
     expect(health.notifications.status).toBe("NOT CONFIGURED");
-    const out = await chat("hi", { headers: browserHeaders(ALLOWED_ORIGIN) });
+    const token = await validCsrfToken();
+    expect(token, "GET / hands the browser a token").toMatch(/^[0-9a-f]{32}\.[A-Za-z0-9_-]+$/);
+    const out = await chat("hi", { headers: browserHeaders(ALLOWED_ORIGIN, token) });
     expect(out.status).toBe(200);
     expect(out.reply?.length ?? 0).toBeGreaterThan(0);
+  });
+
+  it("2a. a browser request with a token that does not verify is rejected, and answered with a usable one", async () => {
+    const out = await chat("hi", { headers: browserHeaders(ALLOWED_ORIGIN, "test-token-123") });
+    expect(out.status).toBe(403);
+    expect(out.body).toContain("csrf_token_invalid");
+    const token = /"csrfToken":"([^"]+)"/.exec(out.body)?.[1] ?? "";
+    expect(token, "the rejection carries a replacement token").toMatch(/^[0-9a-f]{32}\./);
+    const retried = await chat("hi", { headers: browserHeaders(ALLOWED_ORIGIN, token) });
+    expect(retried.status, "the token from the rejection works").toBe(200);
   });
 
   it("6. a fresh session with no cookies at all gets a reply", async () => {
