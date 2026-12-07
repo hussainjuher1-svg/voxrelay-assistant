@@ -37,6 +37,13 @@ const QUESTION_START =
   /^\s*(what|how|when|where|why|which|who|whose|is|are|was|were|do|does|did|can|could|should|would|will|may|might|does|which|explain|define|tell)\b/i;
 
 /** Does this message look like a question worth routing to the KB? */
+import {
+  loadQuoted,
+  matchQuoted,
+  quoteReply,
+  repairTerm,
+} from "./imported";
+
 export function isQuestionLike(text: string): boolean {
   const t = text.trim();
   if (t.endsWith("?")) return true;
@@ -331,5 +338,70 @@ export function knowledgeReply(
   // Phase 3E (F.2): a difference question is answered from both entries
   const contrast = distinctionReply(query, opts);
   if (contrast) return contrast;
-  return buildKnowledgeReply(retrieve(query, previousUserText, opts), query);
+  const approved = buildKnowledgeReply(retrieve(query, previousUserText, opts), query);
+  /* R7 B5 — precedence: an expert-approved entry wins; a source_quoted entry is
+   * used only when the approved material does not answer. The quoted text is
+   * served verbatim with its label and link, and a repaired spelling is echoed
+   * so the person can see what was matched. */
+  if (approved && !isAbstain(approved.text)) return approved;
+  const quoted = quotedAnswer(query);
+  if (quoted) return quoted;
+  return approved;
+}
+
+/** The abstain sentences the ladder produces: not an answer, a stand-in. */
+function isAbstain(text: string): boolean {
+  return /^(?:I don't have|I don't know|Nothing in the approved material)/i.test(text.trim());
+}
+
+/**
+ * R7 B — level 2: the source's own words, labelled and linked.
+ * Returns null when nothing imported matches, so the caller can abstain.
+ */
+export function quotedAnswer(query: string): KnowledgeAnswer | null {
+  const index = loadQuoted();
+  if (index.entries.length === 0) return null;
+  const direct = matchQuoted(query, index);
+  if (direct) {
+    return {
+      text: quoteReply(direct),
+      debug: quotedDebug(direct, null),
+    };
+  }
+  /* typo repair: confident single match → answer, and say what was matched */
+  const repair = repairTerm(query, index);
+  if (repair.term) {
+    const entry = index.entries.find((e) => e.term.toLowerCase() === repair.term!.toLowerCase());
+    if (entry) {
+      return {
+        text: quoteReply(entry, { repairedFrom: repair.typed }),
+        debug: quotedDebug(entry, repair.typed),
+      };
+    }
+  }
+  return null;
+}
+
+function quotedDebug(
+  entry: { id: string; source: string; term: string; sourceUrl: string; needsReview: boolean },
+  repairedFrom: string | null,
+): KnowledgeAnswer["debug"] & { quoted?: Record<string, unknown> } {
+  return {
+    entryId: entry.id,
+    fileTitle: entry.source,
+    tier: "high",
+    score: 1,
+    overlap: 1,
+    matchedTerms: 1,
+    contentTerms: 1,
+    alternatives: [],
+    ...(repairedFrom ? { repairedFrom } : {}),
+    quoted: {
+      level: "source_quoted",
+      source: entry.source,
+      url: entry.sourceUrl,
+      needsReview: entry.needsReview,
+      term: entry.term,
+    },
+  } as KnowledgeAnswer["debug"];
 }

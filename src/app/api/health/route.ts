@@ -4,6 +4,7 @@ import { notificationStatus } from "@/server/notifications";
 import { outboxDepth } from "@/server/outbox/worker";
 import { providerStatus } from "@/server/assistant/providers";
 import { reviewStatus } from "@/server/assistant/knowledge/loader";
+import { quotedStatus } from "@/server/assistant/knowledge/imported";
 import { assistantConfig } from "@/server/assistant/config";
 import { adminMode } from "@/server/admin/auth";
 import { availableLocales, incompleteLocales, uiTranslationStatus } from "@/i18n";
@@ -180,6 +181,14 @@ export async function GET() {
       incomplete: incompleteLocales(process.env.NEXT_PUBLIC_LOCALES_ENABLED),
       strings: uiTranslationStatus(),
       replyVariants: translationReviewStatus(),
+    },
+    /* R7 B5: the knowledge ladder, counted by level. Level 1 is the
+     * expert-approved material; level 2 is imported text quoted verbatim. */
+    knowledgeLevels: {
+      expert_approved: sample.approved,
+      source_quoted: quotedStatus().entries,
+      source_quoted_needs_review: quotedStatus().needsReview,
+      sources: quotedStatus().sources,
     },
     /* kept for older monitors; same numbers under the old name */
     sampleReview: sample,
