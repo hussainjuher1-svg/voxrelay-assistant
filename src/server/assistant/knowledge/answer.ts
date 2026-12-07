@@ -14,6 +14,14 @@ import { retrieve, type RetrievalHit } from "./retriever";
 import { tokenizeText } from "./tokenize";
 import { getKnowledge } from "./loader";
 import { editDistance } from "../rules/fuzzy";
+import {
+  corpusAnswer,
+  formatCorpusAnswer,
+  getCorpus,
+  repairQuery,
+  searchCorpus,
+} from "./corpus";
+import { log } from "../../lib/logger";
 
 export type KnowledgeAnswer = {
   text: string;
@@ -51,6 +59,20 @@ export function isQuestionLike(text: string): boolean {
   if (/\bhow to\b/i.test(t)) return true;
   return false;
 }
+
+/** Words that do not count as content when measuring coverage. */
+const GENERIC_QUERY = new Set([
+  "what", "which", "who", "when", "where", "why", "how", "is", "are", "was",
+  "were", "be", "been", "do", "does", "did", "can", "could", "should", "would",
+  "will", "the", "a", "an", "of", "to", "in", "on", "for", "with", "about",
+  "from", "by", "at", "as", "and", "or", "but", "if", "you", "your", "i", "we",
+  "it", "its", "this", "that", "these", "those", "there", "here", "please",
+  "tell", "give", "show", "explain", "describe", "define", "mean", "means",
+  "meaning", "definition", "word", "term", "terms", "key", "facts", "used",
+  "know", "want", "need", "some", "any", "all", "more", "most", "other", "such",
+  "than", "then", "also", "just", "very", "really", "kind", "sort", "thing",
+  "things", "way", "beginner", "simple", "english", "everyday", "words",
+]);
 
 const NO_INFO =
   "I don't have that information. If you'd like, use the Talk to a human button and I'll raise a ticket for the team.";
@@ -147,10 +169,20 @@ export function buildKnowledgeReply(
   }
 
   const source = `Source: ${hit.top.fileTitle}`;
+  /* R8: when the query was repaired to find the answer, say so. A person who
+   * typed "sight translaton" should see what was actually searched — silently
+   * answering a question they did not quite ask is how a bot feels clever and
+   * untrustworthy at the same time. */
+  const echo = hit.repairedFrom
+    ? `(showing results for “${hit.repairedFrom}”)\n\n`
+    : "";
   if (hit.tier === "high") {
-    return { text: `${answer}\n\n${source}`, debug };
+    return { text: `${echo}${answer}\n\n${source}`, debug };
   }
-  return { text: `${answer}\n\n${source}\n\nIs that what you meant?`, debug };
+  return {
+    text: `${echo}${answer}\n\n${source}\n\nIs that what you meant?`,
+    debug,
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -346,7 +378,128 @@ export function knowledgeReply(
   if (approved && !isAbstain(approved.text)) return approved;
   const quoted = quotedAnswer(query);
   if (quoted) return quoted;
+  /* R8: the unified corpus gets a second chance before the abstain leaves the
+   * building. It indexes both levels with field weights and answers with a
+   * contiguous span of the source — see knowledge/corpus.ts. It never overrides
+   * an approved answer above, only fills the hole where there was none. */
+  const fromCorpus = corpusSecondChance(query, opts);
+  if (fromCorpus) return fromCorpus;
   return approved;
+}
+
+/**
+ * R8 — the second chance, and the one question it asks instead of answering.
+ *
+ * `repairQuery` returns `ambiguous` when two spellings are equally close and
+ * the corpus cannot decide. For a clinical look-alike that is a safety rule:
+ * "dose" and "does" are one letter apart and a silent choice between them is
+ * exactly the wrong thing to do. The user is asked, once, with both options.
+ */
+function corpusSecondChance(
+  query: string,
+  opts?: { excludeFileIds?: Set<string>; coverageText?: string },
+): KnowledgeAnswer | null {
+  if (process.env.R8_CORPUS === "0") return null;
+  if (rerankWanted()) noteRerankUnavailable();
+  const repair = repairQuery(query);
+  if (repair.ambiguous) {
+    const [a, b] = repair.ambiguous.candidates;
+    if (a && b) {
+      return {
+        text: `Did you mean “${a}” or “${b}”? I don't want to answer about the wrong one.`,
+        debug: {
+          entryId: null,
+          fileTitle: null,
+          tier: "low",
+          score: 0,
+          overlap: 0,
+          matchedTerms: 0,
+          contentTerms: 1,
+          alternatives: [],
+          repairedFrom: repair.ambiguous.token,
+        } as KnowledgeAnswer["debug"],
+      };
+    }
+  }
+  /* Precision gates. The first version of this opened the floodgates: "What is
+   * symptom vs diagnosis?" was answered with the symptom list, and the same two
+   * invented-looking answers went out for hundreds of different questions. An
+   * answer that is not clearly about the question is worse than an abstain, so
+   * the second chance only fires when it is clearly about the question:
+   *
+   *   - a contrast question belongs to the distinction path, not here;
+   *   - at least 60% of the question's content words must be in the entry, and
+   *     never fewer than two;
+   *   - the winner must be a clear winner (25% ahead of the runner-up). */
+  if (/\b(?:vs\.?|versus)\b|\bdifference\b|\bcompare\b|\bcomparison\b/i.test(query)) {
+    return null;
+  }
+  const found = corpusAnswer(repair.query);
+  if (!found) return null;
+  if (found.matched.length < 2) return null;
+  const contentCount = new Set(
+    tokenizeText(repair.query).filter((t) => !GENERIC_QUERY.has(t)),
+  ).size;
+  if (contentCount === 0) return null;
+  if (found.matched.length / contentCount < 0.6) return null;
+  const runnerUp = searchCorpus(repair.query, getCorpus(), { limit: 2 })[1];
+  if (runnerUp && runnerUp.score > 0 && found.score < runnerUp.score * 1.25) return null;
+  /* An entry the caller excluded (negation, contrast side) stays excluded. */
+  if (opts?.excludeFileIds?.size) {
+    const fileId = found.entry.id.split("#")[0] ?? "";
+    if (opts.excludeFileIds.has(fileId)) return null;
+  }
+  return {
+    text: formatCorpusAnswer(found, {
+      repairedFrom: repair.applied.length > 0 ? repair.query : null,
+    }),
+    debug: {
+      entryId: found.entry.id,
+      fileTitle: found.entry.label,
+      tier: "high",
+      score: Number(found.score.toFixed(3)),
+      overlap: 1,
+      matchedTerms: found.matched.length,
+      contentTerms: Math.max(1, found.matched.length),
+      alternatives: [],
+      ...(repair.applied.length > 0 ? { repairedFrom: repair.query } : {}),
+      corpus: {
+        level: found.entry.level,
+        phrase: found.phrase,
+        matched: found.matched,
+      },
+    } as KnowledgeAnswer["debug"],
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* R8 — the reranker, behind a flag                                    */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The plan says: keep a local MiniLM reranker behind a flag, off by default,
+ * INT8-batched over the top 20 and short-circuited when BM25F has a clear win,
+ * so p95 stays under 150 ms on CPU.
+ *
+ * The flag exists here; the model does not. No ONNX weights ship with this
+ * repo, and inventing a "reranker" that is a second BM25 pass under a different
+ * name would be worse than having none: it would show up in the timing, change
+ * the order invisibly, and answer nothing new. So when the flag is switched on
+ * the code says so — once, in the log — and BM25F's order stands.
+ */
+export function rerankWanted(): boolean {
+  const raw = (process.env.KNOWLEDGE_RERANK ?? "off").trim().toLowerCase();
+  return raw === "on" || raw === "1" || raw === "true";
+}
+
+let rerankWarned = false;
+function noteRerankUnavailable(): void {
+  if (rerankWarned) return;
+  rerankWarned = true;
+  log("knowledge.rerank_unavailable", {
+    flag: "KNOWLEDGE_RERANK",
+    reason: "no local reranker weights are installed; BM25F order is used",
+  });
 }
 
 /** The abstain sentences the ladder produces: not an answer, a stand-in. */

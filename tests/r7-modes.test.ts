@@ -83,25 +83,31 @@ describe("R7 A1 — one entry per mode", () => {
       "sight vs simultaneous",
     ];
     for (const q of qs) {
-      if (q === "sight translaton" || q === "sight vs simultaneous") continue; // see below
       expect(entry(q), q).toBe(SIGHT);
     }
   });
 
-  /* Recorded, not removed: the two variants the current BM25 cannot place.
-   * They fall back to the broad entry (or the wrong mode), never to a made-up
-   * answer. `it.fails` keeps them visible in the run. */
-  it.fails("known miss: \"sight translaton\" (one dropped letter) reaches the sight entry", () => {
+  /* R8: three of the four known misses are fixed, so they are ordinary tests
+   * now. They were `it.fails` because the BM25 could not place a one-letter
+   * typo, and because "X vs Y" measured coverage over BOTH sides — which made
+   * the entry that describes both modes beat the entry for X. */
+  it("R8 fix: \"sight translaton\" (one dropped letter) reaches the sight entry", () => {
     expect(entry("sight translaton")).toBe(SIGHT);
   });
-  it.fails("known miss: \"sight vs simultaneous\" is answered as a contrast", () => {
+  it("R8 fix: \"sight vs simultaneous\" leads with sight", () => {
     expect(entry("sight vs simultaneous")).toBe(SIGHT);
   });
+  it("R8 fix: \"simultaneous vs consecutive\" leads with simultaneous", () => {
+    expect(entry("simultaneous vs consecutive")).toBe(SIMULTANEOUS);
+  });
+
+  /* Still a known miss, still recorded rather than deleted. "site" is a real
+   * word in the corpus ("on-site sessions"), so it is never rewritten by edit
+   * distance; "site translation" → "sight translation" needs a homophone
+   * table for the interpreting domain, and that is language data a human
+   * signs off, not something an agent invents. */
   it.fails("known miss: \"what is site translation\" (one letter) leaves the on-site entry", () => {
     expect(entry("what is site translation")).toBe(SIGHT);
-  });
-  it.fails("known miss: \"simultaneous vs consecutive\" is answered as a contrast", () => {
-    expect(entry("simultaneous vs consecutive")).toBe(SIMULTANEOUS);
   });
 
   it("remote and on-site: 15 variants", () => {

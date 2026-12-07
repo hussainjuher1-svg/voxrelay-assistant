@@ -5,7 +5,8 @@
  */
 import { assistantConfig } from "../config";
 import { getKnowledge, type KbEntry } from "./loader";
-import { coverageTerms, tokenizeQuery } from "./tokenize";
+import { coverageTerms, tokenizeQuery, tokenizeText } from "./tokenize";
+import { repairQuery } from "./corpus";
 
 const cfg = assistantConfig.knowledge;
 
@@ -18,6 +19,8 @@ export type RetrievalAlternative = {
 
 export type RetrievalHit = {
   tier: "high" | "medium" | "low";
+  /** R8: the query as searched, when spelling repair changed it (echoed) */
+  repairedFrom?: string;
   /**
    * Phase 3E (F.1): share of the query's content words that the winning entry
    * actually contains (0..1). Used to abstain instead of answering sideways.
@@ -136,7 +139,19 @@ export function retrieve(
   }
   if (entries.length === 0) return emptyHit();
 
-  const qTerms = tokenizeQuery(query, data.rawVocab);
+  /* R8: repair before ranking. A query with a typo used to score zero against
+   * the entry that answers it, so the reply was an abstain about a question the
+   * base could answer. Only tokens the corpus does not contain are touched, and
+   * only when the repair is unambiguous — the reply echoes what it searched. */
+  const repair = repairQuery(query);
+  const searchText = repair.applied.length > 0 ? repair.query : query;
+
+  /* R8: "X vs Y" asks about X. The second side is the contrast, not a second
+   * subject, so coverage is measured on the first side only — otherwise the
+   * entry that describes both modes always beats the entry for X alone. */
+  const contrastFirst = contrastFirstSide(searchText, data.rawVocab);
+
+  const qTerms = tokenizeQuery(searchText, data.rawVocab);
   if (qTerms.length === 0) return emptyHit();
 
   // previous-turn context
@@ -180,7 +195,7 @@ export function retrieve(
    * "know" live there, while the glossary entry that actually defines nausea
    * came second. Ranking by how much of the question an entry covers, and only
    * then by score, answers the question that was asked. */
-  const contentTerms = coverageTerms(opts?.coverageText ?? query, data.rawVocab);
+  const contentTerms = coverageTerms(opts?.coverageText ?? searchText, data.rawVocab);
   const coverageOf = (entry: KbEntry): number => {
     const denom = contentTerms.length > 0 ? contentTerms.map((t) => t.canonical) : qTerms.map((t) => t.canonical);
     if (denom.length === 0) return 0;
@@ -190,11 +205,30 @@ export function retrieve(
   };
   for (const s of scored) s.overlap = coverageOf(s.entry);
 
-  scored.sort(
-    (a, b) =>
-      (b.overlap ?? 0) - (a.overlap ?? 0) ||
-      b.raw - a.raw ||
-      a.entry.id.localeCompare(b.entry.id),
+  let contrastLead = false;
+  if (contrastFirst.length > 0) {
+    /* the entry whose own title names the first side leads the contrast */
+    for (const s of scored) {
+      const titleTokens = new Set(tokenizeText(s.entry.title));
+      if (contrastFirst.some((t) => titleTokens.has(t.canonical))) {
+        s.raw *= 1.15;
+        contrastLead = true;
+      }
+    }
+  }
+
+  /* Coverage first, EXCEPT for a contrast question. "sight vs simultaneous
+   * interpreting" is about sight; the entry that describes both modes covers
+   * both sides and used to win on coverage alone. Ranking by score there, with
+   * the first side's title boosted, answers the question that was asked. The
+   * coverage GATE below still applies to whatever wins, so a wrong leader
+   * becomes an honest abstain rather than an answer. */
+  scored.sort((a, b) =>
+    contrastLead
+      ? b.raw - a.raw || (b.overlap ?? 0) - (a.overlap ?? 0) || a.entry.id.localeCompare(b.entry.id)
+      : (b.overlap ?? 0) - (a.overlap ?? 0) ||
+        b.raw - a.raw ||
+        a.entry.id.localeCompare(b.entry.id),
   );
   const best = scored[0]!;
   if (best.raw <= 0) return emptyHit();
@@ -238,7 +272,35 @@ export function retrieve(
     overlap: Number(overlap.toFixed(3)),
     matchedTerms: matchedCount,
     contentTerms: denomTerms.length,
+    ...(repair.applied.length > 0 ? { repairedFrom: searchText } : {}),
     top,
     alternatives,
   };
+}
+
+/**
+ * The first side of a contrast question, as content terms.
+ *
+ * "what is the difference between sight and simultaneous interpreting" -> sight
+ * "simultaneous vs consecutive"                                       -> simultaneous
+ * Anything else -> [] (no contrast, normal coverage rules).
+ */
+function contrastFirstSide(
+  text: string,
+  vocab: Set<string>,
+): ReturnType<typeof coverageTerms> {
+  const t = String(text ?? "").trim();
+  if (!t) return [];
+  if (!/\b(?:vs\.?|versus|difference|differences|compare|comparison|distinction)\b|\bbetween\b.*\band\b/i.test(t)) {
+    return [];
+  }
+  const between = t.match(/\bbetween\s+(.+?)\s+(?:and|or|vs\.?|versus|from)\s+(.+?)\s*[.?!]*$/i);
+  if (between) return coverageTerms(between[1]!, vocab);
+  const vs = t.match(/^(.+?)\s+(?:vs\.?|versus)\s+(.+?)\s*[.?!]*$/i);
+  if (vs) {
+    /* "sight vs simultaneous interpreting": the second side carries the shared
+     * noun, so the first side often needs it to resolve at all */
+    return coverageTerms(vs[1]!, vocab);
+  }
+  return [];
 }
