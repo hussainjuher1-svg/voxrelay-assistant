@@ -1,5 +1,13 @@
 "use client";
 
+import {
+  LOCALE_META,
+  availableLocales,
+  dirFor,
+  messages as uiMessages,
+  type LocaleId,
+  type MessageKey,
+} from "@/i18n";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ThinkingTrace } from "./chat/thinking-trace";
 import {
@@ -48,10 +56,10 @@ type SseEvent = {
  * transcripts (booking ×5+, languages ×2, interpreting profession ×3,
  * cancellation), not generic filler. */
 const SUGGESTIONS = [
-  { text: "How do I book an interpreter?", icon: "calendar" },
-  { text: "What languages do you support?", icon: "globe" },
-  { text: "What is consecutive interpreting?", icon: "quote" },
-  { text: "What's your cancellation policy?", icon: "clock" },
+  { key: "welcome.card.book", icon: "calendar" },
+  { key: "welcome.card.languages", icon: "globe" },
+  { key: "welcome.card.consecutive", icon: "quote" },
+  { key: "welcome.card.cancel", icon: "clock" },
 ] as const;
 
 /* UI-2: a turn that answers inside this window shows no thinking state. */
@@ -63,18 +71,15 @@ const TRACE_OPEN_AFTER_MS = 300;
  * produced mirrored English. Enable them here once the translation lands:
  *   NEXT_PUBLIC_LOCALES_ENABLED=en,bn,ar
  */
-const ALL_LOCALES = [
-  { id: "en", label: "English" },
-  { id: "bn", label: "বাংলা" },
-  { id: "ar", label: "العربية" },
-] as const;
-
-const ENABLED_LOCALE_IDS = (process.env.NEXT_PUBLIC_LOCALES_ENABLED ?? "en")
-  .split(",")
-  .map((v) => v.trim())
-  .filter(Boolean);
-
-const LOCALES = ALL_LOCALES.filter((l) => ENABLED_LOCALE_IDS.includes(l.id));
+/**
+ * R4: the picker shows a locale only when EVERY UI string exists for it
+ * (src/i18n). The env var is an allow-list on top of that, never a way around
+ * it — NEXT_PUBLIC_LOCALES_ENABLED=bn cannot surface a half-translated Bangla.
+ */
+const LOCALES = availableLocales(process.env.NEXT_PUBLIC_LOCALES_ENABLED).map((id) => ({
+  id,
+  label: LOCALE_META[id].label,
+}));
 
 /**
  * R0: double-submit CSRF token. The middleware sets a readable `voxrelay_csrf`
@@ -458,7 +463,12 @@ export default function Chat() {
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [conversationId, setConversationId] = useState<string | null>(null);
-  const [locale, setLocale] = useState<(typeof LOCALES)[number]["id"]>("en");
+  const [locale, setLocale] = useState<LocaleId>(
+    (LOCALES[0]?.id as LocaleId | undefined) ?? "en",
+  );
+  /* R4: one lookup object per render; `t` is only ever used for chrome, so a
+   * missing key shows the English string instead of an empty button. */
+  const L = uiMessages(locale);
   const [handoffState, setHandoffState] = useState<"idle" | "sending" | "sent">(
     "idle",
   );
@@ -916,7 +926,14 @@ export default function Chat() {
   const lastDone = [...messages].reverse().find((m) => m.role === "assistant" && m.done);
   const announcement = lastDone && !lastDone.failed ? lastDone.content : "";
 
-  const dir = locale === "ar" ? "rtl" : "ltr";
+  const dir = dirFor(locale);
+  /* R4: mirror the whole document, not just the transcript — the header, the
+   * composer and the footer have to flip too, and a page-level `dir` is what
+   * makes scroll behaviour follow. */
+  useEffect(() => {
+    document.documentElement.dir = dir;
+    document.documentElement.lang = locale;
+  }, [dir, locale]);
   /** Phase 6: retention shown to the user, from the health endpoint. */
   const [retentionDays, setRetentionDays] = useState(90);
   useEffect(() => {
@@ -937,20 +954,18 @@ export default function Chat() {
   const nearLimit = input.length >= 900;
 
   return (
-    <div className="chat-shell">
+    <div className="chat-shell" dir={dir} lang={locale}>
       <header className="chat-header">
         <div className="brand">
           <LogoMark />
           <div>
-            <h1 className="chat-title">VoxRelay Assistant</h1>
-            <p className="chat-sub">
-              Sample assistant — replies come from the local rules engine
-            </p>
+            <h1 className="chat-title">{L["header.title"]}</h1>
+            <p className="chat-sub">{L["header.subtitle"]}</p>
           </div>
         </div>
         <div className="header-actions">
           <label className="visually-hidden" htmlFor="lang-select">
-            Language
+            {L["header.language"]}
           </label>
           {LOCALES.length > 1 ? (
           <span className="quiet-btn">
@@ -960,7 +975,7 @@ export default function Chat() {
               onChange={(e) =>
                 setLocale(e.target.value as (typeof LOCALES)[number]["id"])
               }
-              aria-label="Conversation language"
+              aria-label={L["header.language"]}
             >
               {LOCALES.map((l) => (
                 <option key={l.id} value={l.id}>
@@ -975,9 +990,7 @@ export default function Chat() {
             className="quiet-btn icon-only"
             onClick={toggleTheme}
             aria-label={
-              theme === "dark"
-                ? "Switch to light theme"
-                : "Switch to dark theme"
+              theme === "dark" ? L["header.theme.toLight"] : L["header.theme.toDark"]
             }
           >
             <span className="theme-icon">
@@ -990,7 +1003,7 @@ export default function Chat() {
             onClick={() => void sendHandoff()}
             disabled={handoffState === "sending"}
           >
-            {handoffState === "sent" ? "Request saved ✓" : "Talk to a human"}
+            {handoffState === "sent" ? L["header.human.sent"] : L["header.human"]}
           </button>
         </div>
       </header>
@@ -1007,27 +1020,22 @@ export default function Chat() {
         >
         {messages.length === 0 && (
           <section className="welcome" aria-label="Welcome">
-            <h2 className="welcome-title">
-              Hi — I&apos;m the VoxRelay Assistant.
-            </h2>
-            <p className="welcome-sub">
-              Ask me about booking, languages, or how interpreting works — or
-              start with one of these:
-            </p>
+            <h2 className="welcome-title">{L["welcome.title"]}</h2>
+            <p className="welcome-sub">{L["welcome.subtitle"]}</p>
             <div className="suggestions">
               {SUGGESTIONS.map((s, i) => (
                 <button
-                  key={s.text}
+                  key={s.key}
                   type="button"
                   className="suggestion-card"
                   style={{ "--i": i } as React.CSSProperties}
-                  onClick={() => void send(s.text)}
+                  onClick={() => void send(L[s.key])}
                   disabled={streaming}
                 >
                   <span className="suggestion-icon">
                     <SuggestionIcon name={s.icon} />
                   </span>
-                  <span>{s.text}</span>
+                  <span>{L[s.key]}</span>
                 </button>
               ))}
             </div>
@@ -1193,7 +1201,7 @@ export default function Chat() {
                           onClick={retry}
                           disabled={streaming}
                         >
-                          Retry this message
+                          {L["error.retry"]}
                         </button>
                       )}
                       {/* UI-2: a second failure is a pattern, so offer a person
@@ -1230,6 +1238,10 @@ export default function Chat() {
                         key={c}
                         type="button"
                         className="chip"
+                        /* R4: a chip quotes English inside an Arabic page; without
+                           dir="auto" the engine lays it out right-to-left and the
+                           question mark jumps to the front ("?What languages…"). */
+                        dir="auto"
                         onClick={() => void send(c)}
                         disabled={streaming}
                       >
@@ -1287,7 +1299,7 @@ export default function Chat() {
                 void send(input);
               }
             }}
-            placeholder="Message the assistant…"
+            placeholder={L["composer.placeholder"]}
             aria-describedby="composer-hint"
             dir="auto"
             lang={locale}
@@ -1305,7 +1317,7 @@ export default function Chat() {
           )}
           {streaming ? (
             <button type="button" className="btn btn-stop" onClick={stop}>
-              Stop
+              {L["composer.stop"]}
             </button>
           ) : (
             <button
@@ -1314,18 +1326,15 @@ export default function Chat() {
               onClick={() => void send(input)}
               disabled={!input.trim()}
             >
-              Send
+              {L["composer.send"]}
             </button>
           )}
         </div>
         <p className="visually-hidden" id="composer-hint">
-          Enter sends the message. Shift and Enter adds a new line.
+          {L["composer.hint"]}
         </p>
         <p className="footer-notice">
-          <strong>Automated assistant</strong> — replies come from a bot, not a
-          person. This chat is stored so the team can review quality, and is
-          deleted after {retentionDays} days. Do not paste patient names or
-          record numbers.
+          {L["footer.notice"].replace("{days}", String(retentionDays))}
         </p>
       </div>
     </div>

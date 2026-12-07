@@ -95,6 +95,7 @@ export class RulesProvider implements LLMProvider {
         conversationId: meta.conversationId,
         sessionId: meta.sessionId,
         clientIp: meta.clientIp,
+        ...(meta.pickedLocale ? { pickedLocale: meta.pickedLocale } : {}),
       },
       defaultDialogDeps(),
     );

@@ -140,6 +140,12 @@ const STYLE_REQUEST = new RegExp(
 );
 
 /** Any other question that expects a written answer from the knowledge base. */
+/* R4: a price question is a question wherever the price word sits
+ * ("interpreter cost?", "what does it cost", "koto taka" -> "price how much").
+ * Booking-shaped text is excluded by the guard below, so this cannot swallow
+ * "how much do I owe for my booking". */
+const PRICE_QUESTION = /\b(?:price|pricing|cost|costs|fee|fees|charge|charges|rate)\b/i;
+
 const KNOWLEDGE_QUESTION = new RegExp(
   [
     "^\\s*(?:what|whats|how|why|when|where|which|who|whose|whom)\\b",
@@ -251,6 +257,15 @@ export function applyPrecedence(input: PrecedenceInput): PrecedenceResult {
   // 5 before 4 for definition frames: "what does cancel mean" is a question,
   // not an instruction to cancel. Everything above definition is checked first
   // and each of them explicitly refuses definition-shaped text.
+  /* R4: a price question is a question even when the rules classified it as a
+   * booking request ("interpreter er price how much"). Any sentence that also
+   * asks to book, reserve, schedule or cancel is left to the booking flow. */
+  const priceAsk =
+    PRICE_QUESTION.test(text) &&
+    !/\b(?:book|booking|reserve|schedule|appointment|cancel)\b/i.test(text);
+  if (priceAsk) {
+    return { intent: "knowledge_question", route: "policy", reason: "price-question" };
+  }
   if (isMedicineRequest(text)) {
     return { intent: "medicine_question", route: "medicine_request", reason: "dose-request" };
   }
@@ -270,7 +285,7 @@ export function applyPrecedence(input: PrecedenceInput): PrecedenceResult {
    * the user asked about a glossary word. */
   const isKnowledgeQuestion =
     classified === "unknown" &&
-    KNOWLEDGE_QUESTION.test(text) &&
+    (KNOWLEDGE_QUESTION.test(text) || PRICE_QUESTION.test(text)) &&
     !ELLIPSIS_OR_REPEAT.test(text) &&
     /* "do you support Nepali?" is answered from the language registry, not from
      * the knowledge base — the general languages entry is not the answer. */

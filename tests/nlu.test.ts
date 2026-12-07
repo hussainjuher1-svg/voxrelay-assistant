@@ -125,23 +125,21 @@ describe("Phase 4 (3): rules + classifier combination", () => {
     expect(g.source ?? "rules").toBe("rules");
   });
 
-  it("classifier handles the rest (romanized Bengali/Hindi)", () => {
-    // romanized Bengali: either promoted or surfaced as a clarify pair —
-    // never silently answered by rules alone
+  it("R4: romanized Bengali/Hindi is answered by the rules, not guessed", () => {
+    /* Before R4 these three were only reachable through the statistical
+     * classifier. R4 ships romanized data files (nlu/romanized/*.yaml), so the
+     * rules now recognise them directly — a documented behaviour change, and
+     * the reason this assertion flipped. */
     const a = classify("kemon acho");
-    expect(a.source).toBe("stat");
-    if (a.intent === "unknown") {
-      expect(a.clarify).toBeDefined();
-      expect(a.clarify).toContain("how_are_you");
-    } else {
-      expect(["greeting", "how_are_you"]).toContain(a.intent);
-    }
+    expect(a.intent).toBe("how_are_you");
+    /* matchedPattern reports the pattern that hit — here the romanized example
+     * itself, since the as-typed pass is what scored it. */
+    expect(a.matchedPattern === "kemon acho" || a.matchedPattern === "how are you").toBe(true);
     const b = classify("namaste");
     expect(b.intent).toBe("greeting");
-    expect(b.source).toBe("stat");
     const c = classify("kaise ho aap");
     expect(c.intent).toBe("how_are_you");
-    expect(c.source).toBe("stat");
+    expect(c.source ?? "rules").toBe("rules");
   });
 
   it("both below threshold -> unknown with two clarify candidates", () => {

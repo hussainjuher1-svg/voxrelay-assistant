@@ -3,6 +3,7 @@ import { normalize, tokenize } from "./normalize";
 import { subsequenceMatch } from "./fuzzy";
 import { isGibberish } from "./gibberish";
 import { predictIntent } from "../nlu/model";
+import { romanize } from "../nlu/romanized";
 import {
   loadComplaintLexicon,
   loadIntents,
@@ -42,18 +43,44 @@ export function classify(
   text: string,
   opts: ClassifyOptions = {},
 ): Classification {
+  const primary = scoreAll(text, opts, opts.normalized);
+  if (opts.normalized) return primary;
+  /* R4: a romanized Bengali/Hindi message is scored twice — once as typed (so
+   * the romanized EXAMPLES in the data files hit) and once translated into the
+   * English the English patterns are written in. The better score wins; a tie
+   * goes to the message as typed. Nothing about the English path changes. */
+  const roman = romanize(text);
+  if (!roman.rewrote) return primary;
+  const translated = scoreAll(text, opts, normalize(roman.text));
+  const better =
+    translated.score > primary.score ||
+    (translated.score === primary.score &&
+      translated.intent !== "unknown" &&
+      primary.intent === "unknown");
+  return better ? translated : primary;
+}
+
+function scoreAll(
+  text: string,
+  opts: ClassifyOptions,
+  normalizedOverride?: string,
+): Classification {
   const cfg = assistantConfig.rules;
   const intents = opts.intents ?? loadIntents();
-  const normalized = opts.normalized ?? normalize(text);
+  const normalized = normalizedOverride ?? normalize(text);
   const inputTokens = normalized ? normalized.split(" ") : [];
 
-  let top: { id: string; score: number; priority: number; pattern: string | null } | null = null;
+  let top: { id: string; score: number; priority: number; pattern: string | null; tokens: number } | null = null;
   let runnerUpScore = 0;
 
   for (const intent of intents) {
     if (intent.id === "unknown") continue;
     let score = 0;
     let bestPattern: string | null = null;
+    /* R4: how many tokens the best-matching pattern had. Used only to break
+     * ties — "namaste aap kaise hain" hits both a 1-word greeting example and a
+     * 3-word how-are-you example, and the longer, more specific one is right. */
+    let bestTokens = 0;
     for (const pattern of intent.patterns) {
       // tokenize() normalizes patterns the same way as input tokens
       // ("what's your name" -> "whats your name"), so exact hits stay exact.
@@ -66,13 +93,20 @@ export function classify(
         // record the first/best matching pattern for debugging
         if (!bestPattern || add >= cfg.exactPatternScore) bestPattern = pattern;
       }
+      if (patternTokens.length > bestTokens) bestTokens = patternTokens.length;
       score += add;
       if (score >= cfg.exactPatternScore * 3) break; // cap effort
     }
     if (score <= 0) continue;
-    if (!top || score > top.score || (score === top.score && intent.priority > top.priority)) {
+    const beats =
+      !top ||
+      score > top.score ||
+      (score === top.score &&
+        (bestTokens > top.tokens ||
+          (bestTokens === top.tokens && intent.priority > top.priority)));
+    if (beats) {
       if (top) runnerUpScore = Math.max(runnerUpScore, top.score);
-      top = { id: intent.id, score, priority: intent.priority, pattern: bestPattern };
+      top = { id: intent.id, score, priority: intent.priority, pattern: bestPattern, tokens: bestTokens };
     } else {
       runnerUpScore = Math.max(runnerUpScore, score);
     }

@@ -3,6 +3,7 @@ import { detectTone, normalize } from "./normalize";
 import { classify } from "./classify";
 import { analyzeSentiment } from "../nlu/sentiment";
 import { loadIntents, type IntentDef } from "./load";
+import { romanize } from "../nlu/romanized";
 
 /**
  * Response system (Phase 1, tasks 5/6):
@@ -86,7 +87,7 @@ export function decideReply(opts: {
   locale?: "bn" | "hi";
 }): ReplyDecision {
   const intents = opts.intents ?? loadIntents();
-  const normalized = normalize(opts.currentMessage);
+  const normalized = normalize(romanize(opts.currentMessage).text);
   const cls = classify(opts.currentMessage, { intents, normalized });
   const intentDef = intents.find((i) => i.id === cls.intent)!;
 

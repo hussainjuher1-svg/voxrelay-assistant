@@ -10,6 +10,9 @@
  * Every operation is logged as a StepLog (intent, action, tool, duration,
  * success) and persisted with the session state for the debug endpoint.
  */
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { parse } from "yaml";
 import { assistantConfig } from "../config";
 import { classify } from "../rules/classify";
 import { MIN_OVERLAP, coverageSufficient, isQuestionLike } from "../knowledge/answer";
@@ -45,6 +48,7 @@ import { isGibberish } from "../rules/gibberish";
 import { loadIntents, loadVocab } from "../rules/load";
 import { analyzeSentiment } from "../nlu/sentiment";
 import { detectLanguage, localeName, type Language } from "../understand/language";
+import { answerLocale, detectScript, romanize } from "../nlu/romanized";
 import {
   TOPICS,
   asksForTopic,
@@ -130,6 +134,9 @@ export type DialogInput = {
   /** R0: signed session id — the primary rate-limit key. */
   sessionId?: string;
   clientIp?: string;
+  /** R4: the language chosen in the picker; only used when the message itself
+   *  carries no signal (a bare "thanks" in a Bengali conversation). */
+  pickedLocale?: string;
 };
 
 export type DialogOutcome = {
@@ -287,7 +294,65 @@ function fieldFromWord(w: string): string | null {
   return null;
 }
 
-function askText(field: string): string {
+/* R4: translations of the flow's questions live in dialog/questions.yaml.
+ * English stays in the switch below, so a data file can only ADD a language. */
+let flowQuestions: Record<string, Record<string, string>> | null = null;
+function loadFlowQuestions(): Record<string, Record<string, string>> {
+  if (flowQuestions) return flowQuestions;
+  try {
+    const raw = readFileSync(
+      path.join(process.cwd(), "src", "server", "assistant", "dialog", "questions.yaml"),
+      "utf8",
+    );
+    const doc = parse(raw) as Record<string, unknown>;
+    const out: Record<string, Record<string, string>> = {};
+    for (const loc of ["bn", "hi"]) {
+      const table = doc[loc];
+      if (table && typeof table === "object") {
+        out[loc] = Object.fromEntries(
+          Object.entries(table as Record<string, unknown>).map(([k, v]) => [k, String(v)]),
+        );
+      }
+    }
+    flowQuestions = out;
+    return out;
+  } catch (err) {
+    /* Never silent: a broken translation file must not look like "no
+     * translations exist" — it falls back to English AND says so in the log. */
+    log("flow_questions_load_error", { name: err instanceof Error ? err.name : "unknown" });
+    flowQuestions = {};
+    return flowQuestions;
+  }
+}
+
+/* R4: "Got it: X and Y." is built by the language-pair parser. Only the lead-in
+ * is translated here — the language names stay exactly as the glossary writes
+ * them, because a wrong language name is a booking error, not a typo. */
+const ECHO_LEAD: Record<"bn" | "hi", string> = {
+  bn: "বুঝেছি:",
+  hi: "समझ गया:",
+};
+function localizeEcho(echo: string, locale?: "bn" | "hi"): string {
+  if (!locale) return echo;
+  if (!echo.startsWith("Got it:")) return echo;
+  return `${ECHO_LEAD[locale]}${echo.slice("Got it:".length)}`;
+}
+
+/** Test hook: the parsed translations, without re-reading the file. */
+export function loadFlowQuestionsForTest(): Record<string, Record<string, string>> {
+  return loadFlowQuestions();
+}
+
+function askText(field: string, locale?: "bn" | "hi"): string {
+  if (locale) {
+    const translated = loadFlowQuestions()[locale]?.[field];
+    if (translated) {
+      return translated.replace(
+        "{tz}",
+        assistantConfig.booking.defaultTimezone,
+      );
+    }
+  }
   switch (field) {
     case "service":
       return "What do you need — an on-site, phone, or video interpreter?";
@@ -490,12 +555,36 @@ export async function runDialog(
   }
 
   /* ---------- phase A: normalize ---------- */
-  const clean = sanitizeUserText(input.text, 500);
-  await timed("normalize", { note: `chars=${clean.length}` }, () => undefined);
+  const original = sanitizeUserText(input.text, 500);
+  /* R4: a romanized Bengali/Hindi message is understood in English — the rules,
+   * the slot parsers and the retriever are all written in English — while the
+   * user's own words are kept in `original` for anything the user reads back. */
+  const roman = romanize(original);
+  const clean = roman.rewrote ? roman.text : original;
+  await timed("normalize", {
+    note: `chars=${original.length}${roman.rewrote ? ` romanized=${roman.locale} hits=${roman.hits}` : ""}`,
+  }, () => undefined);
 
-  /* Phase 4 (task 4): detect input language for translated variants */
-  const lang: Language = detectLanguage(clean);
-  const locale = lang === "bn" || lang === "hi" ? lang : undefined;
+  /* Phase 4 (task 4) / R4: detect the script and pick the reply language */
+  const lang: Language = detectLanguage(original);
+  const ask = (field: string) => {
+    const q = askText(field, replyLocale);
+    if (replyLocale && loadFlowQuestions()[replyLocale]?.[field]) usedTranslatedVariant = true;
+    return q;
+  };
+  /* R4: which language to answer in — Bengali/Hindi script first, then the
+   * romanized pack that matched, then the language picker, else English. */
+  const signalled = romanize(original).rewrote || detectScript(original) !== "latin";
+  const detected = answerLocale(original, input.pickedLocale);
+  /* A message with no language signal (a bare "video", "3pm") continues in the
+   * language the conversation is already in; only a real switch changes it. */
+  const locale = (signalled || detected !== "en"
+    ? detected
+    : (state.replyLocale ?? detected)) as "bn" | "hi" | "en";
+  const localeOpts: { locale?: "bn" | "hi" } = locale === "en" ? {} : { locale };
+  const replyLocale: "bn" | "hi" | undefined = locale === "en" ? undefined : locale;
+  if (replyLocale) state.replyLocale = replyLocale;
+  else delete state.replyLocale;
   let usedTranslatedVariant = false;
 
   /* ---------- rate limit (per session + per IP) ---------- */
@@ -547,7 +636,9 @@ export async function runDialog(
 
   /* ---------- phase B: detect intent ---------- */
   const tDetect = Date.now();
-  const cls = classify(clean);
+  /* classify the message as typed: classify() scores it both ways, and the
+   * romanized examples only exist in the as-typed pass */
+  const cls = classify(original);
   push({
     step: "detect_intent",
     intent: cls.intent,
@@ -1101,7 +1192,7 @@ export async function runDialog(
       historyUserMessages: history,
       lastAssistantReply: input.lastAssistant,
       ...(casualTone ? { tone: "casual" as const } : {}),
-      ...(locale ? { locale } : {}),
+      ...localeOpts,
     });
     tone = d.tone;
     escalated = d.escalated;
@@ -1143,7 +1234,7 @@ export async function runDialog(
   const askField = (field: string, prefix?: string): Decision => {
     // email/phone issues are contact-slot re-asks with a reason
     const key = field === "email" || field === "phone" ? "contact" : field;
-    const q = askText(key);
+    const q = ask(key);
     state.awaiting = key as DialogState["awaiting"];
     state.pendingQuestion = q;
     const idx = REQUIRED_FIELDS.indexOf(key as never);
@@ -1227,7 +1318,7 @@ export async function runDialog(
       const sentence = onRequestSentence(names);
       state.awaiting = "language_on_request";
       state.pendingQuestion = sentence;
-      const echo = echoIt ? (slots.languageEcho ?? "") : "";
+      const echo = echoIt ? localizeEcho(slots.languageEcho ?? "", replyLocale) : "";
       return {
         kind: "reply",
         text: `${echo} ${sentence}`.trim(),
@@ -1242,7 +1333,7 @@ export async function runDialog(
       const next = askField(missing);
       return {
         kind: "reply",
-        text: `${slots.languageEcho ?? ""} ${next.kind === "reply" ? next.text : ""}`.trim(),
+        text: `${localizeEcho(slots.languageEcho ?? "", replyLocale)} ${next.kind === "reply" ? next.text : ""}`.trim(),
         action: `ask_for_field:${missing}`,
       };
     }
@@ -1255,7 +1346,7 @@ export async function runDialog(
    * well produced two questions in one turn; keep one.
    */
   const issueReply = (reason: string, field: DialogState["awaiting"]): string =>
-    reason.includes("?") ? reason : `${reason} ${askText(field)}`;
+    reason.includes("?") ? reason : `${reason} ${ask(field)}`;
 
   const availabilityArgs = (): Record<string, unknown> => ({
     date: state.fields.date!,
@@ -1375,8 +1466,8 @@ export async function runDialog(
       }
       state.flow = "cancel_lookup";
       state.awaiting = "cancel_id";
-      state.pendingQuestion = askText("cancel_id");
-      return { kind: "reply", text: `Starting over. ${askText("cancel_id")}`, action: "ask_for_field:cancel_id" };
+      state.pendingQuestion = ask("cancel_id");
+      return { kind: "reply", text: `Starting over. ${ask("cancel_id")}`, action: "ask_for_field:cancel_id" };
     }
     if (BARE_CANCEL.test(n)) {
       clearBooking();
@@ -1417,7 +1508,7 @@ export async function runDialog(
       };
     }
     if (CONTINUE.test(n) && state.awaiting !== "confirm") {
-      const q = state.pendingQuestion ?? askText(firstMissingField(state.fields));
+      const q = state.pendingQuestion ?? ask(firstMissingField(state.fields));
       return { kind: "reply", text: q, action: "ask_for_field" };
     }
 
@@ -1820,8 +1911,8 @@ export async function runDialog(
       state.cancelTarget = null;
       state.awaiting = "cancel_id";
       state.fieldAttempts.cancelLookup = 0;
-      state.pendingQuestion = askText("cancel_id");
-      return { kind: "reply", text: `Starting over. ${askText("cancel_id")}`, action: "ask_for_field:cancel_id" };
+      state.pendingQuestion = ask("cancel_id");
+      return { kind: "reply", text: `Starting over. ${ask("cancel_id")}`, action: "ask_for_field:cancel_id" };
     }
     if (BARE_CANCEL.test(n) && state.awaiting !== "cancel_confirm") {
       state.flow = "none";
@@ -1865,18 +1956,18 @@ export async function runDialog(
           };
         }
         state.awaiting = "cancel_contact";
-        const q = askText("cancel_contact");
+        const q = ask("cancel_contact");
         state.pendingQuestion = q;
         return { kind: "reply", text: q, action: "ask_for_field:cancel_contact" };
       }
       if (state.awaiting !== "cancel_id") {
         state.flow = "cancel_lookup";
         state.awaiting = "cancel_id";
-        const q = askText("cancel_id");
+        const q = ask("cancel_id");
         state.pendingQuestion = q;
         return { kind: "reply", text: q, action: "ask_for_field:cancel_id" };
       }
-      const q = askText("cancel_id");
+      const q = ask("cancel_id");
       state.pendingQuestion = q;
       return { kind: "reply", text: `I need the booking id first. ${q}`, action: "ask_for_field:cancel_id" };
     }
@@ -1891,7 +1982,7 @@ export async function runDialog(
         return { kind: "reply", text: q, action: "ask_for_field:cancel_contact" };
       }
       if (!contact) {
-        const q = askText("cancel_contact");
+        const q = ask("cancel_contact");
         state.pendingQuestion = q;
         return { kind: "reply", text: q, action: "ask_for_field:cancel_contact" };
       }
@@ -1907,7 +1998,7 @@ export async function runDialog(
     // not awaiting anything specific — ask for the id
     state.flow = "cancel_lookup";
     state.awaiting = "cancel_id";
-    const q = askText("cancel_id");
+    const q = ask("cancel_id");
     state.pendingQuestion = q;
     return { kind: "reply", text: q, action: "ask_for_field:cancel_id" };
   };
@@ -1978,7 +2069,7 @@ export async function runDialog(
       }
       state.lookup = { id: undefined, found: undefined, changeField: undefined };
       state.awaiting = "lookup_id";
-      const q = `I couldn't find a booking with that reference and contact — check the reference (it looks like BK-XXXXXXX-1) and the email or phone on it. ${askText("lookup_id")}`;
+      const q = `I couldn't find a booking with that reference and contact — check the reference (it looks like BK-XXXXXXX-1) and the email or phone on it. ${ask("lookup_id")}`;
       state.pendingQuestion = q;
       return { kind: "reply", text: q, action: "ask_for_field:lookup_id" };
     }
@@ -1988,7 +2079,7 @@ export async function runDialog(
       state.lookup = null;
       state.awaiting = "lookup_id";
       state.fieldAttempts.lookup = 0;
-      const q = askText("lookup_id");
+      const q = ask("lookup_id");
       state.pendingQuestion = q;
       return {
         kind: "reply",
@@ -2026,7 +2117,7 @@ export async function runDialog(
       if (idMatch) {
         state.lookup = { ...(state.lookup ?? {}), id: idMatch[1]!.toUpperCase() };
         state.awaiting = "lookup_contact";
-        const q = askText("lookup_contact");
+        const q = ask("lookup_contact");
         state.pendingQuestion = q;
         return { kind: "reply", text: q, action: "ask_for_field:lookup_contact" };
       }
@@ -2040,7 +2131,7 @@ export async function runDialog(
           action: "handoff",
         };
       }
-      const q = `I need the booking reference first — it looks like BK-XXXXXXX-1. ${askText("lookup_id")}`;
+      const q = `I need the booking reference first — it looks like BK-XXXXXXX-1. ${ask("lookup_id")}`;
       state.pendingQuestion = q;
       return { kind: "reply", text: q, action: "ask_for_field:lookup_id" };
     }
@@ -2064,7 +2155,7 @@ export async function runDialog(
         state.pendingQuestion = q;
         return { kind: "reply", text: q, action: "ask_for_field:lookup_contact" };
       }
-      const q = `I need the email or phone number on the booking. ${askText("lookup_contact")}`;
+      const q = `I need the email or phone number on the booking. ${ask("lookup_contact")}`;
       state.pendingQuestion = q;
       return { kind: "reply", text: q, action: "ask_for_field:lookup_contact" };
     }
@@ -2074,7 +2165,7 @@ export async function runDialog(
       const found = state.lookup?.found;
       if (!found) {
         state.awaiting = "lookup_id";
-        const q = askText("lookup_id");
+        const q = ask("lookup_id");
         state.pendingQuestion = q;
         return { kind: "reply", text: q, action: "ask_for_field:lookup_id" };
       }
@@ -2187,7 +2278,7 @@ export async function runDialog(
     // start the lookup
     state.lookup = { ...(state.lookup ?? {}) };
     state.awaiting = "lookup_id";
-    const q = askText("lookup_id");
+    const q = ask("lookup_id");
     state.pendingQuestion = q;
     return { kind: "reply", text: q, action: "ask_for_field:lookup_id" };
   };
@@ -2271,7 +2362,7 @@ export async function runDialog(
       state.lookup = null;
       state.awaiting = "lookup_id";
       state.fieldAttempts.lookup = 0;
-      const q = askText("lookup_id");
+      const q = ask("lookup_id");
       state.pendingQuestion = q;
       return { kind: "reply", text: q, action: "ask_for_field:lookup_id" };
     }
@@ -2324,11 +2415,11 @@ export async function runDialog(
       if (idMatch) {
         state.cancelTarget = { id: idMatch[1]!, service: "", date: "", time: "", contact: "" };
         state.awaiting = "cancel_contact";
-        const q = askText("cancel_contact");
+        const q = ask("cancel_contact");
         state.pendingQuestion = q;
         return { kind: "reply", text: q, action: "ask_for_field:cancel_contact" };
       }
-      const q = askText("cancel_id");
+      const q = ask("cancel_id");
       state.pendingQuestion = q;
       return { kind: "reply", text: q, action: "ask_for_field:cancel_id" };
     }
@@ -2970,7 +3061,7 @@ export async function runDialog(
             text:
               intent === "definition" && definitionQuery
                 ? definitionMissReply(definitionQuery)
-                : knowledgeMissReply(clean),
+                : knowledgeMissReply(original),
             action: "knowledge_miss",
           };
         }
@@ -2989,7 +3080,7 @@ export async function runDialog(
             currentMessage: clean,
             historyUserMessages: history,
             lastAssistantReply: input.lastAssistant,
-            ...(locale ? { locale } : {}),
+            ...localeOpts,
           });
           if (d0.usedLocale) usedTranslatedVariant = true;
           return { kind: "reply", text: d0.text, action: "ask_for_term" };
@@ -3087,7 +3178,7 @@ export async function runDialog(
         });
         return {
           kind: "reply",
-          text: knowledgeMissReply(clean),
+          text: knowledgeMissReply(original),
           action: "knowledge_miss",
         };
       }
@@ -3096,7 +3187,7 @@ export async function runDialog(
         currentMessage: clean,
         historyUserMessages: history,
         lastAssistantReply: input.lastAssistant,
-        ...(locale ? { locale } : {}),
+        ...localeOpts,
       });
       tone = d.tone;
       escalated = d.escalated;

@@ -1,3 +1,5 @@
+import { detectScript, localeForScript, romanize } from "../nlu/romanized";
+
 export type Language = "en" | "bn" | "hi" | "ar";
 
 /**
@@ -32,7 +34,21 @@ export const ROMANIZED_WORDS: Set<string> = new Set([
   ...ROMANIZED_HI,
 ]);
 
+/**
+ * R4: script detection moved to nlu/romanized.ts (Bengali, Devanagari, Arabic),
+ * and romanized Bengali/Hindi is decided by the data files rather than by the
+ * word lists that used to live here.
+ */
 export function detectLanguage(text: string): Language {
+  const script = detectScript(text);
+  const byScript = localeForScript(script);
+  if (byScript === "bn" || byScript === "hi" || byScript === "ar") return byScript;
+  const roman = romanize(text);
+  if (roman.locale) return roman.locale;
+  return "en";
+}
+
+function legacyDetectLanguage(text: string): Language {
   let bn = 0;
   let hi = 0;
   let ar = 0;

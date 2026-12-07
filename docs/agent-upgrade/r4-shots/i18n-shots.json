@@ -1,0 +1,77 @@
+{
+  "base": "https://localhost:3443",
+  "locales": [],
+  "shots": [
+    "docs/agent-upgrade/r4-shots/1-en-welcome.png",
+    "docs/agent-upgrade/r4-shots/2-bn-welcome.png",
+    "docs/agent-upgrade/r4-shots/3-bn-reply.png",
+    "docs/agent-upgrade/r4-shots/4-ar-welcome.png",
+    "docs/agent-upgrade/r4-shots/5-ar-english-message.png",
+    "docs/agent-upgrade/r4-shots/6-ur-welcome.png"
+  ],
+  "errors": [],
+  "picker": {
+    "present": true,
+    "options": [
+      {
+        "value": "en",
+        "label": "English"
+      },
+      {
+        "value": "bn",
+        "label": "বাংলা"
+      },
+      {
+        "value": "hi",
+        "label": "हिन्दी"
+      },
+      {
+        "value": "ar",
+        "label": "العربية"
+      },
+      {
+        "value": "ur",
+        "label": "اردو"
+      }
+    ]
+  },
+  "bengali": {
+    "title": "VoxRelay সহায়ক",
+    "subtitle": "নমুনা সহায়ক — উত্তর আসে লোকাল রুলস ইঞ্জিন থেকে",
+    "welcome": "হ্যালো — আমি VoxRelay সহায়ক।",
+    "firstCard": "দোভাষী কীভাবে বুক করব?",
+    "placeholder": "সহায়ককে লিখুন…",
+    "dir": "ltr",
+    "htmlDir": "ltr",
+    "htmlLang": "bn",
+    "reply": "আপনার কী দরকার — সরাসরি, ফোনে, নাকি ভিডিও দোভাষী?"
+  },
+  "arabic": {
+    "title": "مساعد VoxRelay",
+    "welcome": "مرحبًا — أنا مساعد VoxRelay.",
+    "placeholder": "اكتب رسالة إلى المساعد…",
+    "dir": "rtl",
+    "htmlDir": "rtl",
+    "htmlLang": "ar",
+    "englishMessage": {
+      "text": "How do I book an interpreter?",
+      "direction": "ltr",
+      "unicodeBidi": "plaintext",
+      "dirAttribute": "ltr",
+      "questionAtRight": true,
+      "startsWithHow": true
+    }
+  },
+  "urdu": {
+    "title": "VoxRelay معاون",
+    "welcome": "سلام — میں VoxRelay معاون ہوں۔",
+    "dir": "rtl",
+    "htmlDir": "rtl",
+    "htmlLang": "ur"
+  },
+  "english": {
+    "title": "VoxRelay Assistant",
+    "dir": "ltr",
+    "htmlDir": "ltr"
+  }
+}

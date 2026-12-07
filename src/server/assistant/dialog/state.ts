@@ -72,6 +72,9 @@ export type DialogState = {
   repeatLeads?: number;
   /** R2.6 (4B): a correction was applied this turn — the re-ask lead-in changes. */
   correctionApplied?: boolean;
+  /** R4: the language this conversation is being answered in ("bn"/"hi"),
+   *  remembered so a bare "video" mid-flow keeps the flow's language. */
+  replyLocale?: "bn" | "hi";
   awaiting: AwaitTarget;
   /** snapshot of fields awaiting explicit yes/no */
   pendingConfirm: BookingFields | null;
@@ -201,6 +204,9 @@ export function normalizeState(raw: unknown): DialogState {
     lastReply: typeof r.lastReply === "string" ? r.lastReply : null,
     repeatLeads: typeof r.repeatLeads === "number" ? r.repeatLeads : 0,
     correctionApplied: r.correctionApplied === true,
+    ...(r.replyLocale === "bn" || r.replyLocale === "hi"
+      ? { replyLocale: r.replyLocale }
+      : {}),
     awaiting: typeof r.awaiting === "string" ? (r.awaiting as AwaitTarget) : "none",
     pendingConfirm:
       r.pendingConfirm && typeof r.pendingConfirm === "object"

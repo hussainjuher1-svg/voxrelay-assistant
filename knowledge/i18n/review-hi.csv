@@ -1,0 +1,68 @@
+key,kind,locale,english_source,translation,reviewed,reviewer,reviewed_at,notes
+reply:booking_request:1,reply,hi,Sure — let's get that started.,"समझ गया — आपको किस तरह का दुभाषिया चाहिए: ऑन-साइट, फ़ोन, या वीडियो?",false,,,Same intent as the English variants. Check tone (casual) and that no promise is added.
+reply:booking_request:2,reply,hi,Happy to help you book.,"ठीक है, बुकिंग शुरू करते हैं। ऑन-साइट, फ़ोन या वीडियो — क्या ठीक रहेगा?",false,,,Same intent as the English variants. Check tone (casual) and that no promise is added.
+reply:booking_request:3,reply,hi,Great — I can set that up.,"चलिए बुक करें। दुभाषिया कहाँ चाहिए — ऑन-साइट, फ़ोन या वीडियो?",false,,,Same intent as the English variants. Check tone (casual) and that no promise is added.
+reply:cancel_request:1,reply,hi,Sure — I can help cancel that. What's the booking id?,बिल्कुल — रद्द कर सकता हूँ। बुकिंग आईडी बता दीजिए?,false,,,Same intent as the English variants. Check tone (casual) and that no promise is added.
+reply:cancel_request:2,reply,hi,Let's get that cancelled. What's the booking id?,"ठीक है, रद्द करते हैं। बुकिंग आईडी क्या है?",false,,,Same intent as the English variants. Check tone (casual) and that no promise is added.
+reply:cancel_request:3,reply,hi,No problem — what's the booking id?,कोई दिक्कत नहीं — बुकिंग आईडी दे दीजिए?,false,,,Same intent as the English variants. Check tone (casual) and that no promise is added.
+reply:goodbye_goodnight:1,reply,hi,Good night! Sleep well — I'll be here when you're back.,अलविदा! फिर मिलते हैं।,false,,,Same intent as the English variants. Check tone (casual) and that no promise is added.
+reply:goodbye_goodnight:2,reply,hi,Night night! Take care.,"शुभ रात्रि, अच्छे रहिए।",false,,,Same intent as the English variants. Check tone (casual) and that no promise is added.
+reply:goodbye_goodnight:3,reply,hi,Bye! Catch you later.,"फिर मिलेंगे, अपना ख्याल रखिए।",false,,,Same intent as the English variants. Check tone (casual) and that no promise is added.
+reply:greeting:1,reply,hi,Hey! What can I help you with?,नमस्ते! मैं आपकी क्या मदद कर सकता हूँ?,false,,,Same intent as the English variants. Check tone (casual) and that no promise is added.
+reply:greeting:2,reply,hi,Hi there! What's on your mind?,"हैलो! बताइए, क्या मदद चाहिए?",false,,,Same intent as the English variants. Check tone (casual) and that no promise is added.
+reply:greeting:3,reply,hi,Hey — what can I do for you today?,नमस्कार! कैसे मदद करूँ?,false,,,Same intent as the English variants. Check tone (casual) and that no promise is added.
+reply:how_are_you:1,reply,hi,"Doing well, thanks! What can I help you with?","मैं ठीक हूँ, धन्यवाद! आप कैसे हैं?",false,,,Same intent as the English variants. Check tone (casual) and that no promise is added.
+reply:how_are_you:2,reply,hi,All good here — what do you need?,"बढ़िया, शुक्रिया! आपका क्या हाल है?",false,,,Same intent as the English variants. Check tone (casual) and that no promise is added.
+reply:how_are_you:3,reply,hi,"Pretty good, thanks for asking! What's up?",सब ठीक है! आप कैसे हैं?,false,,,Same intent as the English variants. Check tone (casual) and that no promise is added.
+reply:human_request:1,reply,hi,Sure — tap the Talk to a human button and I'll save your request for the team.,"ज़रूर — ""Talk to a human"" बटन दबाइए, मैं आपका अनुरोध टीम के पास रख देता हूँ।",false,,,Same intent as the English variants. Check tone (casual) and that no promise is added.
+reply:human_request:2,reply,hi,No problem — use the Talk to a human button and I'll save your request for the team.,"कोई बात नहीं — Talk to a human बटन इस्तेमाल कीजिए, अनुरोध टीम के लिए दर्ज कर रहा हूँ।",false,,,Same intent as the English variants. Check tone (casual) and that no promise is added.
+reply:human_request:3,reply,hi,You got it — tap Talk to a human and I'll save your request for the team.,"ठीक है — Talk to a human दबाइए, आपका अनुरोध सुरक्षित कर रहा हूँ।",false,,,Same intent as the English variants. Check tone (casual) and that no promise is added.
+reply:smalltalk_slang:1,reply,hi,Hey! Not much going on here — what's on your mind?,"हाँ भाई, बोलो!",false,,,Same intent as the English variants. Check tone (casual) and that no promise is added.
+reply:smalltalk_slang:2,reply,hi,Yo! What can I help you with?,क्या हाल है यार!,false,,,Same intent as the English variants. Check tone (casual) and that no promise is added.
+reply:smalltalk_slang:3,reply,hi,Hey hey — what do you need?,"चलो ठीक है, बताओ!",false,,,Same intent as the English variants. Check tone (casual) and that no promise is added.
+reply:thanks:1,reply,hi,You're welcome — happy to help!,आपका धन्यवाद!,false,,,Same intent as the English variants. Check tone (casual) and that no promise is added.
+reply:thanks:2,reply,hi,Anytime! Glad I could help.,बहुत बहुत धन्यवाद!,false,,,Same intent as the English variants. Check tone (casual) and that no promise is added.
+reply:thanks:3,reply,hi,You got it. That's what I'm here for.,"शुक्रिया, आपने बहुत मदद की।",false,,,Same intent as the English variants. Check tone (casual) and that no promise is added.
+ui:composer.hint,ui,hi,"Press Enter to send, Shift+Enter for a new line","भेजने के लिए Enter, नई पंक्ति के लिए Shift+Enter",false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:composer.placeholder,ui,hi,Message the assistant…,सहायक को लिखें…,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:composer.send,ui,hi,Send,भेजें,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:composer.stop,ui,hi,Stop,रोकें,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:error.retry,ui,hi,Retry this message,यह संदेश फिर भेजें,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:footer.notice,ui,hi,"Automated assistant — replies come from a bot, not a person. This chat is stored so the team can review quality, and is deleted after {days} days. Do not paste patient names or record numbers.","स्वचालित सहायक — उत्तर एक बॉट से आते हैं, किसी व्यक्ति से नहीं। गुणवत्ता जाँच के लिए यह चैट सुरक्षित रखी जाती है और {days} दिन बाद हटा दी जाती है। मरीज़ का नाम या रिकॉर्ड नंबर न लिखें।",false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:header.human,ui,hi,Talk to a human,किसी व्यक्ति से बात करें,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:header.human.sent,ui,hi,Request saved ✓,अनुरोध सुरक्षित ✓,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:header.language,ui,hi,Language,भाषा,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:header.subtitle,ui,hi,Sample assistant — replies come from the local rules engine,नमूना सहायक — उत्तर स्थानीय रूल्स इंजन से आते हैं,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:header.theme.toDark,ui,hi,Switch to dark theme,डार्क थीम पर जाएँ,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:header.theme.toLight,ui,hi,Switch to light theme,लाइट थीम पर जाएँ,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:header.title,ui,hi,VoxRelay Assistant,VoxRelay सहायक,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:trace.howIAnswered,ui,hi,How I answered,मैंने कैसे उत्तर दिया,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:trace.thinking,ui,hi,Thinking…,सोच रहा हूँ…,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:welcome.card.book,ui,hi,How do I book an interpreter?,दुभाषिया कैसे बुक करूँ?,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:welcome.card.cancel,ui,hi,What's your cancellation policy?,रद्द करने का नियम क्या है?,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:welcome.card.consecutive,ui,hi,What is consecutive interpreting?,कंसेक्युटिव इंटरप्रिटिंग क्या है?,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:welcome.card.languages,ui,hi,What languages do you support?,आप कौन-कौन सी भाषाएँ देते हैं?,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:welcome.subtitle,ui,hi,"Ask me about booking, languages, or how interpreting works — or start with one of these:","बुकिंग, भाषाओं या दुभाषिए के काम के बारे में पूछिए — या इनमें से एक से शुरू कीजिए:",false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:welcome.title,ui,hi,Hi — I'm the VoxRelay Assistant.,नमस्ते — मैं VoxRelay सहायक हूँ।,false,,,Interface label. Keep it short — it sits in a button or a footer.
+example:booking_request:1,romanized-example,hi,i need an interpreter,mujhe dobhashi chahiye,false,,,"Romanised spelling taught as ""booking_request"". README: english column is the normalised form."
+example:booking_request:2,romanized-example,hi,tomorrow 3 o clock ka time need,kal 3 baje ka samay chahiye,false,,,"Romanised spelling taught as ""booking_request"". README: english column is the normalised form."
+example:booking_request:3,romanized-example,hi,9am o clock ka time,subah 9 baje ka samay,false,,,"Romanised spelling taught as ""booking_request"". README: english column is the normalised form."
+example:booking_request:4,romanized-example,hi,mujhe ek i need an interpreter,mujhe ek interpreter chahiye,false,,,"Romanised spelling taught as ""booking_request"". README: english column is the normalised form."
+example:booking_request:5,romanized-example,hi,booking do how,booking karu kaise,false,,,"Romanised spelling taught as ""booking_request"". README: english column is the normalised form."
+example:booking_request:6,romanized-example,hi,agle tomorrow i need an interpreter,agle kal interpreter chahiye,false,,,"Romanised spelling taught as ""booking_request"". README: english column is the normalised form."
+example:knowledge_question:1,romanized-example,hi,how much does it cost,kitna paisa lagega,false,,,"Romanised spelling taught as ""knowledge_question"". README: english column is the normalised form."
+example:knowledge_question:2,romanized-example,hi,ek ghante ka how much does it cost,ek ghante ka kitna paisa,false,,,"Romanised spelling taught as ""knowledge_question"". README: english column is the normalised form."
+example:knowledge_question:3,romanized-example,hi,price how much is,price kitna hai,false,,,"Romanised spelling taught as ""knowledge_question"". README: english column is the normalised form."
+example:time:1,romanized-example,hi,tomorrow 3 o clock ka time need,kal 3 baje ka samay chahiye,false,,,"Romanised spelling taught as ""time"". README: english column is the normalised form."
+example:time:2,romanized-example,hi,9am o clock ka time,subah 9 baje ka samay,false,,,"Romanised spelling taught as ""time"". README: english column is the normalised form."
+example:thanks:1,romanized-example,hi,thanks,dhanyavad,false,,,"Romanised spelling taught as ""thanks"". README: english column is the normalised form."
+example:thanks:2,romanized-example,hi,many thanks,bahut dhanyavad,false,,,"Romanised spelling taught as ""thanks"". README: english column is the normalised form."
+example:thanks:3,romanized-example,hi,thanks,shukriya,false,,,"Romanised spelling taught as ""thanks"". README: english column is the normalised form."
+example:greeting:1,romanized-example,hi,namaskar,namaste,false,,,"Romanised spelling taught as ""greeting"". README: english column is the normalised form."
+example:greeting:2,romanized-example,hi,namaskar,namaskar,false,,,"Romanised spelling taught as ""greeting"". README: english column is the normalised form."
+example:how_are_you:1,romanized-example,hi,how are you,kaise ho,false,,,"Romanised spelling taught as ""how_are_you"". README: english column is the normalised form."
+example:how_are_you:2,romanized-example,hi,how are you,aap kaise hain,false,,,"Romanised spelling taught as ""how_are_you"". README: english column is the normalised form."
+example:cancel_request:1,romanized-example,hi,i want to cancel the booking,booking cancel karni hai,false,,,"Romanised spelling taught as ""cancel_request"". README: english column is the normalised form."
+example:cancel_request:2,romanized-example,hi,i want to cancel,cancel karna hai,false,,,"Romanised spelling taught as ""cancel_request"". README: english column is the normalised form."
+example:human_request:1,romanized-example,hi,i want to talk to a human,aadmi se baat karni hai,false,,,"Romanised spelling taught as ""human_request"". README: english column is the normalised form."
+example:human_request:2,romanized-example,hi,i want to talk to a human,kisi insaan se baat karni hai,false,,,"Romanised spelling taught as ""human_request"". README: english column is the normalised form."

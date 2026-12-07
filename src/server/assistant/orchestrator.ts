@@ -299,6 +299,7 @@ export async function* runAssistant(
         dialogState: conversation.topicTrail,
         // raw text for slot extraction (stored messages stay redacted, §12)
         userTextRaw: input.message,
+        ...(input.locale ? { pickedLocale: input.locale } : {}),
       },
     });
     let stepsEmitted = false;

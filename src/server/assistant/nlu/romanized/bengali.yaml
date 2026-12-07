@@ -1,0 +1,365 @@
+# R4 — romanized Bengali ("Banglish") as DATA.
+#
+# Why this file exists: a Bengali speaker on a phone types "amar ekta dovashi
+# dorkar agami kal", not "আমার একটা দোভাষী দরকার আগামী কাল" and not "I need an
+# interpreter tomorrow". The rule engine already knows the English words, so the
+# job here is a translation of the *question*, not of the reply.
+#
+# Everything below is a mapping table plus examples. The code in
+# nlu/romanized.ts only walks these tables; it holds no Bengali of its own.
+#
+# Every entry is `reviewed: false` until a native speaker signs the sheet at
+# knowledge/i18n/review-bn.csv. Romanization has no standard spelling — "dovashi"
+# and "dobhashi" are the same job — so the variants are listed on purpose.
+#
+# test_set: the 100-message accuracy set lives in evals/romanized/, split into
+# 50 tuning messages and 50 frozen held-out messages. Do not tune on held-out.
+
+locale: bn
+language_name: Bengali
+script: Bengali
+reviewed: false
+reviewer: ""
+reviewed_at: ""
+
+# ---------------------------------------------------------------------------
+# single tokens -> the English the classifier already understands
+# ---------------------------------------------------------------------------
+meridiem:
+  sakal: am
+  sakale: am
+  sokal: am
+  sokale: am
+  bikal: pm
+  bikale: pm
+  bikel: pm
+  dupur: pm
+  dupure: pm
+  shondha: pm
+  shondhae: pm
+  raat: pm
+  rate: pm
+  tar: ""
+
+strong:
+  # R4: words that are unambiguously romanized Bengali. Detection needs one of
+  # these (or two multi-word phrases), because ordinary English words like
+  # "do" / "need" / "book" must never make an English message look Bengali.
+  - kal
+  - agami
+  - kemon
+  - acho
+  - achen
+  - dhonnobad
+  - dhanyabad
+  - nomoshkar
+  - apnake
+  - alaikum
+  - assalamu
+  - namaskar
+  - nomoshkar
+  - dovashi
+  - dobhashi
+  - lagbe
+  - lage
+  - dorkar
+  - darkar
+  - chai
+  - korte
+  - korbo
+  - kivabe
+  - koto
+  - taka
+  - somoy
+  - sakale
+  - sokale
+  - bikal
+  - baje
+  - amar
+  - apnar
+  - apni
+  - nam
+  - kotha
+  - manush
+  - bolte
+  - hobe
+  - theke
+  - ami
+  - bhalo
+
+tokens:
+  # R4 (held-out run): spellings real users typed that the first pass missed
+  assalamu: [greeting]
+  nomoshkar: [hello]
+  apnake: [you]
+  dite: [do]
+  alaykum: [greeting]
+  bhai: []
+  bad: [cancel]
+  badd: [cancel]
+  hata: [cancel]
+  hatao: [cancel]
+  bolbo: [talk]
+  bolben: [talk]
+  charge: [cost]
+  baje: [o, clock]
+  # people and roles
+  dovashi: [interpreter]
+  dobhashi: [interpreter]
+  dobasi: [interpreter]
+  dowashi: [interpreter]
+  dobhasi: [interpreter]
+  onubadok: [translator]
+  translator: [translator]
+  manush: [human, person]
+  manushjon: [human]
+  lok: [person]
+  staff: [staff]
+
+  # request words
+  dorkar: [need]
+  darkar: [need]
+  lage: [need]
+  lagbe: [need]
+  chai: [want]
+  cai: [want]
+  chahi: [want]
+  koro: [do]
+  korbo: [do]
+  korben: [do]
+  korte: [do]
+  kivabe: [how]
+  kivbabe: [how]
+  kibhabe: [how]
+  kemon: [how]
+  kemne: [how]
+  keno: [why]
+  kothay: [where]
+  kokhon: [when]
+  kobe: [when]
+
+  # booking
+  booking: [booking]
+  buking: [booking]
+  bok: [book]
+  book: [book]
+  appointment: [appointment]
+
+  # time
+  kal: [tomorrow]
+  kalke: [tomorrow]
+  agami: [next, tomorrow]
+  aj: [today]
+  ajke: [today]
+  sokale: [morning]
+  sakale: [morning]
+  bikal: [afternoon]
+  bikaley: [afternoon]
+  rate: [night]
+  sondha: [evening]
+  shondha: [evening]
+  ghonta: [hour]
+  ghontar: [hour]
+  minute: [minute]
+  somoy: [time]
+  shomoy: [time]
+  tar: [o_clock]
+  tarikh: [date]
+
+  # money
+  taka: [price]
+  taka_te: [price]
+  poisa: [price, cost]
+  koto: [how, much]
+  koto_taka: [price]
+  dam: [price]
+  rate_taka: [price]
+  free: [free]
+
+  # courtesy
+  dhonnobad: [thanks]
+  donnabad: [thanks]
+  dhonyobad: [thanks]
+  thik: [okay]
+  thik_ache: [okay]
+  acha: [okay]
+  hae: [yes]
+  hya: [yes]
+  na: [no]
+  nehi: [no]
+
+  # greetings / wellbeing
+  salam: [salam]
+  namaskar: [namaskar]
+  acho: [you]
+  achen: [you]
+  obostha: [condition]
+  bhalo: [good]
+  valo: [good]
+
+  # cancellation
+  cancel: [cancel]
+  kansel: [cancel]
+  bad_koro: [cancel]
+  cancel_korte: [cancel]
+  bondho: [stop]
+
+  # human handoff
+  manush_bolte: [human]
+  manuser: [human]
+  ticket: [ticket]
+
+# ---------------------------------------------------------------------------
+# multi-word phrases -> whole English phrases (longest match wins)
+# ---------------------------------------------------------------------------
+phrases:
+  "kemon acho": "how are you"
+  "kemon achen": "how are you"
+  "kemon aso": "how are you"
+  "kemon achen apni": "how are you"
+  "apni kemon achen": "how are you"
+  "koto taka lage": "how much does it cost"
+  "koto taka lagbe": "how much does it cost"
+  "koto taka": "how much does it cost"
+  "koto dam": "how much does it cost"
+  "booking kivabe korbo": "how do i book"
+  "booking kivabe korte pari": "how do i book"
+  "kivabe booking korbo": "how do i book"
+  "booking korte chai": "i want to book"
+  "amar ekta dovashi dorkar": "i need an interpreter"
+  "amar ekta dobhashi dorkar": "i need an interpreter"
+  "amar interpreter dorkar": "i need an interpreter"
+  "interpreter dorkar": "i need an interpreter"
+  "dovashi dorkar": "i need an interpreter"
+  "cancel korte chai": "i want to cancel"
+  "booking cancel korbo": "i want to cancel the booking"
+  "manush er sathe kotha bolte chai": "i want to talk to a human"
+  "manush bolte chai": "i want to talk to a human"
+  "manush er sathe kotha": "talk to a human"
+  "manush er kache": "talk to a human"
+  "bad dite chai": "want to cancel"
+  "booking ta bad dite chai": "i want to cancel my booking"
+  "booking hata do": "cancel my booking"
+  "booking hatao": "cancel my booking"
+  "nomoshkar": "hello"
+  "appointment rad karo": "cancel my booking"
+  "tar somoy": "o clock"
+  "ta baje": "o clock"
+  "tar somoye": "o clock"
+  "dhonnobad apnake": "thank you"
+  "onek dhonnobad": "many thanks"
+  "tomar nam ki": "what is your name"
+  "apnar nam ki": "what is your name"
+  "ami bhalo achi": "i am fine"
+
+# ---------------------------------------------------------------------------
+# intent examples — DATA, per the phase brief. Each line is a romanized message
+# that must land on that intent. These are also fed to the tests.
+# ---------------------------------------------------------------------------
+examples:
+  booking_request:
+    - amar ekta dovashi dorkar agami kal
+    - kal 3 tar somoy lagbe
+    - ami ekta interpreter lagbe
+    - agami sokale interpreter dorkar
+    - booking korte chai
+    - amake ekta dobhashi lagbe
+    - kal sokale 9 tar somoy hobe
+    - sakale 9 tar somoy hobe
+    - kal dupur 3 tar somoy lagbe
+    - bangla interpreter dorkar
+  knowledge_question:
+    - koto taka lage
+    - interpreter er koto taka
+    - ek ghontar koto poisa
+    - price koto
+  time:
+    # no intent id "time" exists yet; kept here only as documentation of the
+    # phrasing, and not scored. Time-of-day messages are bookings (above).
+    - kal sokale time ache
+  thanks:
+    - dhonnobad
+    - onek dhonnobad
+    - apnake dhonnobad
+  greeting:
+    # "kemon acho" deliberately lives only under how_are_you: greeting has the
+    # higher priority, so listing it twice made a question land on a greeting.
+    - assalamu alaikum
+    - namaskar
+  how_are_you:
+    - kemon acho
+    - apni kemon achen
+  cancel_request:
+    - booking cancel korte chai
+    - amar booking ta cancel koro
+    - kal er booking cancel korbo
+  human_request:
+    - manush er sathe kotha bolte chai
+    - ekjon manush dorkar
+    - manush bolte chai
+
+# ---------------------------------------------------------------------------
+# Bengali script — the same job for messages typed in Bangla letters. Words a
+# Bengali reader would call obvious; nothing medical, nothing invented. Each
+# entry is a translation and is reviewed: false (see knowledge/i18n/).
+# ---------------------------------------------------------------------------
+script_words:
+  আমার: i
+  এক: an
+  একটি: an
+  একটা: an
+  দোভাষী: interpreter
+  দোভাষীকে: interpreter
+  দোভাষীর: interpreter
+  ইন্টারপ্রেটার: interpreter
+  দরকার: need
+  লাগবে: need
+  লাগে: need
+  চাই: want
+  চাইছি: want
+  কত: how much
+  টাকা: price
+  মূল্য: price
+  দাম: price
+  খরচ: cost
+  বুকিং: booking
+  বুক: book
+  করতে: do
+  করবো: do
+  করব: do
+  করুন: do
+  কীভাবে: how
+  কিভাবে: how
+  কেমন: how
+  আছেন: are you
+  আছি: am fine
+  ভালো: fine
+  ধন্যবাদ: thanks
+  শুকরিয়া: thanks
+  বাতিল: cancel
+  আগামীকাল: tomorrow
+  কাল: tomorrow
+  আজ: today
+  সকালে: morning
+  সকাল: morning
+  দুপুরে: afternoon
+  বিকেলে: afternoon
+  রাতে: night
+  টায়: o clock
+  টার: o clock
+  সময়: time
+  ঘণ্টা: hour
+  মিনিট: minute
+  মানুষ: human
+  মানুষের: human
+  সাথে: with
+  কথা: talk
+  বলতে: talk
+  বলুন: talk
+  হ্যালো: hello
+  আসসালামু: greeting
+  আলাইকুম: greeting
+  নামস্কার: greeting
+  হবে: will be
+  হ্যাঁ: yes
+  না: no

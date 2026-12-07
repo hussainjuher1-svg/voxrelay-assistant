@@ -24,3 +24,16 @@ variants:
     - Certainly. What is the booking id you would like to cancel?
     - Of course — may I have the booking id?
     - I can help with that. What is the booking id?
+
+  # R4: translation written for this phase — reviewed: false until a native
+  # speaker signs knowledge/i18n/review-bn.csv.
+  bn:
+    - "অবশ্যই — বাতিল করতে পারি। বুকিং আইডিটা বলুন?"
+    - "ঠিক আছে, বাতিল করি। বুকিং আইডি কী?"
+    - "কোনো সমস্যা নেই — বুকিং আইডিটা দেবেন?"
+  # R4: translation written for this phase — reviewed: false until a native
+  # speaker signs knowledge/i18n/review-hi.csv.
+  hi:
+    - "बिल्कुल — रद्द कर सकता हूँ। बुकिंग आईडी बता दीजिए?"
+    - "ठीक है, रद्द करते हैं। बुकिंग आईडी क्या है?"
+    - "कोई दिक्कत नहीं — बुकिंग आईडी दे दीजिए?"

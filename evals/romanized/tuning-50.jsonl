@@ -1,0 +1,50 @@
+{"input": "amar ekta dovashi dorkar agami kal", "expect_intent": "booking_request", "expect_locale": "bn"}
+{"input": "kal 3 tar somoy lagbe", "expect_intent": "booking_request", "expect_locale": "bn"}
+{"input": "ami ekta interpreter lagbe", "expect_intent": "booking_request", "expect_locale": "bn"}
+{"input": "agami sokale interpreter dorkar", "expect_intent": "booking_request", "expect_locale": "bn"}
+{"input": "booking korte chai", "expect_intent": "booking_request", "expect_locale": "bn"}
+{"input": "amake ekta dobhashi lagbe", "expect_intent": "booking_request", "expect_locale": "bn"}
+{"input": "kal sokale 9 tar somoy hobe", "expect_intent": "booking_request", "expect_locale": "bn"}
+{"input": "bangla interpreter dorkar", "expect_intent": "booking_request", "expect_locale": "bn"}
+{"input": "booking kivabe korbo", "expect_intent": "booking_request", "expect_locale": "bn"}
+{"input": "mujhe dobhashi chahiye", "expect_intent": "booking_request", "expect_locale": "hi"}
+{"input": "kal 3 baje ka samay chahiye", "expect_intent": "booking_request", "expect_locale": "hi"}
+{"input": "mujhe interpreter chahiye", "expect_intent": "booking_request", "expect_locale": "hi"}
+{"input": "booking kaise kare", "expect_intent": "booking_request", "expect_locale": "hi"}
+{"input": "subah 9 baje ka samay", "expect_intent": "booking_request", "expect_locale": "hi"}
+{"input": "koto taka lage", "expect_intent": "knowledge_question", "expect_locale": "bn"}
+{"input": "interpreter er koto taka", "expect_intent": "knowledge_question", "expect_locale": "bn"}
+{"input": "ek ghontar koto poisa", "expect_intent": "knowledge_question", "expect_locale": "bn"}
+{"input": "price koto", "expect_intent": "knowledge_question", "expect_locale": "bn"}
+{"input": "kitna paisa lagega", "expect_intent": "knowledge_question", "expect_locale": "hi"}
+{"input": "kitna paisa", "expect_intent": "knowledge_question", "expect_locale": "hi"}
+{"input": "dhonnobad", "expect_intent": "thanks", "expect_locale": "bn"}
+{"input": "onek dhonnobad", "expect_intent": "thanks", "expect_locale": "bn"}
+{"input": "apnake dhonnobad", "expect_intent": "thanks", "expect_locale": "bn"}
+{"input": "dhanyavad", "expect_intent": "thanks", "expect_locale": "hi"}
+{"input": "bahut dhanyavad", "expect_intent": "thanks", "expect_locale": "hi"}
+{"input": "assalamu alaikum", "expect_intent": "greeting", "expect_locale": "bn"}
+{"input": "namaskar", "expect_intent": "greeting", "expect_locale": "bn"}
+{"input": "namaste", "expect_intent": "greeting", "expect_locale": "hi"}
+{"input": "kemon acho", "expect_intent": "how_are_you", "expect_locale": "bn"}
+{"input": "apni kemon achen", "expect_intent": "how_are_you", "expect_locale": "bn"}
+{"input": "kaise ho aap", "expect_intent": "how_are_you", "expect_locale": "hi"}
+{"input": "aap kaise hain", "expect_intent": "how_are_you", "expect_locale": "hi"}
+{"input": "booking cancel korte chai", "expect_intent": "cancel_request", "expect_locale": "bn"}
+{"input": "amar booking ta cancel koro", "expect_intent": "cancel_request", "expect_locale": "bn"}
+{"input": "kal er booking cancel korbo", "expect_intent": "cancel_request", "expect_locale": "bn"}
+{"input": "booking cancel karni hai", "expect_intent": "cancel_request", "expect_locale": "hi"}
+{"input": "meri booking rad karni hai", "expect_intent": "cancel_request", "expect_locale": "hi"}
+{"input": "manush er sathe kotha bolte chai", "expect_intent": "human_request", "expect_locale": "bn"}
+{"input": "ekjon manush dorkar", "expect_intent": "human_request", "expect_locale": "bn"}
+{"input": "manush bolte chai", "expect_intent": "human_request", "expect_locale": "bn"}
+{"input": "aadmi se baat karni hai", "expect_intent": "human_request", "expect_locale": "hi"}
+{"input": "insaan se baat karni hai", "expect_intent": "human_request", "expect_locale": "hi"}
+{"input": "আমার একটি দোভাষী দরকার", "expect_intent": "booking_request", "expect_locale": "bn"}
+{"input": "ধন্যবাদ", "expect_intent": "thanks", "expect_locale": "bn"}
+{"input": "দোভাষী কত টাকা লাগে", "expect_intent": "knowledge_question", "expect_locale": "bn"}
+{"input": "আমার বুকিং বাতিল করতে হবে", "expect_intent": "cancel_request", "expect_locale": "bn"}
+{"input": "मुझे दुभाषिया चाहिए", "expect_intent": "booking_request", "expect_locale": "hi"}
+{"input": "How do I book an interpreter?", "expect_intent": "booking_request", "expect_locale": "en"}
+{"input": "Thanks, that helped", "expect_intent": "thanks", "expect_locale": "en"}
+{"input": "kemon achen apni", "expect_intent": "how_are_you", "expect_locale": "bn"}

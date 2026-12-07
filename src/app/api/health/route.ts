@@ -6,6 +6,8 @@ import { providerStatus } from "@/server/assistant/providers";
 import { reviewStatus } from "@/server/assistant/knowledge/loader";
 import { assistantConfig } from "@/server/assistant/config";
 import { adminMode } from "@/server/admin/auth";
+import { availableLocales, incompleteLocales, uiTranslationStatus } from "@/i18n";
+import { translationReviewStatus } from "@/server/assistant/i18n/status";
 import { sessionSigningStatus } from "@/server/session";
 import {
   dataFileVersions,
@@ -171,6 +173,14 @@ export async function GET() {
     database,
     providers,
     knowledgeReview: sample,
+    /* R4: which languages the picker may offer, and the honest fact that every
+     * translation shipped this phase is still waiting for a native speaker. */
+    languages: {
+      available: availableLocales(process.env.NEXT_PUBLIC_LOCALES_ENABLED),
+      incomplete: incompleteLocales(process.env.NEXT_PUBLIC_LOCALES_ENABLED),
+      strings: uiTranslationStatus(),
+      replyVariants: translationReviewStatus(),
+    },
     /* kept for older monitors; same numbers under the old name */
     sampleReview: sample,
     timestamp,

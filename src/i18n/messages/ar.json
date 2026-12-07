@@ -1,0 +1,23 @@
+{
+  "composer.hint": "اضغط Enter للإرسال، وShift+Enter لسطر جديد",
+  "composer.placeholder": "اكتب رسالة إلى المساعد…",
+  "composer.send": "إرسال",
+  "composer.stop": "إيقاف",
+  "error.retry": "أعد إرسال الرسالة",
+  "footer.notice": "مساعد آلي — الردود من روبوت وليست من شخص. تُحفظ المحادثة لمراجعة الجودة وتُحذف بعد {days} يومًا. لا تكتب أسماء المرضى أو أرقام السجلات.",
+  "header.human": "التحدث مع شخص",
+  "header.human.sent": "تم حفظ الطلب ✓",
+  "header.language": "اللغة",
+  "header.subtitle": "مساعد تجريبي — الردود تأتي من محرك القواعد المحلي",
+  "header.theme.toDark": "التبديل إلى الوضع الداكن",
+  "header.theme.toLight": "التبديل إلى الوضع الفاتح",
+  "header.title": "مساعد VoxRelay",
+  "trace.howIAnswered": "كيف أجبت",
+  "trace.thinking": "أفكر…",
+  "welcome.card.book": "كيف أحجز مترجمًا فوريًا؟",
+  "welcome.card.cancel": "ما سياسة الإلغاء؟",
+  "welcome.card.consecutive": "ما هي الترجمة التتابعية؟",
+  "welcome.card.languages": "ما اللغات التي تدعمونها؟",
+  "welcome.subtitle": "اسألني عن الحجز أو اللغات أو كيفية عمل الترجمة الفورية — أو ابدأ بأحد هذه:",
+  "welcome.title": "مرحبًا — أنا مساعد VoxRelay."
+}

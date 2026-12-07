@@ -1229,6 +1229,29 @@ select {
 /* mixed conversation stays readable without switching the UI.        */
 /* ---------------------------------------------------------------- */
 
+/* R4: each message carries dir="auto", and `plaintext` makes its FIRST strong
+ * character choose the paragraph direction. Without this an English question
+ * inside an Arabic/Bengali conversation rendered as "?How do I book" — the old
+ * UI-2 bug — because the container's RTL direction won. */
+.msg-body,
+.user-bubble,
+.chip,
+.source-chip,
+.suggestion-card {
+  unicode-bidi: plaintext;
+}
+
+/* the shell itself mirrors; these keep icons and the logo on the leading side */
+[dir="rtl"] .chat-header,
+[dir="rtl"] .header-actions,
+[dir="rtl"] .composer-row {
+  flex-direction: row-reverse;
+}
+
+[dir="rtl"] .suggestion-card {
+  text-align: right;
+}
+
 .msg-body[dir="rtl"],
 .user-bubble[dir="rtl"],
 .chat-composer textarea[dir="rtl"] {

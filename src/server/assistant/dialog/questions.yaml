@@ -1,0 +1,44 @@
+# R4 — the booking flow's own questions, per language.
+#
+# The English copy stays where it was (askText() in dialog/machine.ts); this
+# file only ADDS translations, so the English product cannot drift by editing a
+# data file. A field that is missing here falls back to English and the turn
+# carries the "(Answering in English for now.)" note — never a mixed sentence.
+#
+# Every string was written in R4 and is reviewed: false. Reviewer checklist:
+# knowledge/i18n/review-bn.csv and review-hi.csv, rows starting "reply:flow:".
+reviewed: false
+reviewer: ""
+reviewed_at: ""
+
+bn:
+  language: "কোন দুই ভাষা? যেমন English আর বাংলা — অথবা অন্য ভাষার নাম লিখুন, আমি দেখে নেব।"
+  service: "আপনার কী দরকার — সরাসরি, ফোনে, নাকি ভিডিও দোভাষী?"
+  date: "কোন তারিখ সুবিধা হবে? (যেমন: আগামীকাল, সোমবার, বা ১২ ডিসেম্বর)"
+  time: "কখন শুরু হবে? (যেমন: বিকাল ৩টা বা 15:00)"
+  contact: "যোগাযোগের জন্য ইমেইল বা ফোন নম্বর কোনটা ভালো?"
+  email: "যোগাযোগের জন্য ইমেইল বা ফোন নম্বর কোনটা ভালো?"
+  phone: "যোগাযোগের জন্য ইমেইল বা ফোন নম্বর কোনটা ভালো?"
+  duration: "কতক্ষণ লাগবে? (যেমন ৩০ মিনিট বা ১ ঘণ্টা — ১ ঘণ্টার জন্য হ্যাঁ বললেও হবে)"
+  setting: "কোথায় — ক্লিনিক নাকি হাসপাতাল?"
+  specialty: "কোন বিভাগ বা কারণ? (যেমন কার্ডিওলজি — বা skip বলুন)"
+  notes: "কিছু যোগ করতে চান? রোগীর নাম বা মেডিকেল রেকর্ড নম্বর দেবেন না। (বা skip বলুন)"
+  timezone: "কোন টাইমজোন ব্যবহার করব? ({tz}-এর জন্য হ্যাঁ বলুন, বা নিজেরটা লিখুন)"
+  cancel_id: "বুকিং আইডি কী? (এটা দেখতে BK-… এর মতো)"
+  cancel_contact: "বুকিংয়ে যে ইমেইল বা ফোন নম্বর ছিল সেটা বলুন?"
+
+hi:
+  language: "कौन सी दो भाषाएँ? जैसे English और हिंदी — या कोई दूसरी भाषा लिखिए, मैं देख लूँगा।"
+  service: "आपको क्या चाहिए — ऑन-साइट, फ़ोन या वीडियो दुभाषिया?"
+  date: "कौन सी तारीख ठीक रहेगी? (जैसे: कल, सोमवार, या 12 दिसंबर)"
+  time: "कितने बजे शुरू होगा? (जैसे: 3 बजे या 15:00)"
+  contact: "संपर्क के लिए ईमेल या फ़ोन नंबर क्या ठीक रहेगा?"
+  email: "संपर्क के लिए ईमेल या फ़ोन नंबर क्या ठीक रहेगा?"
+  phone: "संपर्क के लिए ईमेल या फ़ोन नंबर क्या ठीक रहेगा?"
+  duration: "कितना समय लगेगा? (जैसे 30 मिनट या 1 घंटा — 1 घंटे के लिए हाँ भी चलेगा)"
+  setting: "यह कहाँ होगा — क्लिनिक या अस्पताल?"
+  specialty: "कोई विभाग या कारण? (जैसे कार्डियोलॉजी — या skip लिखें)"
+  notes: "कुछ जोड़ना चाहेंगे? मरीज़ का नाम या मेडिकल रिकॉर्ड नंबर न लिखें। (या skip लिखें)"
+  timezone: "कौन सा टाइमज़ोन लूँ? ({tz} के लिए हाँ कहिए, या अपना लिखिए)"
+  cancel_id: "बुकिंग आईडी क्या है? (यह BK-… जैसी दिखती है)"
+  cancel_contact: "बुकिंग में जो ईमेल या फ़ोन नंबर था, वह बता दीजिए?"

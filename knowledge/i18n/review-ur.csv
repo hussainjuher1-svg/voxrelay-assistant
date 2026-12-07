@@ -1,0 +1,22 @@
+key,kind,locale,english_source,translation,reviewed,reviewer,reviewed_at,notes
+ui:composer.hint,ui,ur,"Press Enter to send, Shift+Enter for a new line",بھیجنے کے لیے Enter، نئی سطر کے لیے Shift+Enter,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:composer.placeholder,ui,ur,Message the assistant…,معاون کو لکھیں…,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:composer.send,ui,ur,Send,بھیجیں,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:composer.stop,ui,ur,Stop,روکیں,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:error.retry,ui,ur,Retry this message,یہ پیغام دوبارہ بھیجیں,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:footer.notice,ui,ur,"Automated assistant — replies come from a bot, not a person. This chat is stored so the team can review quality, and is deleted after {days} days. Do not paste patient names or record numbers.",خودکار معاون — جوابات ایک بوٹ سے آتے ہیں، کسی شخص سے نہیں۔ معیار جانچنے کے لیے یہ چیٹ محفوظ رکھی جاتی ہے اور {days} دن بعد حذف کر دی جاتی ہے۔ مریض کا نام یا ریکارڈ نمبر نہ لکھیں۔,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:header.human,ui,ur,Talk to a human,کسی شخص سے بات کریں,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:header.human.sent,ui,ur,Request saved ✓,درخواست محفوظ ✓,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:header.language,ui,ur,Language,زبان,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:header.subtitle,ui,ur,Sample assistant — replies come from the local rules engine,نمونہ معاون — جوابات مقامی رولز انجن سے آتے ہیں,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:header.theme.toDark,ui,ur,Switch to dark theme,ڈارک تھیم پر جائیں,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:header.theme.toLight,ui,ur,Switch to light theme,لائٹ تھیم پر جائیں,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:header.title,ui,ur,VoxRelay Assistant,VoxRelay معاون,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:trace.howIAnswered,ui,ur,How I answered,میں نے کیسے جواب دیا,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:trace.thinking,ui,ur,Thinking…,سوچ رہا ہوں…,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:welcome.card.book,ui,ur,How do I book an interpreter?,ترجمان کیسے بک کروں؟,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:welcome.card.cancel,ui,ur,What's your cancellation policy?,منسوخی کا اصول کیا ہے؟,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:welcome.card.consecutive,ui,ur,What is consecutive interpreting?,کنسیکیوٹو ترجمانی کیا ہے؟,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:welcome.card.languages,ui,ur,What languages do you support?,آپ کون سی زبانیں دیتے ہیں؟,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:welcome.subtitle,ui,ur,"Ask me about booking, languages, or how interpreting works — or start with one of these:",بکنگ، زبانوں یا ترجمانی کے کام کے بارے میں پوچھیں — یا ان میں سے کسی ایک سے شروع کریں:,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:welcome.title,ui,ur,Hi — I'm the VoxRelay Assistant.,سلام — میں VoxRelay معاون ہوں۔,false,,,Interface label. Keep it short — it sits in a button or a footer.

@@ -34,7 +34,10 @@
     "review:sheets": "tsx scripts/review-sheets.ts",
     "review:import": "tsx scripts/review-import.ts",
     "bank": "tsx scripts/bank-gate.ts",
-    "knowledge:status": "tsx scripts/knowledge-status.ts"
+    "knowledge:status": "tsx scripts/knowledge-status.ts",
+    "i18n:review-sheet": "tsx scripts/i18n-review-sheet.ts",
+    "eval:romanized": "tsx scripts/eval-romanized.ts",
+    "shots:i18n": "node scripts/dev/i18n-shots.mjs"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

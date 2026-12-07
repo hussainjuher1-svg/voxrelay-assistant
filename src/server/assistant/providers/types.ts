@@ -28,6 +28,8 @@ export type LLMRequest = {
      * LLM payload stay redacted (§12). Never persisted from here.
      */
     userTextRaw?: string;
+    /** R4: the locale chosen in the header picker (en|bn|hi|ar|ur). */
+    pickedLocale?: string;
   };
 };
 

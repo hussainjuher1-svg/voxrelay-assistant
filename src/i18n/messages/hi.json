@@ -1,0 +1,23 @@
+{
+  "composer.hint": "भेजने के लिए Enter, नई पंक्ति के लिए Shift+Enter",
+  "composer.placeholder": "सहायक को लिखें…",
+  "composer.send": "भेजें",
+  "composer.stop": "रोकें",
+  "error.retry": "यह संदेश फिर भेजें",
+  "footer.notice": "स्वचालित सहायक — उत्तर एक बॉट से आते हैं, किसी व्यक्ति से नहीं। गुणवत्ता जाँच के लिए यह चैट सुरक्षित रखी जाती है और {days} दिन बाद हटा दी जाती है। मरीज़ का नाम या रिकॉर्ड नंबर न लिखें।",
+  "header.human": "किसी व्यक्ति से बात करें",
+  "header.human.sent": "अनुरोध सुरक्षित ✓",
+  "header.language": "भाषा",
+  "header.subtitle": "नमूना सहायक — उत्तर स्थानीय रूल्स इंजन से आते हैं",
+  "header.theme.toDark": "डार्क थीम पर जाएँ",
+  "header.theme.toLight": "लाइट थीम पर जाएँ",
+  "header.title": "VoxRelay सहायक",
+  "trace.howIAnswered": "मैंने कैसे उत्तर दिया",
+  "trace.thinking": "सोच रहा हूँ…",
+  "welcome.card.book": "दुभाषिया कैसे बुक करूँ?",
+  "welcome.card.cancel": "रद्द करने का नियम क्या है?",
+  "welcome.card.consecutive": "कंसेक्युटिव इंटरप्रिटिंग क्या है?",
+  "welcome.card.languages": "आप कौन-कौन सी भाषाएँ देते हैं?",
+  "welcome.subtitle": "बुकिंग, भाषाओं या दुभाषिए के काम के बारे में पूछिए — या इनमें से एक से शुरू कीजिए:",
+  "welcome.title": "नमस्ते — मैं VoxRelay सहायक हूँ।"
+}

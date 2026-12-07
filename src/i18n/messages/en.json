@@ -1,0 +1,23 @@
+{
+  "composer.hint": "Press Enter to send, Shift+Enter for a new line",
+  "composer.placeholder": "Message the assistant…",
+  "composer.send": "Send",
+  "composer.stop": "Stop",
+  "error.retry": "Retry this message",
+  "footer.notice": "Automated assistant — replies come from a bot, not a person. This chat is stored so the team can review quality, and is deleted after {days} days. Do not paste patient names or record numbers.",
+  "header.human": "Talk to a human",
+  "header.human.sent": "Request saved ✓",
+  "header.language": "Language",
+  "header.subtitle": "Sample assistant — replies come from the local rules engine",
+  "header.theme.toDark": "Switch to dark theme",
+  "header.theme.toLight": "Switch to light theme",
+  "header.title": "VoxRelay Assistant",
+  "trace.howIAnswered": "How I answered",
+  "trace.thinking": "Thinking…",
+  "welcome.card.book": "How do I book an interpreter?",
+  "welcome.card.cancel": "What's your cancellation policy?",
+  "welcome.card.consecutive": "What is consecutive interpreting?",
+  "welcome.card.languages": "What languages do you support?",
+  "welcome.subtitle": "Ask me about booking, languages, or how interpreting works — or start with one of these:",
+  "welcome.title": "Hi — I'm the VoxRelay Assistant."
+}

@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { parse } from "yaml";
+import { romanizedPacks } from "../nlu/romanized";
 
 /**
  * Loads intent + knowledge YAML data files (Phase 1, task 4/5).
@@ -73,6 +74,18 @@ export function loadIntents(): IntentDef[] {
   }
   if (!intents.some((i) => i.id === "unknown")) {
     throw new Error("missing unknown intent");
+  }
+  /* R4: romanized examples are PATTERNS, not decoration. "kal 3 tar somoy
+   * lagbe" contains no English keyword, so the only way a data file can teach
+   * the classifier is for its examples to be scored. They are appended after
+   * the English patterns and checked first only when they match exactly. */
+  for (const pack of romanizedPacks()) {
+    for (const intent of intents) {
+      const extra = pack.examples[intent.id];
+      if (!extra?.length) continue;
+      const seen = new Set(intent.patterns);
+      for (const example of extra) if (!seen.has(example)) intent.patterns.push(example);
+    }
   }
   cachedIntents = intents;
   return intents;

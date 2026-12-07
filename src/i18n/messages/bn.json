@@ -1,0 +1,23 @@
+{
+  "composer.hint": "পাঠাতে Enter, নতুন লাইনের জন্য Shift+Enter",
+  "composer.placeholder": "সহায়ককে লিখুন…",
+  "composer.send": "পাঠান",
+  "composer.stop": "থামান",
+  "error.retry": "আবার পাঠান",
+  "footer.notice": "স্বয়ংক্রিয় সহায়ক — উত্তর আসে একটি বট থেকে, কোনো ব্যক্তি থেকে নয়। গুণমান যাচাইয়ের জন্য এই চ্যাট সংরক্ষণ করা হয় এবং {days} দিন পরে মুছে ফেলা হয়। রোগীর নাম বা রেকর্ড নম্বর লিখবেন না।",
+  "header.human": "মানুষের সাথে কথা বলুন",
+  "header.human.sent": "অনুরোধ সংরক্ষিত ✓",
+  "header.language": "ভাষা",
+  "header.subtitle": "নমুনা সহায়ক — উত্তর আসে লোকাল রুলস ইঞ্জিন থেকে",
+  "header.theme.toDark": "ডার্ক থিমে যান",
+  "header.theme.toLight": "লাইট থিমে যান",
+  "header.title": "VoxRelay সহায়ক",
+  "trace.howIAnswered": "আমি কীভাবে উত্তর দিলাম",
+  "trace.thinking": "ভাবছি…",
+  "welcome.card.book": "দোভাষী কীভাবে বুক করব?",
+  "welcome.card.cancel": "বাতিল করার নিয়ম কী?",
+  "welcome.card.consecutive": "কনসিকিউটিভ ইন্টারপ্রিটিং কী?",
+  "welcome.card.languages": "আপনারা কোন কোন ভাষা সাপোর্ট করেন?",
+  "welcome.subtitle": "বুকিং, ভাষা বা দোভাষী কীভাবে কাজ করে — যেকোনোটা জিজ্ঞেস করুন, অথবা নিচের একটা দিয়ে শুরু করুন:",
+  "welcome.title": "হ্যালো — আমি VoxRelay সহায়ক।"
+}

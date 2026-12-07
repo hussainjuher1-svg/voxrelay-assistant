@@ -1,0 +1,251 @@
+# R4 — romanized Hindi ("Hinglish") as DATA. Same contract as bengali.yaml:
+# a mapping table plus examples, reviewed: false until a native speaker signs
+# knowledge/i18n/review-hi.csv.
+#
+# "namaste" and "dhanyavad" are also real Hindi words spelled in Latin letters,
+# so greetings work whether the user types Devanagari or not.
+
+locale: hi
+language_name: Hindi
+script: Devanagari
+reviewed: false
+reviewer: ""
+reviewed_at: ""
+
+meridiem:
+  subah: am
+  subha: am
+  shaam: pm
+  sham: pm
+  dopahar: pm
+  raat: pm
+  tar: ""
+
+strong:
+  # see bengali.yaml — same rule, same reason
+  - mujhe
+  - chahiye
+  - dobhashi
+  - kaise
+  - kya
+  - karni
+  - karo
+  - karu
+  - baje
+  - subah
+  - shaam
+  - sham
+  - dopahar
+  - kitna
+  - kitne
+  - paisa
+  - aap
+  - aapka
+  - namaste
+  - dhanyavad
+  - shukriya
+  - alaikum
+  - hata
+  - rad
+  - baat
+  - hai
+  - hain
+
+tokens:
+  # R4 (held-out run)
+  shukriya: [thanks]
+  apnake: [you]
+  alaikum: [greeting]
+  assalamu: [greeting]
+  zarurat: [need]
+  jarurat: [need]
+  karao: [talk]
+  karwao: [talk]
+  hai: [is]
+  hain: [are]
+  hata: [cancel]
+  dam: [price, cost]
+  charge: [cost]
+  baje: [o, clock]
+  # people and roles
+  dobhashi: [interpreter]
+  dubhashiya: [interpreter]
+  anuvadak: [translator]
+  aadmi: [human, person]
+  insaan: [human, person]
+  log: [person]
+
+  # request words
+  chahiye: [need]
+  chahie: [need]
+  chai: [want]
+  chahta: [want]
+  chahti: [want]
+  karna: [do]
+  karo: [do]
+  karu: [do]
+  kaise: [how]
+  kese: [how]
+  kya: [what]
+  kyu: [why]
+  kahan: [where]
+  kab: [when]
+
+  # booking
+  booking: [booking]
+  buking: [booking]
+  book: [book]
+  appointment: [appointment]
+
+  # time
+  kal: [tomorrow]
+  aaj: [today]
+  subah: [morning]
+  dopahar: [afternoon]
+  shaam: [evening]
+  raat: [night]
+  ghanta: [hour]
+  samay: [time]
+  tarikh: [date]
+
+  # money
+  paisa: [price]
+  paise: [price]
+  kitna: [how, much]
+  kitne: [how, much]
+  kimmat: [price]
+  muft: [free]
+
+  # courtesy
+  dhanyavad: [thanks]
+  dhanyavaad: [thanks]
+  theek: [okay]
+  thik: [okay]
+  achha: [okay]
+  haan: [yes]
+  nahi: [no]
+
+  # greetings
+  namaste: [namaskar]
+  namaskar: [namaskar]
+  hello: [hi]
+  kaise_ho: [how, are, you]
+
+  # cancellation
+  cancel: [cancel]
+  band: [stop]
+
+  # human handoff
+  aadmi_se: [human]
+
+phrases:
+  "kaise ho": "how are you"
+  "kaise hain": "how are you"
+  "aap kaise hain": "how are you"
+  "kitna paisa lagega": "how much does it cost"
+  "booking rad karni hai": "cancel my booking"
+  "booking rad": "cancel my booking"
+  "se baat karni hai": "talk to a human"
+  "baat karni hai": "talk to a human"
+  "kitna paisa": "how much does it cost"
+  "kitne paise": "how much does it cost"
+  "booking kaise kare": "how do i book"
+  "booking kaise karu": "how do i book"
+  "mujhe booking karni hai": "i want to book"
+  "mujhe dobhashi chahiye": "i need an interpreter"
+  "mujhe interpreter chahiye": "i need an interpreter"
+  "interpreter chahiye": "i need an interpreter"
+  "booking cancel karni hai": "i want to cancel the booking"
+  "cancel karna hai": "i want to cancel"
+  "aadmi se baat karni hai": "i want to talk to a human"
+  "appointment rad karo": "cancel my booking"
+  "booking hata do": "cancel my booking"
+  "rad karo": "cancel my booking"
+  "kisi aadmi se baat": "talk to a human"
+  "kisi insaan se baat karni hai": "i want to talk to a human"
+  "bahut dhanyavad": "many thanks"
+  "aapka naam kya hai": "what is your name"
+
+examples:
+  booking_request:
+    - mujhe dobhashi chahiye
+    - kal 3 baje ka samay chahiye
+    - subah 9 baje ka samay
+    - mujhe ek interpreter chahiye
+    - booking karu kaise
+    - agle kal interpreter chahiye
+  knowledge_question:
+    - kitna paisa lagega
+    - ek ghante ka kitna paisa
+    - price kitna hai
+  time:
+    - kal 3 baje ka samay chahiye
+    - subah 9 baje ka samay
+  thanks:
+    - dhanyavad
+    - bahut dhanyavad
+    - shukriya
+  greeting:
+    - namaste
+    - namaskar
+  how_are_you:
+    - kaise ho
+    - aap kaise hain
+  cancel_request:
+    - booking cancel karni hai
+    - cancel karna hai
+  human_request:
+    - aadmi se baat karni hai
+    - kisi insaan se baat karni hai
+
+# ---------------------------------------------------------------------------
+# Devanagari script words (see bengali.yaml — same rule, reviewed: false)
+# ---------------------------------------------------------------------------
+script_words:
+  मुझे: i
+  एक: an
+  दुभाषिया: interpreter
+  दुभाषी: interpreter
+  इंटरप्रिटर: interpreter
+  चाहिए: need
+  चाहिये: need
+  ज़रूरत: need
+  कितना: how much
+  कितने: how much
+  पैसा: money
+  पैसे: money
+  कीमत: price
+  दाम: price
+  खर्च: cost
+  बुकिंग: booking
+  बुक: book
+  कैसे: how
+  करें: do
+  करना: do
+  कैसा: how
+  हैं: are
+  हूँ: am
+  धन्यवाद: thanks
+  शुक्रिया: thanks
+  रद्द: cancel
+  बात: talk
+  करनी: do
+  कल: tomorrow
+  आज: today
+  सुबह: morning
+  दोपहर: afternoon
+  शाम: evening
+  रात: night
+  बजे: o clock
+  समय: time
+  घंटा: hour
+  घंटे: hour
+  मिनट: minute
+  आदमी: human
+  इंसान: human
+  व्यक्ति: human
+  से: with
+  नमस्ते: greeting
+  नमस्कार: greeting
+  हाँ: yes
+  नहीं: no

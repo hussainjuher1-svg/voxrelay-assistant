@@ -41,3 +41,16 @@ variants:
     - Certainly — I can help you start a booking.
     - Of course — I can arrange that.
     - I'd be happy to help with that.
+
+  # R4: translation written for this phase — reviewed: false until a native
+  # speaker signs knowledge/i18n/review-bn.csv.
+  bn:
+    - "বুঝেছি — আপনার কী ধরনের দোভাষী দরকার: সরাসরি, ফোনে, নাকি ভিডিওতে?"
+    - "ঠিক আছে, বুকিং শুরু করছি। সরাসরি, ফোনে, নাকি ভিডিও — কোনটা সুবিধা?"
+    - "চলুন বুক করি। দোভাষী কোথায় দরকার — সরাসরি, ফোনে, নাকি ভিডিওতে?"
+  # R4: translation written for this phase — reviewed: false until a native
+  # speaker signs knowledge/i18n/review-hi.csv.
+  hi:
+    - "समझ गया — आपको किस तरह का दुभाषिया चाहिए: ऑन-साइट, फ़ोन, या वीडियो?"
+    - "ठीक है, बुकिंग शुरू करते हैं। ऑन-साइट, फ़ोन या वीडियो — क्या ठीक रहेगा?"
+    - "चलिए बुक करें। दुभाषिया कहाँ चाहिए — ऑन-साइट, फ़ोन या वीडियो?"

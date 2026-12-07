@@ -1,0 +1,23 @@
+{
+  "composer.hint": "بھیجنے کے لیے Enter، نئی سطر کے لیے Shift+Enter",
+  "composer.placeholder": "معاون کو لکھیں…",
+  "composer.send": "بھیجیں",
+  "composer.stop": "روکیں",
+  "error.retry": "یہ پیغام دوبارہ بھیجیں",
+  "footer.notice": "خودکار معاون — جوابات ایک بوٹ سے آتے ہیں، کسی شخص سے نہیں۔ معیار جانچنے کے لیے یہ چیٹ محفوظ رکھی جاتی ہے اور {days} دن بعد حذف کر دی جاتی ہے۔ مریض کا نام یا ریکارڈ نمبر نہ لکھیں۔",
+  "header.human": "کسی شخص سے بات کریں",
+  "header.human.sent": "درخواست محفوظ ✓",
+  "header.language": "زبان",
+  "header.subtitle": "نمونہ معاون — جوابات مقامی رولز انجن سے آتے ہیں",
+  "header.theme.toDark": "ڈارک تھیم پر جائیں",
+  "header.theme.toLight": "لائٹ تھیم پر جائیں",
+  "header.title": "VoxRelay معاون",
+  "trace.howIAnswered": "میں نے کیسے جواب دیا",
+  "trace.thinking": "سوچ رہا ہوں…",
+  "welcome.card.book": "ترجمان کیسے بک کروں؟",
+  "welcome.card.cancel": "منسوخی کا اصول کیا ہے؟",
+  "welcome.card.consecutive": "کنسیکیوٹو ترجمانی کیا ہے؟",
+  "welcome.card.languages": "آپ کون سی زبانیں دیتے ہیں؟",
+  "welcome.subtitle": "بکنگ، زبانوں یا ترجمانی کے کام کے بارے میں پوچھیں — یا ان میں سے کسی ایک سے شروع کریں:",
+  "welcome.title": "سلام — میں VoxRelay معاون ہوں۔"
+}

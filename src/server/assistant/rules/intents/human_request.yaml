@@ -27,3 +27,16 @@ variants:
     - "Of course — please use the Talk to a human button to save a request for the team."
     - "Certainly — the Talk to a human button saves a request for our team."
     - "Yes — select Talk to a human and your request is saved for the team."
+
+  # R4: translation written for this phase — reviewed: false until a native
+  # speaker signs knowledge/i18n/review-bn.csv.
+  bn:
+    - "অবশ্যই — \"Talk to a human\" বোতামে চাপ দিন, আপনার অনুরোধ দলের কাছে রেখে দিচ্ছি।"
+    - "কোনো সমস্যা নেই — Talk to a human বোতাম ব্যবহার করুন, আমি অনুরোধটা দলের জন্য রেখে দিচ্ছি।"
+    - "ঠিক আছে — Talk to a human চাপুন, আপনার অনুরোধ সংরক্ষণ করছি।"
+  # R4: translation written for this phase — reviewed: false until a native
+  # speaker signs knowledge/i18n/review-hi.csv.
+  hi:
+    - "ज़रूर — \"Talk to a human\" बटन दबाइए, मैं आपका अनुरोध टीम के पास रख देता हूँ।"
+    - "कोई बात नहीं — Talk to a human बटन इस्तेमाल कीजिए, अनुरोध टीम के लिए दर्ज कर रहा हूँ।"
+    - "ठीक है — Talk to a human दबाइए, आपका अनुरोध सुरक्षित कर रहा हूँ।"
