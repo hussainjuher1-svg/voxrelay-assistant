@@ -38,7 +38,16 @@ export type AwaitTarget =
   | "human_offer";
 
 export type StepLog = {
-  step: "normalize" | "detect_intent" | "update_session_state" | "choose_action" | "execute" | "check_result" | "build_reply";
+  step:
+    | "normalize"
+    | "detect_intent"
+    /** R2: the fixed precedence ran — see src/server/assistant/rules/precedence.ts */
+    | "route_precedence"
+    | "update_session_state"
+    | "choose_action"
+    | "execute"
+    | "check_result"
+    | "build_reply";
   intent?: string;
   action?: string;
   tool?: string;
@@ -61,6 +70,8 @@ export type DialogState = {
   lastReply: string | null;
   /** Phase 5: rotation counter for anti-repeat lead-ins. */
   repeatLeads?: number;
+  /** R2.6 (4B): a correction was applied this turn — the re-ask lead-in changes. */
+  correctionApplied?: boolean;
   awaiting: AwaitTarget;
   /** snapshot of fields awaiting explicit yes/no */
   pendingConfirm: BookingFields | null;
@@ -91,7 +102,7 @@ export type DialogState = {
   /** Phase 3B: knowledge continuation pointer (file + entry index) */
   continuation: { fileId: string; index: number } | null;
   /** Phase 3B: chosen reply style (concise | steps | simple) */
-  style: "concise" | "steps" | "simple" | null;
+  style: "concise" | "steps" | "simple" | "details" | null;
   /** Phase 3B: pending "which term?" follow-up after a terminology ask */
   awaitingTerm: boolean;
   /** Phase 3B: recent knowledge/intent answers for repeat detection */
@@ -106,6 +117,8 @@ export type DialogState = {
   lastGibberishCountedTurn: number | null;
   /** Phase 3C: ISO timestamp of last activity — state expires after TTL */
   lastActiveAt: string | null;
+  /** R2: an emergency phrase was seen — the dialog stops chatting about it */
+  emergency?: boolean;
   /** Phase 3D: timezone asked once, remembered for the whole conversation */
   timezone: string | null;
   /** Phase 3D (change 7): "my booking" lookup session (id/found/change field) */
@@ -134,6 +147,7 @@ export function freshState(): DialogState {
     unknownCount: 0,
     lastReply: null,
     repeatLeads: 0,
+    correctionApplied: false,
     awaiting: "none",
     pendingConfirm: null,
     lastBookingId: null,
@@ -157,6 +171,7 @@ export function freshState(): DialogState {
     handoffTicket: null,
     lastGibberishCountedTurn: null,
     lastActiveAt: null,
+    emergency: false,
     timezone: null,
     lookup: null,
   };
@@ -185,6 +200,7 @@ export function normalizeState(raw: unknown): DialogState {
     unknownCount: Number.isFinite(r.unknownCount) ? Number(r.unknownCount) : 0,
     lastReply: typeof r.lastReply === "string" ? r.lastReply : null,
     repeatLeads: typeof r.repeatLeads === "number" ? r.repeatLeads : 0,
+    correctionApplied: r.correctionApplied === true,
     awaiting: typeof r.awaiting === "string" ? (r.awaiting as AwaitTarget) : "none",
     pendingConfirm:
       r.pendingConfirm && typeof r.pendingConfirm === "object"

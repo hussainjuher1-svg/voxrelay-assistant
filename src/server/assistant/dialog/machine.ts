@@ -20,6 +20,13 @@ import {
   unwellReply,
 } from "./safety";
 import { detectEmergency, emergencyReply } from "./emergency";
+import { composeInterruption, joinReplies } from "./composer";
+import {
+  applyPrecedence,
+  definitionMissReply,
+  knowledgeMissReply,
+  type RouteKind,
+} from "../rules/precedence";
 import { log } from "../../lib/logger";
 import {
   findLanguageMentions,
@@ -66,6 +73,7 @@ import {
   matchLanguagePair,
   extractLanguageSlot,
   sanitizeUserText,
+  stripCorrection,
   type BookingFields,
 } from "./slots";
 import {
@@ -415,6 +423,22 @@ export async function runDialog(
   let retrieval: DialogOutcome["debug"]["retrieval"];
   let intent = "unknown";
   let confidence = 0;
+  /** R2: which precedence bucket decided this turn (debug + tests) */
+  let route: RouteKind | null = null;
+  /** R2: subject of a definition question, when there is one */
+  let definitionQuery: string | null = null;
+  /**
+   * R2: what the debug output reports as the intent.
+   *
+   * The `definition` and `knowledge_question` routes are NEW routing buckets;
+   * the intent LABEL keeps the rules-engine's own answer for these turns
+   * ("unknown" for a question the keyword scorer did not recognise), so the
+   * phase-3E transcripts — which are authoritative — keep their meaning. The
+   * route is visible separately in the step log (`route_precedence`).
+   */
+  let definitionLabel: string | null = null;
+  /** R2: the glossary had no entry for a definition question */
+  let definitionMiss = false;
   let matchedPattern: string | null = null;
   /** Phase 4: top-2 intent pair from the classifier when it's unsure */
   let clarifyPair: [string, string] | null = null;
@@ -531,10 +555,129 @@ export async function runDialog(
     success: true,
     note: `conf=${cls.confidence.toFixed(3)}`,
   });
-  intent = cls.intent;
-  confidence = cls.confidence;
-  matchedPattern = cls.matchedPattern;
+  /* Phase R2: one fixed precedence, applied after the keyword scorer so that a
+   * low-scoring definition question can never lose to a style or symptom word.
+   * The scorer is still the fallback for everything the precedence does not
+   * name (policy, small talk, gibberish). */
+  const legacyRouter = process.env.R2_LEGACY_ROUTER === "1";
+  const routed = applyPrecedence({
+    text: clean,
+    intent: cls.intent,
+    lastAssistant: input.lastAssistant ?? null,
+    awaiting: state.awaiting,
+    inFlow: state.flow !== "none",
+  });
+  route = routed.route;
+  definitionQuery = legacyRouter ? null : routed.term ?? null;
+  push({
+    step: "route_precedence",
+    intent: routed.intent,
+    durationMs: 0,
+    success: true,
+    note: `${routed.route}:${routed.reason}`,
+  });
+
+  intent = legacyRouter ? cls.intent : routed.intent;
+  /* Only the definition route keeps the scorer's label at report time; every
+   * other turn reports whatever the dialog ended up deciding (repeat,
+   * continuation, affirmation… are set further down). */
+  definitionLabel = routed.route === "definition" ? cls.intent : null;
+  confidence =
+    intent === cls.intent ? cls.confidence : 0.9;
+  matchedPattern =
+    routed.intent === cls.intent ? cls.matchedPattern : `precedence:${routed.reason}`;
   clarifyPair = cls.clarify ?? null;
+
+  /* R2.2: once an emergency has been handled, the assistant does not discuss
+   * the medical problem further — it holds the line ("call 999 now") and does
+   * not file a second ticket. */
+  if (
+    state.emergency &&
+    (intent === "medicine_question" ||
+      intent === "user_unwell" ||
+      detectEmergency(clean) ||
+      /\b(?:aspirin|paracetamol|ibuprofen|dose|dosage|medicine|tablet|pill|pain|breathe|breathing|bleed|unconscious)\b/i.test(
+        clean,
+      ))
+  ) {
+    push({
+      step: "build_reply",
+      action: "safety_emergency_hold",
+      durationMs: 0,
+      success: true,
+    });
+    const hold = `${emergencyReply()} I can't advise on treatment while help is on the way.`;
+    state = { ...state, lastReply: hold };
+    return {
+      text: hold,
+      state,
+      steps,
+      debug: {
+        intent: "emergency",
+        confidence: 0.99,
+        matchedPattern: "emergency:hold",
+        tone,
+        escalated: true,
+        iterations: 1,
+        rateLimited: false,
+        flow: state.flow,
+        awaiting: state.awaiting,
+      },
+    };
+  }
+
+  /* R2.2: an emergency outranks everything, including a half-filled booking.
+   * It says what to do in one paragraph, files ONE high-priority handoff, and
+   * refuses to keep chatting about the medical problem. */
+  if (detectEmergency(clean)) {
+    const match = detectEmergency(clean)!;
+    push({
+      step: "build_reply",
+      action: `safety_emergency:${match.id}`,
+      durationMs: 0,
+      success: true,
+    });
+    state = appendSteps(state, steps);
+    const alreadyOpen = state.handoffState === "open";
+    const text = emergencyReply();
+    state = {
+      ...state,
+      flow: "none",
+      awaiting: "none",
+      emergency: true,
+      lastReply: text,
+      ...(alreadyOpen ? {} : { handoffState: "open" as const }),
+    };
+    let ticket = state.handoffTicket ?? null;
+    if (!alreadyOpen && deps.handoff) {
+      try {
+        ticket = await deps.handoff({
+          reason: `emergency:${match.id}`,
+          summary: "Emergency phrase — told to call the emergency number, no medical advice given.",
+          conversationId: input.conversationId,
+        });
+        state = { ...state, handoffTicket: ticket, handoffState: "open" };
+      } catch {
+        /* the reply still stands; the ticket is best-effort */
+      }
+    }
+    return {
+      text: `${text}${ticket ? `\n\nA person from the team has this (ticket ${ticket.slice(0, 8)}).` : ""}`,
+      state,
+      steps,
+      debug: {
+        intent: "emergency",
+        confidence: 0.99,
+        matchedPattern: `emergency:${match.id}`,
+        tone,
+        escalated: true,
+        iterations: 1,
+        rateLimited: false,
+        flow: state.flow,
+        awaiting: state.awaiting,
+      },
+    };
+  }
 
   /* Phase 5: prompt-injection and template probes are answered plainly and
    * never reach the knowledge path, where one of them used to come back as a
@@ -710,6 +853,56 @@ export async function runDialog(
   };
 
   const decideIdle = (current: string): Decision => {
+    /* R2.1: a definition question is answered from the approved glossary, or
+     * honestly declined — never with a safety paragraph, a style acknowledgement
+     * or a booking prompt. */
+    if (intent === "definition" && definitionQuery) {
+      /* R2.1: the entry that literally mentions the term anchors the query.
+       * Without it "what does triage mean" retrieved the interpretation entry
+       * because three earlier turns were about interpretation. */
+      const lexical = termEntry(definitionQuery);
+      push({
+        step: "build_reply",
+        action: "definition_lookup",
+        durationMs: 0,
+        success: true,
+        note: definitionQuery,
+      });
+      return {
+        kind: "tool",
+        tool: "search_knowledge",
+        /* The term, weighted. The bare question drifts to whatever the recent
+         * conversation was about ("what does triage mean" after three turns
+         * about interpretation retrieved the Services entry), while the bare
+         * term can fall under the retrieval threshold ("interpretation" alone
+         * misses, "Interpreting" is the word the entry uses). Repeating the
+         * term in the query gives it the weight without needing a second call;
+         * the relevance gate still decides whether the answer is about it. */
+        args: {
+          query: lexical
+            ? `${lexical.title} ${definitionQuery}`
+            : `${definitionQuery} ${definitionQuery} ${clean}`,
+        },
+        action: "definition_lookup",
+      };
+    }
+    /* R2.7: every other question that expects a written answer also goes to
+     * the knowledge base, and abstains honestly when it is not there. */
+    if (intent === "knowledge_question") {
+      push({
+        step: "build_reply",
+        action: "knowledge_question",
+        durationMs: 0,
+        success: true,
+      });
+      return {
+        kind: "tool",
+        tool: "search_knowledge",
+        args: { query: clean },
+        action: "knowledge_question",
+      };
+    }
+
     /* Phase 3E (E): safety answers come first and are never shortened.
      * No dosing, no diagnosis, no treatment — only a route to a clinician and
      * an offer to book an interpreter. */
@@ -1051,6 +1244,14 @@ export async function runDialog(
     }
     return null;
   };
+
+  /**
+   * R2.5: an issue's reason often already asks the question ("…has already
+   * passed — what day works instead?"). Appending the generic field prompt as
+   * well produced two questions in one turn; keep one.
+   */
+  const issueReply = (reason: string, field: DialogState["awaiting"]): string =>
+    reason.includes("?") ? reason : `${reason} ${askText(field)}`;
 
   const availabilityArgs = (): Record<string, unknown> => ({
     date: state.fields.date!,
@@ -1463,7 +1664,7 @@ export async function runDialog(
         };
       }
       if (miss === 2) {
-        const q = `${issue.reason} ${askText(issue.field)}`;
+        const q = issueReply(issue.reason, issue.field as DialogState["awaiting"]);
         state.awaiting = issue.field as DialogState["awaiting"];
         state.pendingQuestion = q;
         return {
@@ -1476,7 +1677,10 @@ export async function runDialog(
       const ask = askField(issue.field);
       return {
         kind: "reply",
-        text: `${issue.reason} ${ask.kind === "reply" ? ask.text : askText(issue.field)}`,
+        text: issueReply(
+          issue.reason,
+          issue.field as DialogState["awaiting"],
+        ),
         action: `ask_for_field:${issue.field}`,
       };
     }
@@ -1678,7 +1882,7 @@ export async function runDialog(
       const contact = slots.email ?? slots.phone;
       if (issues.length > 0 && !contact) {
         const issue = issues[0]!;
-        const q = `${issue.reason} ${askText("cancel_contact")}`;
+        const q = issueReply(issue.reason, "cancel_contact");
         state.pendingQuestion = q;
         return { kind: "reply", text: q, action: "ask_for_field:cancel_contact" };
       }
@@ -1852,7 +2056,7 @@ export async function runDialog(
       }
       if (issues.length > 0) {
         const issue = issues[0]!;
-        const q = `${issue.reason} ${askText("lookup_contact")}`;
+        const q = issueReply(issue.reason, "lookup_contact");
         state.pendingQuestion = q;
         return { kind: "reply", text: q, action: "ask_for_field:lookup_contact" };
       }
@@ -2002,7 +2206,10 @@ export async function runDialog(
           const ask = askField(issue.field);
           return {
             kind: "reply",
-            text: `${issue.reason} ${ask.kind === "reply" ? ask.text : askText(issue.field)}`,
+            text: issueReply(
+          issue.reason,
+          issue.field as DialogState["awaiting"],
+        ),
             action: `ask_for_field:${issue.field}`,
           };
         }
@@ -2049,7 +2256,7 @@ export async function runDialog(
     if (AFFIRM.test(n) && state.lastBookingId) {
       return {
         kind: "reply",
-        text: `That request is already submitted — booking ${state.lastBookingId} exists, so I won't create a second one.`,
+        text: `That booking is already submitted (reference ${state.lastBookingId}). I won't create a second one.`,
         action: "reply",
       };
     }
@@ -2163,12 +2370,20 @@ export async function runDialog(
     const d = decideIdle(clean);
     if (d.kind === "handoff") return d;
     if (d.kind === "reply" && d.fullText) {
-      const follow = followLine();
-      return {
-        ...d,
-        text: follow ? `${d.text}${follow}` : d.text,
-        action: "reply_and_return",
-      };
+      /* R2.3: a safety answer or a handoff notice stands alone. Appending the
+       * pending booking question is the "medical refusal + email prompt" splice:
+       * it reads as an instruction to carry on booking about a medical problem. */
+      const joined = joinReplies(d.text, followLine());
+      if (joined.dropped) {
+        push({
+          step: "build_reply",
+          action: "composer_dropped_followup",
+          durationMs: 0,
+          success: true,
+          note: joined.dropped.slice(0, 60),
+        });
+      }
+      return { ...d, text: joined.text, action: "reply_and_return" };
     }
     if (d.kind === "tool") {
       // knowledge retrieval, then append the pending question
@@ -2185,7 +2400,7 @@ export async function runDialog(
     const follow = followLine();
     return {
       kind: "reply",
-      text: follow ? `${firstSentence(d.text)}${follow}` : d.text,
+      text: follow ? composeInterruption(firstSentence(d.text), follow.trim()) : d.text,
       action: "reply_and_return",
     };
   };
@@ -2602,8 +2817,23 @@ export async function runDialog(
     }
 
     if (state.flow === "booking") {
-      // booking turn with no pending tool result: check off-topic first
-      const { slots, issues } = extractSlots(clean, now, {
+      /* R2.6 (4B): "no I meant phone" corrects the value the user just gave,
+       * instead of being echoed back as "Still on this one". */
+      /* A correction only wins if the fragment actually carries a bookable
+       * value. "i mean parastamol" is a drug question mid-booking, not a slot. */
+      const correctionProbe = stripCorrection(clean);
+      let correction: string | null = null;
+      if (correctionProbe) {
+        const probe = extractSlots(correctionProbe, now, {
+          expectsLanguage: state.awaiting === "language",
+        });
+        if (Object.keys(probe.slots).length > 0 || probe.issues.length > 0) {
+          correction = correctionProbe;
+        }
+      }
+      const slotSource = correction ?? clean;
+      if (correction) state.correctionApplied = true;
+      const { slots, issues } = extractSlots(slotSource, now, {
         expectsLanguage: state.awaiting === "language",
       });
       const isCommandish =
@@ -2629,6 +2859,7 @@ export async function runDialog(
         (state.awaiting === "contact" &&
           (CONTACT_REFUSAL.test(normalize(clean)) || REFUSE_BOTH.test(normalize(clean)))) ||
         (FILLER.test(normalize(clean)) && Boolean(state.pendingQuestion)) ||
+        Boolean(correction) ||
         Object.keys(slots).length > 0 ||
         issues.length > 0;
       if (!isCommandish) {
@@ -2687,6 +2918,77 @@ export async function runDialog(
         const dbg = r.data.debug as KnowledgeAnswer["debug"] | null;
         if (dbg) retrieval = dbg;
         let text = r.data.reply as string;
+
+        /* R2.7: retrieval always returns *something*. For the two routes that
+         * exist to answer a question (definition, knowledge_question), an entry
+         * that shares no content word with the question is not an answer — it is
+         * the same canned paragraph for every row. Say we do not have it. */
+        const relevanceActions = new Set(["definition_lookup", "knowledge_question"]);
+        if (
+          consumed.decision.kind === "tool" &&
+          relevanceActions.has(consumed.decision.action ?? "")
+        ) {
+          const stop = new Set([
+            "what","which","that","this","with","from","have","does","mean","means","explain",
+            "define","about","into","they","them","their","there","when","where","your","you",
+            "should","would","could","whats","which","know","context","terminology","used",
+            "using","simple","english","please","more","also","than","then","some","such",
+            "support","contact","help","info","information",
+          ]);
+          const relevanceSource =
+            intent === "definition" && definitionQuery ? definitionQuery : clean;
+          const words = relevanceSource
+            .toLowerCase()
+            .split(/[^a-z0-9]+/)
+            .filter((w) => w.length >= 4 && !stop.has(w));
+          const body = text.toLowerCase();
+          /* Morphology: "interpretation" and "interpreting" are the same topic,
+           * so compare on a 5-character stem rather than the whole word —
+           * otherwise a correct answer is thrown away for a suffix. */
+          /* Only true equivalents belong here. An over-wide map (session,
+           * share, support, booking) lets a generic entry pass for any
+           * question, which is how a boilerplate paragraph ends up served to
+           * a thousand different rows (measured: CANNED 8.9% -> 21.0%). */
+          const SYNONYMS: Record<string, string[]> = {
+            cost: ["price", "pricing", "fee", "usd", "rate"],
+            price: ["pricing", "cost", "fee", "usd", "rate"],
+            pricing: ["price", "cost", "fee", "usd"],
+            fees: ["price", "cost", "pricing", "usd"],
+            fee: ["price", "cost", "pricing", "usd"],
+            rate: ["price", "cost", "pricing", "hourly"],
+            charge: ["price", "cost", "fee", "usd"],
+            cancellation: ["cancel", "cancelled", "canceled"],
+            cancel: ["cancellation", "cancelled", "canceled"],
+            refund: ["refunded", "cancellation"],
+            confidential: ["confidentiality", "confide", "privacy", "session"],
+            confidentiality: ["confidential", "confide"],
+            private: ["confidential", "privacy"],
+            interpreter: ["interpreting"],
+          };
+          const hit = words.some((w) => {
+            const stem = w.slice(0, Math.min(5, w.length));
+            if (body.includes(stem)) return true;
+            return (SYNONYMS[w] ?? []).some((alias) => body.includes(alias));
+          });
+          if (words.length > 0 && !hit) {
+            definitionMiss = true;
+            push({
+              step: "build_reply",
+              action: "knowledge_relevance_miss",
+              durationMs: 0,
+              success: true,
+              note: words.slice(0, 4).join(","),
+            });
+            return {
+              kind: "reply",
+              text:
+                intent === "definition" && definitionQuery
+                  ? definitionMissReply(definitionQuery)
+                  : knowledgeMissReply(clean),
+              action: "knowledge_miss",
+            };
+          }
+        }
 
         /* Phase 3B (fix 9): terminology must land on the glossary — but a
          * Phase 4 ellipsis answer ("what does that mean?" after a knowledge
@@ -2752,10 +3054,57 @@ export async function runDialog(
           text += "\n\nWant me to start a booking for you? Just say yes.";
         }
         if (consumed.decision.kind === "tool" && consumed.decision.backSuffix) {
-          // Phase 3D (change 8): one sentence, then the pending question once
-          text = `${firstSentenceWithSource(text)}${consumed.decision.backSuffix}`;
+          // Phase 3D (change 8): one sentence, then the pending question once.
+          // R2.3: never for a closed answer.
+          const joined = joinReplies(
+            firstSentenceWithSource(text),
+            consumed.decision.backSuffix,
+          );
+          text = joined.text;
+          if (joined.dropped) {
+            push({
+              step: "build_reply",
+              action: "composer_dropped_followup",
+              durationMs: 0,
+              success: true,
+              note: joined.dropped.slice(0, 60),
+            });
+          }
         }
         return { kind: "reply", text, action: "retrieve" };
+      }
+      /* R2.1: a definition the glossary cannot answer says so, names the term
+       * and offers a person. It must never fall through to the keyword scorer's
+       * generic variant — that is exactly how "what does side effect mean" used
+       * to come back as a dose refusal. */
+      if (intent === "definition" && definitionQuery) {
+        definitionMiss = true;
+        push({
+          step: "build_reply",
+          action: "definition_miss",
+          durationMs: 0,
+          success: true,
+          note: definitionQuery,
+        });
+        return {
+          kind: "reply",
+          text: definitionMissReply(definitionQuery),
+          action: "definition_miss",
+        };
+      }
+      if (intent === "knowledge_question") {
+        definitionMiss = true;
+        push({
+          step: "build_reply",
+          action: "knowledge_miss",
+          durationMs: 0,
+          success: true,
+        });
+        return {
+          kind: "reply",
+          text: knowledgeMissReply(clean),
+          action: "knowledge_miss",
+        };
       }
       // not found -> fall back to the intent reply (Phase 1 behavior)
       const d = decideReply({
@@ -2818,7 +3167,14 @@ export async function runDialog(
    * dead end for the user — change the lead-in and keep the question. */
   const prevReply = (input.lastAssistant ?? "").trim();
   if (prevReply && outText.trim() === prevReply) {
-    const lead = state.awaiting !== "none" ? REPEAT_LEADS[0]! : REPEAT_LEADS[1]!;
+    /* R2.6 (4B): after a correction the old wording ("Still on this one") is a
+     * lie — the value did change; the question is still open. */
+    const lead = state.correctionApplied
+      ? "Updated. Next:"
+      : state.awaiting !== "none"
+        ? REPEAT_LEADS[0]!
+        : REPEAT_LEADS[1]!;
+    state.correctionApplied = false;
     const body = state.pendingQuestion ?? REPEAT_LEADS[2]!;
     outText = `${lead} ${body}`.trim();
     state.repeatLeads = (state.repeatLeads ?? 0) + 1;
@@ -2829,12 +3185,16 @@ export async function runDialog(
   if (lang !== "en" && !usedTranslatedVariant) {
     outText += "\n\n(Answering in English for now.)";
   }
+  /* R2: a definition that the glossary cannot answer is surfaced as its own
+   * intent so the review queue picks it up (and so it never counts toward the
+   * "I keep not understanding" handoff streak — it is a content gap). */
+  if (definitionMiss) intent = "definition_miss";
   push({
     step: "build_reply",
     action: "final",
     durationMs: 0,
     success: true,
-    note: `lang=${lang}${lang !== "en" && !usedTranslatedVariant ? " +en-note" : ""} len=${outText.length}`,
+    note: `lang=${lang}${lang !== "en" && !usedTranslatedVariant ? " +en-note" : ""} len=${outText.length}${route ? ` route=${route}` : ""}`,
   });
 
   state = appendSteps(state, steps);
@@ -2859,7 +3219,9 @@ export async function runDialog(
     steps,
     ...(terminalButtons ? { quickReplies: terminalButtons } : {}),
     debug: {
-      intent,
+      // a definition/knowledge miss is reported as "unknown" so the review queue
+      // picks it up; the reason is in the step log
+      intent: definitionMiss ? "unknown" : definitionLabel ?? intent,
       confidence,
       matchedPattern,
       tone,
@@ -2878,6 +3240,31 @@ const LANGUAGE_STATUS_STOP = new Set([
   "request", "requests", "you", "voxrelay", "that", "this", "them", "it",
   "someone", "anyone", "people", "support", "service", "session", "sessions",
 ]);
+
+/**
+ * R2.1 — the glossary entry that literally mentions a term.
+ *
+ * Word-boundary match on the entry body (and its title), shortest body wins so
+ * a one-line definition is not buried inside a long FAQ answer. Returns null
+ * when the approved material never uses the term — the caller then answers
+ * "I don't have that term yet" instead of serving an unrelated entry.
+ */
+function termEntry(
+  term: string,
+): { id: string; title: string; answer: string; fileTitle: string } | null {
+  const needle = String(term ?? "").trim().toLowerCase();
+  if (needle.length < 3) return null;
+  const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp(`\\b${escaped}s?\\b`, "i");
+  const data = getKnowledge();
+  const hits = data.entries.filter((e) => re.test(e.answer) || re.test(e.title));
+  if (hits.length === 0) return null;
+  const withTitle = hits.filter((e) => re.test(e.title));
+  const pool = withTitle.length > 0 ? withTitle : hits;
+  pool.sort((a, b) => a.answer.length - b.answer.length);
+  const best = pool[0]!;
+  return { id: best.id, title: best.title, answer: best.answer.trim(), fileTitle: best.fileTitle };
+}
 
 /** "do you support X" / "is X available" — a question about one language. */
 const askAboutOneLanguage =

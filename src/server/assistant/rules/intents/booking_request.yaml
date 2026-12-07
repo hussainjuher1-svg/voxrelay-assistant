@@ -31,10 +31,13 @@ patterns:
   - dobhasi
 variants:
   casual:
-    - Sure — let's get that started. What do you need?
-    - Happy to help you book. What service do you need?
-    - Great — I can set that up. What do you need?
+    # R2.3: these are only ever used as the lead-in to the first booking
+    # question, so they must not ask a question of their own (that produced
+    # "What do you need?\n\nWhat do you need — on-site, phone, or video?").
+    - Sure — let's get that started.
+    - Happy to help you book.
+    - Great — I can set that up.
   formal:
-    - Certainly — I can help you start a booking. What service do you need?
-    - Of course. What would you like to book?
-    - I'd be happy to help. What service do you require?
+    - Certainly — I can help you start a booking.
+    - Of course — I can arrange that.
+    - I'd be happy to help with that.

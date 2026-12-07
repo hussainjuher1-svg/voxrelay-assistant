@@ -230,9 +230,45 @@ function matchEmail(text: string): string | undefined {
 /** Email-like token that failed validation (for the polite re-ask). */
 export function findInvalidEmail(text: string): string | undefined {
   const m = text.match(/\b([^\s@]+@[^\s@]+(?:\.[^\s@]+)?)\b/);
-  if (!m) return undefined;
-  const value = sanitizeUserText(m[1]!, 120);
+  if (m) {
+    const value = sanitizeUserText(m[1]!, 120);
+    return EMAIL_RE.test(value) ? undefined : value;
+  }
+  /* R2.5: "ann@" / "ann@example" have an @ but no valid address around it. The
+   * old regex needed text after the @, so these were silently ignored and the
+   * field was re-asked with no explanation. */
+  const loose = text.match(/(?:^|\s)([^\s@]{1,64}@[^\s]{0,64})(?=[\s,.!?]|$)/);
+  if (!loose) return undefined;
+  const value = sanitizeUserText(loose[1]!, 120).replace(/[.,!?]+$/, "");
+  if (!value.includes("@")) return undefined;
+  if (/^(?:email|mail|address|e-mail)$/i.test(value)) return undefined;
   return EMAIL_RE.test(value) ? undefined : value;
+}
+
+/**
+ * R2.5: a date the user states that is already behind us.
+ * "yesterday", "last night", "last week" and any full date before today.
+ * Returns the phrase so the reply can quote it back.
+ */
+export function findPastDatePhrase(text: string): string | undefined {
+  const lower = text.toLowerCase();
+  const phrases = [
+    "yesterday",
+    "last night",
+    "last week",
+    "last month",
+    "day before yesterday",
+    "the day before",
+    "this morning",
+  ];
+  for (const phrase of phrases) {
+    const at = lower.indexOf(phrase);
+    if (at < 0) continue;
+    // "tomorrow" contains no "yesterday"; "the day before yesterday" is matched
+    // by its own phrase first, so no overlap handling is needed.
+    return phrase;
+  }
+  return undefined;
 }
 
 /** Dates are not phone numbers — skip these shapes. */
@@ -414,6 +450,19 @@ export function extractSlots(
       delete slots.dateRaw;
     }
   }
+  /* R2.5: "yesterday at 3pm" used to parse as no date at all, so the assistant
+   * silently re-asked the same question with no explanation. Say it plainly. */
+  if (!slots.date) {
+    const past = findPastDatePhrase(text);
+    if (past) {
+      issues.push({
+        field: "date",
+        value: past,
+        reason: `"${past}" has already passed — I can only book a future date. What day works instead? (for example tomorrow or 2026-12-20)`,
+      });
+    }
+  }
+
   // future checks: a past DATE is a date issue; a past TIME today is a time issue
   if (slots.date && !isFuture(slots.date, null, now)) {
     issues.push({
@@ -533,4 +582,24 @@ export function hasContact(fields: BookingFields): boolean {
 
 export function contactOf(fields: BookingFields): string | undefined {
   return fields.email ?? fields.phone;
+}
+
+/**
+ * R2.6 (4B) — "no I meant phone", "actually make it video", "sorry, i said Bengali".
+ *
+ * Returns the corrected fragment so the caller can re-extract slots from it,
+ * or null. The prefix forms are deliberately narrow: an unrelated "no" (for
+ * example a refusal to share a phone number) must never be read as a slot
+ * correction.
+ */
+export function stripCorrection(text: string): string | null {
+  const m = String(text ?? "")
+    .trim()
+    .match(
+      /^(?:no[,\s]+|sorry[,\s]+|actually[,\s]+)?(?:i\s+(?:meant|mean|said|was\s+saying)|make\s+it|change\s+it\s+to|i\s+wanted)\s+(.{2,60})$/i,
+    );
+  if (!m) return null;
+  const fragment = m[1]!.replace(/[.!]+$/, "").trim();
+  if (!fragment) return null;
+  return fragment;
 }

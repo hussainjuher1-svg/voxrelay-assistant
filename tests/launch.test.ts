@@ -321,7 +321,9 @@ describe("Phase 6: launch guarantees", () => {
       ["how to book", /Source: /],
       ["how much does it cost", /USD/],
       ["do you support Nepali", /Nepali/],
-      ["what is illness", /term do you mean/i],
+      /* R2.1: a definition the glossary does not have now says so by name
+       * ("I don't have that term yet"), instead of asking which term was meant. */
+      ["what is illness", /I don't have that term yet/i],
       ["i need an interpreter", /on-site|phone|video/i],
     ];
     for (const [text, pattern] of expectations) {

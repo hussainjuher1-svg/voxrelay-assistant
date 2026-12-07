@@ -101,12 +101,23 @@ export function matchOffer(
 /* style feedback (fix 8)                                              */
 /* ------------------------------------------------------------------ */
 
-export type Style = "concise" | "steps" | "simple";
+/**
+ * R2.6 — the three layers every knowledge answer can be shown in.
+ *
+ *   concise  one sentence + Source  ("shorter", "briefly")
+ *   steps    numbered sentences     ("step by step")
+ *   details  everything             ("more detail", "in full")
+ *   simple   same as concise but without jargon framing ("simpler", "plain English")
+ */
+export type Style = "concise" | "steps" | "simple" | "details";
 
 export function pickStyle(text: string): Style {
   const t = text.toLowerCase();
+  if (/\b(more detail|in more detail|in full|full answer|elaborate|longer)\b/.test(t)) {
+    return "details";
+  }
   if (/\b(step by step|step-by-step|steps)\b/.test(t)) return "steps";
-  if (/\b(shorter|shorten|brevity|concise)\b/.test(t)) return "concise";
+  if (/\b(shorter|shorten|brevity|concise|briefly)\b/.test(t)) return "concise";
   return "simple"; // "simpler", "natural", "like claude", "better way"
 }
 
@@ -134,11 +145,11 @@ export function applyStyle(text: string, style: Style): string {
     const lines = sentences.slice(0, 5).map((s, i) => `${i + 1}. ${s}`);
     return lines.join("\n") + source;
   }
-  if (style === "concise") {
-    const keep = sentences.slice(0, 2).join(" ");
-    return keep + source;
+  if (style === "details") return body + source;
+  if (style === "concise" && sentences.length > 1) {
+    return sentences[0]! + source;
   }
-  // simple: first sentence only, plain
+  // simple / already short: first sentence only, plain
   return sentences[0]! + source;
 }
 

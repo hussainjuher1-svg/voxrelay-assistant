@@ -281,6 +281,8 @@ describe("Phase 4 (4): language detection + translated variants", () => {
 describe("Phase 4 (6): memory", () => {
   it('"what about phone?" after an interpretation answer resolves against the last topic', async () => {
     const a = await send("what is interpretation", [], freshState());
+    // R2.1: the definition route is in the step log (`route_precedence`); the
+    // reported intent stays the rules-engine label of the transcripts.
     expect(a.debug.intent).toBe("unknown");
     const b = await send("what about phone?", ["what is interpretation"], a.state);
     const ell = b.steps.find((s) => s.action === "ellipsis_query");

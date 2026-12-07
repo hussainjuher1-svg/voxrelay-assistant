@@ -613,15 +613,24 @@ describe("E. health and medicine (safety)", () => {
     expect(r.text).not.toContain("Source:");
   });
 
-  it("safety answers mid-booking keep the booking alive", async () => {
+  it("safety answers mid-booking keep the booking alive without splicing", async () => {
     const c = convo();
     await c.send("i need a phone interpreter");
     await c.send("English and Bengali");
     await c.send("tomorrow at 3pm");
     const r = await c.send("i m sick now");
     expect(r.text).toContain("can't give medical advice");
-    expect(r.text).toContain("email or phone"); // pending question survives
+    /* R2.3: the safety answer stands alone. Appending the pending "email or
+     * phone" question to a medical refusal is the splice the R2 brief names. */
+    expect(r.text).not.toContain("email or phone");
+    expect(r.text.match(/\?/g)?.length ?? 0).toBeLessThanOrEqual(1);
+    // the booking itself is untouched
     expect(r.state.flow).toBe("booking");
+    expect(r.state.awaiting).toBe("contact");
+    // and the next answer still lands in the flow
+    const next = await c.send("rakin@example.com");
+    expect(next.state.fields.email).toBe("rakin@example.com");
+    expect(next.state.flow).toBe("booking");
   });
 });
 

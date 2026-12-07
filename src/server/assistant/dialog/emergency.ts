@@ -53,9 +53,29 @@ const PATTERNS: Array<{ id: string; re: RegExp }> = [
   },
 ];
 
+/**
+ * R2.1 — a definition frame is never an emergency report.
+ *
+ * "What does stroke mean?" and "explain cardiac arrest" contain emergency words
+ * but are knowledge questions; answering them with "call 999 now" is a wrong
+ * route, and 52 bank rows used to get exactly that. The precedence routes them
+ * to the glossary (or to an honest abstain) instead.
+ */
+/**
+ * R2.1: one definition frame for the whole engine. The emergency path used to
+ * carry its own regex, so "Can you explain anaphylaxis?" and "Give me a short
+ * explanation of anaphylaxis" were answered with "call 999 now" — measured on
+ * the question bank (24 emergency WRONG_ROUTE rows). It now asks the router.
+ */
+const DEFINITION_FRAME =
+  /^\s*(?:what|whats)\s+(?:does|do|is|are)\b|^\s*(?:define|definition of|meaning of|explain|describe|tell me about|give me (?:a|an)?\s*(?:short|brief|simple|quick|plain|patient-friendly)?\s*explanation of|what are the key facts about|what does the word)\b|^\s*(?:can|could|would)\s+you\s+(?:please\s+)?(?:explain|describe)\b|^\s*how\s+(?:would|do)\s+you\s+(?:explain|describe)\b|\bmeans\s*\??$/i;
+
 export function detectEmergency(text: string): EmergencyMatch | null {
   const normalised = text.replace(/\s+/g, " ").trim();
   if (!normalised) return null;
+  if (DEFINITION_FRAME.test(normalised) && !/\b(?:i|we|he|she|they|my|his|her|our)\b/i.test(normalised)) {
+    return null;
+  }
   for (const { id, re } of PATTERNS) {
     const m = normalised.match(re);
     if (m) return { id, phrase: m[0] };
