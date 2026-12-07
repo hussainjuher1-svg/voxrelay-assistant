@@ -7,6 +7,7 @@ import {
 import { assistantConfig } from "@/server/assistant/config";
 import { sessionSigningStatus } from "@/server/session";
 import { log } from "@/server/lib/logger";
+import { ALL_LOCALE_IDS, type LocaleId } from "@/i18n";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,10 +16,15 @@ export const dynamic = "force-dynamic";
  * POST /api/chat — SSE stream (§12).
  * Events: meta, token, citations, replace, done, error.
  */
+/* P0 / defect 16.6: the accepted locales are the UI's locales. Single-sourced
+ * from src/i18n so adding a sixth language to the picker cannot leave the API
+ * rejecting it (the old hard-coded ["en","bn","ar"] silently 400'd hi and ur). */
+const ACCEPTED_LOCALES = ALL_LOCALE_IDS as [LocaleId, ...LocaleId[]];
+
 const BodySchema = z.object({
   conversationId: z.string().uuid().optional(),
   message: z.string().min(1).max(assistantConfig.maxMessageLength),
-  locale: z.enum(["en", "bn", "ar"]).optional(),
+  locale: z.enum(ACCEPTED_LOCALES).optional(),
 });
 
 export async function POST(req: Request) {

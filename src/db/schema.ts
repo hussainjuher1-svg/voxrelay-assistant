@@ -147,6 +147,12 @@ export const conversations = pgTable(
     locale: text("locale"),
     summary: text("summary"),
     topicTrail: jsonb("topic_trail").default(sql`'[]'::jsonb`),
+    /* P0: optimistic concurrency for topicTrail. Two tabs (or a retried turn)
+     * that load the same conversation both write dialog state; without a
+     * version the later write silently erases the earlier one — a booking slot
+     * captured in one tab disappears when the other tab saves. Every state
+     * write is `WHERE id = $1 AND state_version = $2` and bumps the version. */
+    stateVersion: integer("state_version").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),

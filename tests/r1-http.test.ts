@@ -282,4 +282,56 @@ describe("R1-FIX — chat over HTTP with real browser headers", () => {
     expect(csp).toContain("upgrade-insecure-requests");
     expect(res.headers.get("strict-transport-security")).toMatch(/max-age=31536000/);
   });
+
+  /* ---------------- P0 hardening, over the wire ---------------- */
+
+  it("10. /api/debug/dialog does not exist in production", async () => {
+    const token = await validCsrfToken();
+    const res = await fetch(`${BASE}/api/debug/dialog?conversationId=00000000-0000-4000-8000-000000000000`, {
+      headers: browserHeaders(ALLOWED_ORIGIN, token),
+    });
+    expect(res.status).toBe(404);
+    const body = (await res.json()) as { error?: { message?: string } };
+    expect(body.error?.message).toBe("Not found");
+  });
+
+  it("11. chat accepts every locale the picker offers, and only those (16.6)", async () => {
+    for (const locale of ["en", "bn", "hi", "ar", "ur"]) {
+      const res = await fetch(`${BASE}/api/chat`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ message: "hi", locale }),
+      });
+      expect({ locale, status: res.status }).toEqual({ locale, status: 200 });
+      await res.text();
+    }
+    const bad = await fetch(`${BASE}/api/chat`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ message: "hi", locale: "fr" }),
+    });
+    expect(bad.status).toBe(400);
+    expect(await bad.text()).toContain("invalid_request");
+  });
+
+  it("12. another session's conversationId is not adopted, and its history stays shut", async () => {
+    const mine = await chat("hi");
+    expect(mine.conversationId).toMatch(/^[0-9a-f-]{36}$/);
+
+    /* a second request with no session cookie is a different session */
+    const other = await fetch(`${BASE}/api/chat`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ message: "hi", conversationId: mine.conversationId }),
+    });
+    const body = await other.text();
+    expect(other.status).toBe(200);
+    const adopted = body.match(/"conversationId":"([0-9a-f-]+)"/)?.[1];
+    expect(adopted).toBeDefined();
+    expect(adopted).not.toBe(mine.conversationId);
+    expect(body).not.toContain("Reply failed");
+
+    const peek = await fetch(`${BASE}/api/conversations/${mine.conversationId}`);
+    expect(peek.status).toBe(404);
+  });
 });

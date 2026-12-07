@@ -29,6 +29,13 @@
       "when": 1796582651873,
       "tag": "0003_encrypt_handoff_contact",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796665571566,
+      "tag": "0004_abandoned_wallow",
+      "breakpoints": true
     }
   ]
 }

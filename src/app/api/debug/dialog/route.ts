@@ -2,13 +2,19 @@
  * GET /api/debug/dialog?conversationId=<uuid>  (Phase 3, task 8)
  * Dev-only panel data: session state + the step log of the last reply
  * (intent, action, tool, duration, success per step).
- * 404 in production builds.
+ *
+ * P0: 404 in production builds (the route does not exist there), and in every
+ * other environment it needs an admin session — a debug panel that dumps the
+ * dialog state of any conversation you can name is an unauthenticated read,
+ * and "it is only dev" stops being true the first time someone deploys a
+ * preview. No UI calls this route, so nothing in the app loses access.
  */
 import { z } from "zod";
 import { and, desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { sampleReview } from "@/server/assistant/knowledge/loader";
 import { findOwnedConversation, readSessionCookie } from "@/server/session";
+import { requireAdmin } from "@/server/admin/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,6 +27,11 @@ export async function GET(req: Request) {
   if (process.env.NODE_ENV === "production") {
     return Response.json({ error: { message: "Not found" } }, { status: 404 });
   }
+
+  /* P0: admin only outside production. In production the 404 above already
+   * hides the route; here the honest answer is 401 ("log in first"). */
+  const denied = await requireAdmin(req);
+  if (denied) return denied;
 
   const url = new URL(req.url);
   const parsed = QuerySchema.safeParse({

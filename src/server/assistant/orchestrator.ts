@@ -8,6 +8,7 @@ import { getLLMProvider, providerStatus } from "./providers";
 import { estimateTokens } from "./providers/llm/mock";
 import { ProviderError, type TokenUsage } from "./providers/types";
 import { log } from "@/server/lib/logger";
+import { saveDialogState } from "./dialog/persist";
 
 /**
  * runAssistant() — the single orchestrator (§7).
@@ -359,10 +360,15 @@ export async function* runAssistant(
           )
         : debugInfo;
     if (dialogState && typeof dialogState === "object") {
-      await db
-        .update(schema.conversations)
-        .set({ topicTrail: dialogState })
-        .where(eq(schema.conversations.id, conversation.id));
+      /* P0: optimistic lock on state_version. If another tab (or a retried
+       * turn) saved state while this turn was running, this write is stale —
+       * saveDialogState refuses it instead of silently erasing the other
+       * turn's booking slots, and the next turn re-reads the winner. */
+      await saveDialogState(
+        conversation.id,
+        dialogState as Record<string, unknown>,
+        conversation.stateVersion,
+      );
     }
 
     const [assistantRow] = await db

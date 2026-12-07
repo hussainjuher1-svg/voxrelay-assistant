@@ -536,6 +536,14 @@ export default function Chat() {
   const scrollRef = useRef<HTMLElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  /* P0 (18.4): a submit that arrives mid-stream is queued, never dropped.
+   * A ref is the lock, not React state: two Enters in the same tick both read
+   * `streaming === false` because the state has not re-rendered yet, and the
+   * second send used to be discarded without a trace. */
+  const busyRef = useRef(false);
+  const queueRef = useRef<string[]>([]);
+  /** latest `send`, so the queue can drain itself without stale closures */
+  const sendRef = useRef<(text: string) => Promise<void>>(async () => {});
   const lastUserTextRef = useRef<string | null>(null);
   const slowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const turnStartRef = useRef<number>(0);
@@ -649,7 +657,18 @@ export default function Chat() {
   const send = useCallback(
     async (text: string) => {
       const trimmed = text.trim();
-      if (!trimmed || streaming) return;
+      if (!trimmed) return;
+      if (busyRef.current) {
+        /* One message may wait behind the reply in flight; a second is refused
+         * quietly rather than growing an unbounded queue. Nothing is lost: the
+         * queued text clears the box and is sent when this turn finishes. */
+        if (queueRef.current.length === 0) {
+          queueRef.current.push(trimmed);
+          setInput("");
+        }
+        return;
+      }
+      busyRef.current = true;
       setError(null);
       setHandoffState("idle");
       lastUserTextRef.current = trimmed;
@@ -713,6 +732,7 @@ export default function Chat() {
         return { code, serverMsg, token: res.headers.get("x-csrf-token") ?? token };
       };
 
+      let turnFailed = false;
       try {
         let res = await postOnce(0);
         if (!res.ok) {
@@ -890,6 +910,7 @@ export default function Chat() {
             ? null
             : describeFailure(0, undefined, e instanceof Error ? e.message : undefined));
         if (failure) {
+          turnFailed = true;
           setError(failure.text);
           setFailureCount((n) => n + 1);
           setMessages((prev) => {
@@ -917,10 +938,22 @@ export default function Chat() {
         setSlowTurn(false);
         setStreaming(false);
         abortRef.current = null;
+        busyRef.current = false;
+        /* Drain: the next queued message goes out now. After a failure it goes
+         * back into the composer instead — firing it at a server that just
+         * refused would be the second half of the same bad turn. */
+        const queued = queueRef.current.shift();
+        if (queued) {
+          if (turnFailed) setInput(queued);
+          else void sendRef.current(queued);
+        }
       }
     },
-    [conversationId, locale, loadHistory, streaming],
+    [conversationId, locale, loadHistory],
   );
+
+  /* the queue drains through the newest closure, never an old one */
+  sendRef.current = send;
 
   const retry = useCallback(() => {
     const text = lastUserTextRef.current;
