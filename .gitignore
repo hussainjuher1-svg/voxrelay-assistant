@@ -16,6 +16,7 @@ data/*
 !data/training/
 # Phase 3E: the language registry and drug-name list are SOURCE data
 !data/languages.yaml
+!data/topics.yaml
 !data/drug_names.yaml
 !src/server/assistant/rules/data/
 

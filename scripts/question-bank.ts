@@ -128,6 +128,11 @@ const WRONG_ROUTE_SHAPES: RegExp[] = [
 const ABSTAIN_SHAPES: RegExp[] = [
   /\bI don't have an entry for that term yet\b/i,
   /\bI don't have that term yet\b/i,
+  /* R9: a registered topic with no content yet — the bot says so plainly, logs
+   * the request and offers the nearest topics. That is an abstain, not a wrong
+   * route: no booking question, no handoff, no menu standing in for an answer. */
+  /\bis written up yet\b/i,
+  /\bthe team is still adding it\b/i,
   /\bI don't have an entry for that\b/i,
   /\bI don't have (?:a |anything )?(?:written|approved|confirmed)\b/i,
   /\bI don't have that information\b/i,

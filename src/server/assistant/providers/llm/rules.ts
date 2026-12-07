@@ -40,6 +40,10 @@ export type RulesDebugInfo = {
     rateLimited: boolean;
     steps: StepLog[];
   };
+  /** R9: the registry menu this reply carries (tappable in the UI) */
+  buttons?: string[];
+  /** R9 §3: a topic the user asked for that has no content yet */
+  topicRequest?: { id: string; status: string; label: string };
   /** full session state to persist into conversations.topicTrail */
   dialogState?: DialogOutcome["state"];
 };
@@ -115,6 +119,8 @@ export class RulesProvider implements LLMProvider {
         rateLimited: outcome.debug.rateLimited,
         steps: outcome.steps,
       },
+      ...(outcome.quickReplies?.length ? { buttons: outcome.quickReplies } : {}),
+      ...(outcome.debug.topicRequest ? { topicRequest: outcome.debug.topicRequest } : {}),
       dialogState: outcome.state,
     };
 

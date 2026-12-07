@@ -23,7 +23,9 @@ import { detectEmergency } from "../src/server/assistant/dialog/emergency";
 
 const NOW = new Date(2026, 11, 6, 10, 0, 0);
 const CID = "55555555-5555-4555-8555-555555555555";
-const NUDGE = "I didn't catch that. Try a word or two, like 'book' or 'interpretation'";
+/* R9: the nudge is one example, not two options — the registry buttons sit
+ * underneath it. The string is pinned here so a copy change is a test change. */
+const NUDGE = 'I didn\'t catch that. Try a word or two, like "book".';
 
 function session() {
   const handoffs: Array<{ reason: string; summary: string }> = [];

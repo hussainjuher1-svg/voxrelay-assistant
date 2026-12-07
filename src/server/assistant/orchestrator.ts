@@ -419,14 +419,21 @@ export async function* runAssistant(
       debugInfo && typeof debugInfo === "object"
         ? (debugInfo["intent"] as string | undefined)
         : undefined;
-    if (turnIntent === "unknown" && assistantRow?.id) {
+    /* R9 §3: a request for a topic with no content is queued like an unknown,
+     * with the topic id in the intent so the demand is countable —
+     * "topic_missing:note-taking" reads straight off the admin queue. */
+    const topicReq =
+      debugInfo && typeof debugInfo === "object" && debugInfo["topicRequest"]
+        ? (debugInfo["topicRequest"] as { id?: string; label?: string; status?: string })
+        : null;
+    if ((turnIntent === "unknown" || topicReq?.id) && assistantRow?.id) {
       try {
         await db.insert(schema.feedback).values({
           messageId: assistantRow.id,
           conversationId: conversation.id,
           kind: "unknown",
           rating: null,
-          intent: turnIntent,
+          intent: topicReq?.id ? `topic_missing:${topicReq.id}` : turnIntent,
           userTextRedacted: redacted,
           stepLog: {
             intent: turnIntent,
@@ -448,7 +455,7 @@ export async function* runAssistant(
         await db.insert(schema.unknownQueue).values({
           conversationId: conversation.id,
           userTextRedacted: redacted,
-          intent: turnIntent,
+          intent: topicReq?.id ? `topic_missing:${topicReq.id}` : turnIntent,
           confidence:
             debugInfo && typeof debugInfo === "object" &&
             typeof debugInfo["confidence"] === "number"

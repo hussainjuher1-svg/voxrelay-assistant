@@ -25,6 +25,14 @@ import {
 import { detectEmergency, emergencyReply } from "./emergency";
 import { composeInterruption, joinReplies } from "./composer";
 import {
+  fallbackMenu,
+  groupsReply,
+  isMenuWord,
+  registryTurn,
+  unknownMenu,
+} from "../topics/menu-turn";
+import { matchGroup, matchTopic } from "../topics/registry";
+import {
   applyPrecedence,
   definitionMissReply,
   knowledgeMissReply,
@@ -155,6 +163,8 @@ export type DialogOutcome = {
     rateLimited: boolean;
     flow: string;
     awaiting: string;
+    /** R9 §3: the registry topic this turn asked for, when it has no content */
+    topicRequest?: { id: string; status: string; label: string };
   };
   /** Phase 3E (D.1/B): tappable options for the reply, when the manager has
    * a closed set to offer (re-ask buttons, "did you mean X or Y?"). */
@@ -2689,11 +2699,21 @@ export async function runDialog(
         .map((t) => t.fileId)
         .filter((f): f is string => Boolean(f)),
     );
+  /** R9: what was just answered, so the next menu can lead with neighbours. */
+  const recentEntryIds = (): string[] =>
+    state.recentAnswers
+      .filter((r) => r.kind === "entry")
+      .slice(-4)
+      .map((r) => r.id);
 
   /* ---------- main loop ---------- */
   let terminal: string | null = null;
+  /** R9: which branch produced the terminal reply (registry actions are final) */
+  let terminalAction: string | null = null;
   /** Phase 3E: options offered with the final reply */
   let terminalButtons: string[] | undefined;
+  /** R9 §3: set when the turn asked for a topic nobody has written yet */
+  let topicRequest: { id: string; status: string; label: string } | undefined;
   /**
    * Phase 3E (D.1): set when the turn was understood as an ANSWER (even a
    * wrong one) to a pending slot question. A re-ask is not "I don't
@@ -2796,6 +2816,177 @@ export async function runDialog(
     }
   }
 
+  /* ---------- R9 §2: the registry owns the menus ----------
+   * "what can you do", "options", a group name, a topic name: all answered
+   * from data/topics.yaml, never from a hard-coded pair of options. Gated on
+   * no flow running (a booking in progress keeps its own words) and on
+   * English (a translated menu needs a translator, not a guess).
+   * Declared before the loop so it runs ahead of the intent router: "note
+   * taking" is a topic request even when the classifier calls it a negative. */
+  const registryDecision = (): Decision | null => {
+    /* Mid-flow the menus wait: "note taking" or "options" is not an answer to
+     * the language question, and letting it fill the slot poisons the booking
+     * with a language called "Note". Say one sentence and ask the question
+     * again — the flow keeps everything it already has. */
+    if (state.flow !== "none") {
+      if (
+        locale === "en" &&
+        state.awaiting !== "none" &&
+        (isMenuWord(clean) ||
+          isContinuationWord(normalize(clean)) ||
+          matchGroup(clean) ||
+          matchTopic(clean)?.strength === "exact")
+      ) {
+        const back =
+          state.pendingQuestion ??
+          state.lastReply ??
+          "Let's finish the booking first — what were we on?";
+        /* holding a menu request is not a failure to understand: it must not
+         * count toward the three-strikes handoff */
+        slotUnderstood = true;
+        state.unansweredUnknowns = 0;
+        push({
+          step: "build_reply",
+          action: "flow_hold",
+          durationMs: 0,
+          success: true,
+        });
+        return {
+          kind: "reply",
+          text: `Let's finish the booking first. ${back}`,
+          action: "flow_hold",
+        };
+      }
+      return null;
+    }
+    if (locale !== "en") return null;
+    const wantsGroups = intent === "capabilities";
+    const menuWord = !wantsGroups && isMenuWord(clean);
+    const groupHit = wantsGroups || menuWord ? null : matchGroup(clean);
+    const topicHit =
+      wantsGroups || menuWord || groupHit ? null : matchTopic(clean);
+    /* an exact label is a request; a stray keyword only counts when nothing
+     * else understood the message AND the topic has no content anyway */
+    /* the router has a better answer for a real question ("how to book" is a
+     * booking request, not a menu tap only when nothing understood it) */
+    const routerGetsIt =
+      intent === "unknown" ||
+      intent === "help_locate" ||
+      intent === "definition_miss" ||
+      intent === "capabilities";
+    const asksAboutIt = routerGetsIt || isQuestionLike(clean);
+    /* a topic with content is only answered by the registry when the router
+     * had nothing better ("how to book" keeps its knowledge answer and its
+     * offer to start a booking); a topic without content is always answered
+     * honestly, because there is nothing to lose */
+    /* Before saying "not written up yet", check that nothing in the approved
+     * material already answers it: "informed consent for a procedure" is a
+     * consent question that the glossary answers, even though it names a topic
+     * we have no entry for. A content answer always wins over a menu. */
+    const retrievalAnswersIt = (): boolean => {
+      /* the bank and the self-test run the machine without a knowledge dep, so
+       * fall back to the same retriever the tool would call */
+      const a = deps.knowledge
+        ? deps.knowledge(clean, input.lastAssistant ?? null)
+        : knowledgeReply(clean, input.lastAssistant ?? null);
+      if (!a) return false;
+      if (/^(?:I don't have|I don't know|Nothing in the approved material)/i.test(a.text.trim())) {
+        return false;
+      }
+      /* one shared word is not an answer — that is how "how do I take notes"
+       * used to come back quoting the lead-time policy. A real answer matches
+       * at least two of the question's content terms. */
+      const matched = Number((a.debug as { matchedTerms?: number }).matchedTerms ?? 0);
+      return matched >= 2;
+    };
+    const topicAsk = Boolean(
+      topicHit &&
+        (topicHit.topic.status === "has_content"
+          ? topicHit.strength === "exact" && routerGetsIt
+          : /* a person naming a topic that has no content gets the honest
+             * reply whatever the classifier guessed — "note taking" must not
+             * come back as "Sure thing" because it scored as thanks */
+            (topicHit.strength === "exact" || asksAboutIt) && !retrievalAnswersIt()),
+    );
+    if (wantsGroups || menuWord || groupHit || topicAsk) {
+      /* the same menu twice in a row is itself a dead end: if the group list
+       * was the last thing shown, show topics this time, and the other way
+       * round. Both are still registry-driven. */
+      const wantsGroupList =
+        (wantsGroups || menuWord) && !groupHit && !topicAsk;
+      /* "what can you do" always gets the group list — only a bare "options"
+       * rotates, because a person repeating a capability question wants the
+       * same map, not a different one */
+      const alwaysGroups = wantsGroups;
+      const reg = wantsGroupList
+        ? alwaysGroups
+          ? groupsReply()
+          : state.lastMenu === "groups"
+          ? fallbackMenu({
+              conversationId: input.conversationId ?? "",
+              turn: state.turn,
+              lastEntryIds: recentEntryIds(),
+              offered: state.seenTopics,
+            })
+          : groupsReply()
+        : registryTurn({
+            text: clean,
+            conversationId: input.conversationId ?? "",
+            turn: state.turn,
+            lastEntryIds: recentEntryIds(),
+            offered: state.seenTopics,
+          });
+      if (reg) {
+        slotUnderstood = true;
+        state.unansweredUnknowns = 0;
+        state.lastMenu =
+          reg.action === "topic_groups"
+            ? "groups"
+            : reg.action.startsWith("topic_group:")
+              ? reg.action
+              : "topics";
+        if (reg.topicRequest) {
+          topicRequest = {
+            id: reg.topicRequest.id,
+            status: reg.topicRequest.status,
+            label: reg.topicRequest.label,
+          };
+          /* never offer a topic that just dead-ended again this session */
+          if (!state.seenTopics.includes(reg.topicRequest.id)) {
+            state.seenTopics.push(reg.topicRequest.id);
+          }
+        }
+        push({
+          step: "build_reply",
+          action: reg.action,
+          durationMs: 0,
+          success: true,
+          ...(reg.topicRequest ? { note: `topic=${reg.topicRequest.id}` } : {}),
+        });
+        /* a topic answer behaves like any other entry answer: it counts for
+         * repeat detection, and "next" may continue inside its file */
+        if ("entryId" in reg && reg.entryId) {
+          const answered = getKnowledge().entries.find((e) => e.id === reg.entryId);
+          if (answered) {
+            state.recentAnswers.push({ kind: "entry", id: answered.id, turn: state.turn });
+            const siblings = getKnowledge().entries.filter((e) => e.fileId === answered.fileId);
+            state.continuation = {
+              fileId: answered.fileId,
+              index: siblings.findIndex((e) => e.id === answered.id),
+            };
+          }
+        }
+        return {
+          kind: "reply",
+          text: reg.text,
+          action: reg.action,
+          ...(reg.quickReplies ? { quickReplies: reg.quickReplies } : {}),
+        };
+      }
+    }
+    return null;
+  };
+
   while (terminal === null) {
     if (iterations >= maxSteps) {
       push({
@@ -2815,7 +3006,13 @@ export async function runDialog(
     // choose
     const tChoose = Date.now();
     let decision: Decision;
-    if (lastTool) {
+    /* R9: the registry answers before the intent router does — "note taking"
+     * is a topic request even when the classifier would call it a negative or
+     * an unknown. It declines (null) whenever a flow is running. */
+    const regDecision: Decision | null = lastTool ? null : registryDecision();
+    if (regDecision) {
+      decision = regDecision;
+    } else if (lastTool) {
       const consumed = lastTool;
       lastTool = null;
       const handled = await consume(consumed);
@@ -2835,6 +3032,7 @@ export async function runDialog(
 
     if (decision.kind === "reply") {
       terminal = decision.text;
+      terminalAction = decision.action;
       if (decision.quickReplies?.length) terminalButtons = decision.quickReplies;
       break;
     }
@@ -2988,8 +3186,6 @@ export async function runDialog(
       intent = "continuation";
       confidence = 0.95;
       matchedPattern = "continuation-word";
-      const offers = state.lastOffers ?? loadOffers();
-      const options = `${offers[0]?.label ?? "bookings"} or ${offers[1]?.label ?? "how VoxRelay works"}`;
       const cont = state.continuation;
       if (cont) {
         const entries = getKnowledge().entries.filter(
@@ -3017,16 +3213,28 @@ export async function runDialog(
           return { kind: "reply", text, action: "continue_answer" };
         }
       }
-      const reply = cont
-        ? `That's the last part — I can also help with ${options}. Which one?`
-        : `There's nothing to continue yet — I can help with ${options}. Which one?`;
+      /* R9 §2: with nothing to continue, show the menu — one sentence and four
+       * to six topics that actually have content, rotated, plus "Something
+       * else". Never two options typed into the sentence. */
+      const menu = fallbackMenu({
+        conversationId: input.conversationId ?? "",
+        turn: state.turn,
+        lastEntryIds: recentEntryIds(),
+        offered: state.seenTopics,
+        exhausted: Boolean(cont),
+      });
       push({
         step: "build_reply",
         action: "continuation_exhausted",
         durationMs: 0,
         success: true,
       });
-      return { kind: "reply", text: reply, action: "continuation_exhausted" };
+      return {
+        kind: "reply",
+        text: menu.text,
+        action: "continuation_exhausted",
+        ...(menu.quickReplies ? { quickReplies: menu.quickReplies } : {}),
+      };
     }
 
     /* Phase 3B (fix 6): match the next message against the last offers */
@@ -3524,6 +3732,33 @@ export async function runDialog(
    * intent so the review queue picks it up (and so it never counts toward the
    * "I keep not understanding" handoff streak — it is a content gap). */
   if (definitionMiss) intent = "definition_miss";
+
+  /* ---------- R9 §2: no dead ends ----------
+   * A reply that ends the turn with nothing to do gets the registry menu —
+   * four to six topics that have content, rotated, plus "Something else". The
+   * sentence stays what it was (a nudge, a clarify question, an honest miss);
+   * only the way forward is new. Replies that already carry their own buttons
+   * (a yes/no, "did you mean X or Y?") are left alone. */
+  const registryHandled =
+    (terminalAction ?? "").startsWith("topic_") || terminalAction === "flow_hold";
+  if (!terminalButtons && !registryHandled && locale === "en" && state.flow === "none") {
+    const deadEnd =
+      intent === "unknown" ||
+      definitionMiss ||
+      /^(?:I don't have that term|Nothing in the approved material|I don't have that information)/i.test(
+        outText.trim(),
+      );
+    if (deadEnd) {
+      const menu = fallbackMenu({
+        conversationId: input.conversationId ?? "",
+        turn: state.turn,
+        lastEntryIds: recentEntryIds(),
+        offered: state.seenTopics,
+      });
+      if (menu.quickReplies) terminalButtons = menu.quickReplies;
+    }
+  }
+
   push({
     step: "build_reply",
     action: "final",
@@ -3566,6 +3801,7 @@ export async function runDialog(
       rateLimited,
       flow: state.flow,
       awaiting: state.awaiting,
+      ...(topicRequest ? { topicRequest } : {}),
     },
   };
 }
@@ -3675,8 +3911,11 @@ const APOLOGY_STICKY =
   "I'm sorry — I keep not understanding, and I don't want to keep you stuck.";
 
 /** Friendly nudge for inputs with no real words — never a handoff, never frustration. */
+/* R9: one example, not a pair of options — the buttons under it offer the
+ * topics. "I didn't follow" is allowed here: retrieval found nothing and the
+ * message has no recognisable term. */
 const GIBBERISH_NUDGE =
-  "I didn't catch that. Try a word or two, like 'book' or 'interpretation'";
+  "I didn't catch that. Try a word or two, like \"book\".";
 
 /** Phase 4: human-readable intent label for "Did you mean X or Y?" replies. */
 function intentLabel(id: string): string {

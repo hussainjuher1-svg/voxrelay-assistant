@@ -201,30 +201,36 @@ describe("fix 5: continuation words", () => {
     const s2 = await c("more");
     expect(s2.text).toMatch(/language pair/); // section 3
     const s3 = await c("then?");
-    expect(s3.text).toMatch(/last part/);
-    expect(s3.text).toMatch(/bookings/);
-    expect(s3.text).toMatch(/interpreting profession/);
+    /* R9: the exhausted continuation shows the registry menu — a sentence plus
+     * 4-6 topics that have content, not two options typed into the sentence. */
+    expect(s3.text).toMatch(/last of it/i);
+    expect(s3.text).not.toMatch(/interpreting profession/);
+    expect(s3.quickReplies?.length ?? 0).toBeGreaterThanOrEqual(5);
+    expect(s3.quickReplies?.at(-1)).toBe("Something else");
   });
-  it("with nothing to continue -> says so + 2 options", async () => {
+  it("with nothing to continue -> the registry menu, not two options", async () => {
     const c = convo();
     const r = await c("next");
     expect(r.debug.intent).toBe("continuation");
-    expect(r.text).toMatch(/nothing to continue/);
-    expect(r.text).toMatch(/bookings/);
-    expect(r.text).toMatch(/interpreting profession/);
+    expect(r.text).toMatch(/what I cover/i);
+    expect(r.text).not.toMatch(/ or .*\?/);
+    expect(r.quickReplies?.length ?? 0).toBeGreaterThanOrEqual(5);
+    expect(r.quickReplies).toContain("Something else");
   });
 });
 
 describe("fix 6: offer-following", () => {
-  it("capabilities reply stores the three offers", async () => {
+  it("capabilities reply offers the registry groups as buttons", async () => {
     const c = convo();
     const r = await c("what can you do");
     expect(r.debug.intent).toBe("capabilities");
-    expect(r.state.lastOffers?.map((o) => o.label)).toEqual([
-      "bookings",
-      "the interpreting profession",
-      "how VoxRelay works",
-    ]);
+    /* R9: the menus come from data/topics.yaml. offers.yaml still exists for
+     * the "the interpreting profession" label, but it no longer drives the
+     * capability reply — the groups do. */
+    expect(r.quickReplies).toContain("Modes");
+    expect(r.quickReplies).toContain("VoxRelay");
+    expect(r.quickReplies?.at(-1)).toBe("Something else");
+    expect(r.text).toMatch(/book/i);
     expect(loadOffers()).toHaveLength(3);
     expect(
       matchOffer("the interpreting profession", loadOffers())?.query,

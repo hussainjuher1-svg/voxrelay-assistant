@@ -1,0 +1,301 @@
+# Topic registry (R9).
+#
+# The menu the assistant shows when it has nothing to continue, and the map it
+# uses to tell "I have that" from "the team is still writing that". Nothing in
+# this file is content: `entry_ids` point at approved knowledge entries, and a
+# topic with no entry_ids is a topic the bot must NOT pretend to answer.
+#
+# STATUS — read off what exists in the repo today, not from what we wish existed:
+#   has_content  an approved entry answers the topic; entry_ids names it, and
+#                the bot may answer from that entry (and only that entry).
+#   draft_only   no approved entry, but a review-sheet row exists for the topic
+#                (knowledge/review-sheets/*.csv, listed in draft_rows). Today
+#                those rows are `[NEEDS EXPERT]` skeletons: a place in the queue,
+#                not prose. The bot says the team is still adding it.
+#   none         nothing anywhere. The bot says the team is still adding it and
+#                offers the nearest topics that do have content.
+#
+# `entry_ids` must exist in knowledge/*.md — tests/r9-topics.test.ts fails on a
+# dangling id, so this file cannot drift from the knowledge base silently.
+
+groups:
+  - id: core-skills
+    label: Core skills
+    blurb: the craft of interpreting itself
+    topics:
+      - id: note-taking
+        label: Note-taking
+        keywords: [notes, note taking, note-taking, jot, shorthand, symbols, notes sheet]
+        synonyms: [taking notes, note taking for consecutive, how to take notes]
+        status: draft_only
+        entry_ids: []
+        draft_rows: [note-taking]
+      - id: memory-listening
+        label: Memory and listening
+        keywords: [memory, memorise, memorising, recall, active listening, listening]
+        synonyms: [memory and active listening, remembering what was said]
+        status: draft_only
+        entry_ids: []
+        draft_rows: [memory difficulty, memory limitation]
+      - id: chunking
+        label: Chunking and summarizing
+        keywords: [chunking, chunk, summarising, summarizing, summary, segments]
+        synonyms: [chunking and summarizing, breaking up long speech]
+        status: none
+        entry_ids: []
+        draft_rows: []
+      - id: speed-pauses
+        label: Speed and pauses
+        keywords: [speed, fast, pace, pauses, pausing, too quick]
+        synonyms: [managing speed and pauses, keeping up with the speaker]
+        status: draft_only
+        entry_ids: []
+        draft_rows: [fast speech, requesting a short pause, interpreting a pause]
+
+  - id: modes
+    label: Modes
+    blurb: the ways a session can run
+    topics:
+      - id: consecutive
+        label: Consecutive
+        keywords: [consecutive, dialogue, back and forth, one turn at a time]
+        synonyms: [consecutive interpreting, consecutive mode]
+        status: has_content
+        entry_ids: [services#consecutive-interpreting, services#modes-of-interpreting]
+      - id: simultaneous
+        label: Simultaneous
+        keywords: [simultaneous, real time, booth, headphones]
+        synonyms: [simultaneous interpreting, simultaneous mode]
+        status: has_content
+        entry_ids: [services#simultaneous-interpreting, services#modes-of-interpreting]
+      - id: sight-translation
+        label: Sight translation
+        keywords: [sight translation, sight, read aloud, document on the spot]
+        synonyms: [sight translating, sight translation mode]
+        status: has_content
+        entry_ids: [services#sight-translation, services#modes-of-interpreting]
+      - id: phone-video
+        label: Phone and video
+        keywords: [phone, video, remote, telephone, online, on site, onsite]
+        synonyms: [phone and video interpreting, remote interpreting]
+        status: has_content
+        entry_ids: [services#remote-and-on-site-sessions]
+
+  - id: medical-terminology
+    label: Medical terminology
+    blurb: the words that come up in clinical sessions
+    topics:
+      - id: anatomy
+        label: Anatomy
+        keywords: [anatomy, body parts, organs, body systems]
+        synonyms: [anatomy terms, body systems]
+        status: none
+        entry_ids: []
+        draft_rows: []
+      - id: symptoms
+        label: Symptoms
+        keywords: [symptoms, symptom, pain, fever, nausea, dizziness, breath]
+        synonyms: [symptom words, describing symptoms]
+        status: has_content
+        entry_ids: [glossary#symptom-words]
+      - id: procedures
+        label: Procedures
+        keywords: [procedures, procedure, tests, scans, surgery]
+        synonyms: [medical procedures, tests and procedures]
+        status: draft_only
+        entry_ids: []
+        draft_rows: [biopsy procedure, informed consent for a procedure]
+      - id: consent-discharge
+        label: Consent and discharge
+        keywords: [consent, discharge, intake, triage, referral, follow-up]
+        synonyms: [consent and discharge language, discharge instructions]
+        status: has_content
+        entry_ids: [glossary#core-visit-terms]
+      - id: glossary-building
+        label: Building a glossary
+        keywords: [glossary, word list, terminology list, term list]
+        synonyms: [build your own glossary, my own glossary]
+        status: has_content
+        entry_ids: [glossary#how-to-use-glossary-terms]
+
+  - id: ethics
+    label: Ethics and conduct
+    blurb: what the role requires of you
+    topics:
+      - id: accuracy
+        label: Accuracy
+        keywords: [accuracy, accurate, fidelity, exact, add omit]
+        synonyms: [accuracy in interpreting, rendering accurately]
+        status: has_content
+        entry_ids: [services#the-interpreting-profession]
+      - id: impartiality
+        label: Impartiality
+        keywords: [impartiality, impartial, neutral, neutrality, side]
+        synonyms: [being impartial, staying neutral]
+        status: has_content
+        entry_ids: [services#the-interpreting-profession]
+      - id: confidentiality
+        label: Confidentiality
+        keywords: [confidentiality, confidential, privacy of the session, discretion]
+        synonyms: [keeping it confidential, session confidentiality]
+        status: has_content
+        entry_ids: [faq#confidentiality, services#the-interpreting-profession]
+      - id: boundaries
+        label: Boundaries and scope
+        keywords: [boundaries, scope, role boundaries, advocacy, outside my role]
+        synonyms: [boundaries and scope of practice, role limits]
+        status: draft_only
+        entry_ids: []
+        draft_rows: [professional boundaries, role boundaries]
+      - id: asking-clarification
+        label: Asking for clarification
+        keywords: [clarification, clarify, repeat, repetition, didn't catch, unclear term]
+        synonyms: [when to ask for clarification, asking the speaker to repeat]
+        status: has_content
+        entry_ids: [glossary#how-to-use-glossary-terms]
+
+  - id: hard-moments
+    label: Hard moments
+    blurb: the parts of a session that go wrong
+    topics:
+      - id: unknown-term
+        label: Unknown term
+        keywords: [unknown term, don't know the word, unfamiliar term, blank, missed a word]
+        synonyms: [an unknown term, when you do not know a term]
+        status: draft_only
+        entry_ids: []
+        draft_rows: [unknown abbreviation]
+      - id: long-fast-speaker
+        label: Long or fast speaker
+        keywords: [too long, too fast, fast speech, rambling, keeps talking, long turns, long speaker, speaker goes on, handle a long]
+        synonyms: [speaker talks too long or too fast, a speaker who will not pause]
+        status: draft_only
+        entry_ids: []
+        draft_rows: [fast speech]
+      - id: bad-news
+        label: Bad news
+        keywords: [bad news, diagnosis, terminal, poor prognosis, telling the patient]
+        synonyms: [delivering bad news, a difficult diagnosis]
+        status: none
+        entry_ids: []
+        draft_rows: []
+      - id: angry-emotional
+        label: Angry or upset
+        keywords: [angry, upset, shouting, emotional, crying, hostile]
+        synonyms: [angry or emotional parties, conflict in the room]
+        status: draft_only
+        entry_ids: []
+        draft_rows: [emotional content, interpreting emotion]
+      - id: side-conversations
+        label: Side conversations
+        keywords: [side conversation, side conversations, talking to each other, cross talk]
+        synonyms: [side conversations between the parties, people talking past the interpreter]
+        status: draft_only
+        entry_ids: []
+        draft_rows: [side conversation]
+
+  - id: preparation
+    label: Preparation
+    blurb: what to do before the session starts
+    topics:
+      - id: pre-session-briefing
+        label: Pre-session briefing
+        keywords: [briefing, pre-session, before the session, contract, ground rules]
+        synonyms: [pre-session briefing, setting up the session]
+        status: draft_only
+        entry_ids: []
+        draft_rows: [pre-session briefing]
+      - id: assignment-checklist
+        label: Assignment checklist
+        keywords: [checklist, preparation checklist, what to bring, assignment prep]
+        synonyms: [assignment checklist, checklist before an assignment]
+        status: draft_only
+        entry_ids: []
+        draft_rows: [interpreter preparation checklist]
+      - id: positioning
+        label: Positioning and turn-taking
+        keywords: [positioning, seating, where to sit, turn-taking, turn taking]
+        synonyms: [positioning and turn-taking, seating arrangement]
+        status: draft_only
+        entry_ids: []
+        draft_rows: [interpreter positioning, turn-taking]
+
+  - id: culture
+    label: Culture and language
+    blurb: meaning that sits under the words
+    topics:
+      - id: register-idioms
+        label: Register and idioms
+        keywords: [register, idiom, idioms, formal, informal, slang, tone]
+        synonyms: [register and idioms, formal and informal language]
+        status: draft_only
+        entry_ids: []
+        draft_rows: [register, register mismatch, idiom, clarifying an idiom]
+      - id: culturally-sensitive
+        label: Culturally sensitive
+        keywords: [culture, culturally sensitive, taboo, religion, family values]
+        synonyms: [culturally sensitive topics, culture-bound topics]
+        status: none
+        entry_ids: []
+        draft_rows: []
+
+  - id: wellbeing
+    label: Wellbeing and career
+    blurb: the person doing the work
+    topics:
+      - id: stress-trauma
+        label: Stress and trauma
+        keywords: [stress, vicarious trauma, burnout, secondary trauma, overwhelmed]
+        synonyms: [stress and vicarious trauma, burnout]
+        status: none
+        entry_ids: []
+        draft_rows: []
+      - id: debriefing
+        label: Debriefing
+        keywords: [debriefing, debrief, after the session, supervision, talk it through]
+        synonyms: [post-session debriefing, assignment debrief]
+        status: draft_only
+        entry_ids: []
+        draft_rows: [post-session debriefing, assignment debrief]
+      - id: certification
+        label: Certification and career
+        keywords: [certification, certified, qualification, training, career, CPD]
+        synonyms: [certification and career, how interpreters qualify]
+        status: none
+        entry_ids: []
+        draft_rows: []
+
+  - id: voxrelay
+    label: VoxRelay
+    blurb: this service
+    topics:
+      - id: booking
+        label: Booking
+        keywords: [booking, book, reserve, schedule, appointment, slots]
+        synonyms: [how to book, making a booking]
+        status: has_content
+        entry_ids: [how-to-book#booking-an-interpreter-in-five-steps, how-to-book#information-the-booking-needs]
+      - id: cancellation
+        label: Cancellation
+        keywords: [cancellation, cancel, reschedule, late, no-show, refund]
+        synonyms: [cancellation policy, cancelling a booking]
+        status: has_content
+        entry_ids: [faq#cancelling-and-rescheduling, faq#no-shows, faq#refunds]
+      - id: languages
+        label: Languages
+        keywords: [languages, language pairs, bengali, arabic, french, nepali]
+        synonyms: [supported languages, which languages]
+        status: has_content
+        entry_ids: [languages#confirmed-languages, languages#other-languages-and-dialects]
+      - id: privacy
+        label: Privacy
+        keywords: [privacy, data, personal information, stored, gdpr, delete my data]
+        synonyms: [privacy and data, what you do with my details]
+        status: has_content
+        entry_ids: [faq#confidentiality, support-and-contact#how-to-get-support]
+      - id: human
+        label: Talk to a human
+        keywords: [human, person, agent, talk to someone, escalation, ticket, support]
+        synonyms: [talk to a human, speak to the team]
+        status: has_content
+        entry_ids: [support-and-contact#how-to-get-support, support-and-contact#when-to-escalate]

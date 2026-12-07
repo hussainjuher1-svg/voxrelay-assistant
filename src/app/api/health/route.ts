@@ -5,6 +5,7 @@ import { outboxDepth } from "@/server/outbox/worker";
 import { providerStatus } from "@/server/assistant/providers";
 import { reviewStatus } from "@/server/assistant/knowledge/loader";
 import { quotedStatus } from "@/server/assistant/knowledge/imported";
+import { statusCounts } from "@/server/assistant/topics/registry";
 import { assistantConfig } from "@/server/assistant/config";
 import { adminMode } from "@/server/admin/auth";
 import { availableLocales, incompleteLocales, uiTranslationStatus } from "@/i18n";
@@ -189,6 +190,9 @@ export async function GET() {
       source_quoted: quotedStatus().entries,
       source_quoted_needs_review: quotedStatus().needsReview,
       sources: quotedStatus().sources,
+      /* R9: what the menus can offer, and how much of the registry is still a
+       * promise. Counts only — no content. */
+      topics: statusCounts(),
     },
     /* kept for older monitors; same numbers under the old name */
     sampleReview: sample,

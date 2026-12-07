@@ -12,6 +12,8 @@
     "eval": "tsx scripts/eval.ts",
     "lint:replies": "tsx scripts/lint-replies.ts --ci",
     "import:sources": "tsx scripts/import-source.ts",
+    "sheets:topics": "tsx scripts/export-topic-sheets.ts",
+    "sheets:topics:check": "tsx scripts/export-topic-sheets.ts --check",
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",

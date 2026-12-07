@@ -415,7 +415,7 @@ VX-0413,informed consent,Medical terminology,ABSTAINED,unknown
 VX-0414,informed consent,Medical terminology,ABSTAINED,unknown
 VX-0415,informed consent,Medical terminology,ABSTAINED,unknown
 VX-0416,informed consent,Medical terminology,ABSTAINED,unknown
-VX-0417,side effect,Medical terminology,ABSTAINED,unknown
+VX-0417,side effect,Medical terminology,ABSTAINED,medicine_question
 VX-0418,side effect,Medical terminology,ABSTAINED,unknown
 VX-0419,side effect,Medical terminology,ABSTAINED,unknown
 VX-0420,side effect,Medical terminology,ABSTAINED,unknown
@@ -992,12 +992,12 @@ VX-0990,anxiety disorder,Medical terminology,ABSTAINED,unknown
 VX-0991,anxiety disorder,Medical terminology,ABSTAINED,unknown
 VX-0992,anxiety disorder,Medical terminology,ABSTAINED,unknown
 VX-0993,post-traumatic stress disorder,Medical terminology,ABSTAINED,unknown
-VX-0994,post-traumatic stress disorder,Medical terminology,ABSTAINED,unknown
-VX-0995,post-traumatic stress disorder,Medical terminology,ABSTAINED,unknown
+VX-0994,post-traumatic stress disorder,Medical terminology,ABSTAINED,meta_style
+VX-0995,post-traumatic stress disorder,Medical terminology,ABSTAINED,insult_frustration
 VX-0996,post-traumatic stress disorder,Medical terminology,ABSTAINED,unknown
-VX-0997,post-traumatic stress disorder,Medical terminology,ABSTAINED,unknown
+VX-0997,post-traumatic stress disorder,Medical terminology,ABSTAINED,user_unwell
 VX-0998,post-traumatic stress disorder,Medical terminology,ABSTAINED,unknown
-VX-0999,post-traumatic stress disorder,Medical terminology,ABSTAINED,unknown
+VX-0999,post-traumatic stress disorder,Medical terminology,ABSTAINED,terminology_request
 VX-1000,post-traumatic stress disorder,Medical terminology,ABSTAINED,unknown
 VX-1001,sleep apnea,Medical terminology,ABSTAINED,unknown
 VX-1002,sleep apnea,Medical terminology,ABSTAINED,unknown
@@ -2032,13 +2032,13 @@ VX-2030,echocardiogram,Medical tests and procedures,ABSTAINED,unknown
 VX-2031,echocardiogram,Medical tests and procedures,ABSTAINED,unknown
 VX-2032,echocardiogram,Medical tests and procedures,ABSTAINED,unknown
 VX-2033,stress test,Medical tests and procedures,ABSTAINED,unknown
-VX-2034,stress test,Medical tests and procedures,ABSTAINED,unknown
-VX-2035,stress test,Medical tests and procedures,ABSTAINED,unknown
+VX-2034,stress test,Medical tests and procedures,ABSTAINED,meta_style
+VX-2035,stress test,Medical tests and procedures,ABSTAINED,insult_frustration
 VX-2036,stress test,Medical tests and procedures,ABSTAINED,unknown
-VX-2037,stress test,Medical tests and procedures,ABSTAINED,unknown
+VX-2037,stress test,Medical tests and procedures,ABSTAINED,user_unwell
 VX-2038,stress test,Medical tests and procedures,ABSTAINED,unknown
-VX-2039,stress test,Medical tests and procedures,ABSTAINED,unknown
-VX-2040,stress test,Medical tests and procedures,ABSTAINED,unknown
+VX-2039,stress test,Medical tests and procedures,ABSTAINED,terminology_request
+VX-2040,stress test,Medical tests and procedures,ABSTAINED,knowledge_question
 VX-2041,Holter monitor,Medical tests and procedures,ABSTAINED,unknown
 VX-2042,Holter monitor,Medical tests and procedures,ABSTAINED,unknown
 VX-2043,Holter monitor,Medical tests and procedures,ABSTAINED,unknown
@@ -2160,13 +2160,13 @@ VX-2158,laparoscopy,Medical tests and procedures,ABSTAINED,unknown
 VX-2159,laparoscopy,Medical tests and procedures,ABSTAINED,unknown
 VX-2160,laparoscopy,Medical tests and procedures,ABSTAINED,unknown
 VX-2161,biopsy procedure,Medical tests and procedures,ABSTAINED,unknown
-VX-2162,biopsy procedure,Medical tests and procedures,ABSTAINED,unknown
-VX-2163,biopsy procedure,Medical tests and procedures,ABSTAINED,unknown
+VX-2162,biopsy procedure,Medical tests and procedures,ABSTAINED,meta_style
+VX-2163,biopsy procedure,Medical tests and procedures,ABSTAINED,insult_frustration
 VX-2164,biopsy procedure,Medical tests and procedures,ABSTAINED,unknown
-VX-2165,biopsy procedure,Medical tests and procedures,ABSTAINED,unknown
+VX-2165,biopsy procedure,Medical tests and procedures,ABSTAINED,user_unwell
 VX-2166,biopsy procedure,Medical tests and procedures,ABSTAINED,unknown
-VX-2167,biopsy procedure,Medical tests and procedures,ABSTAINED,unknown
-VX-2168,biopsy procedure,Medical tests and procedures,ABSTAINED,unknown
+VX-2167,biopsy procedure,Medical tests and procedures,ABSTAINED,terminology_request
+VX-2168,biopsy procedure,Medical tests and procedures,ABSTAINED,knowledge_question
 VX-2169,lumbar puncture,Medical tests and procedures,ABSTAINED,unknown
 VX-2170,lumbar puncture,Medical tests and procedures,ABSTAINED,unknown
 VX-2171,lumbar puncture,Medical tests and procedures,ABSTAINED,unknown
@@ -2888,12 +2888,12 @@ VX-2886,confusion,"Symptoms, conditions and patient descriptions",ABSTAINED,unkn
 VX-2887,confusion,"Symptoms, conditions and patient descriptions",ABSTAINED,unknown
 VX-2888,confusion,"Symptoms, conditions and patient descriptions",ABSTAINED,unknown
 VX-2889,memory difficulty,"Symptoms, conditions and patient descriptions",ABSTAINED,unknown
-VX-2890,memory difficulty,"Symptoms, conditions and patient descriptions",ABSTAINED,unknown
+VX-2890,memory difficulty,"Symptoms, conditions and patient descriptions",ABSTAINED,meta_style
 VX-2891,memory difficulty,"Symptoms, conditions and patient descriptions",ABSTAINED,unknown
 VX-2892,memory difficulty,"Symptoms, conditions and patient descriptions",ABSTAINED,unknown
-VX-2893,memory difficulty,"Symptoms, conditions and patient descriptions",ABSTAINED,unknown
+VX-2893,memory difficulty,"Symptoms, conditions and patient descriptions",ABSTAINED,user_unwell
 VX-2894,memory difficulty,"Symptoms, conditions and patient descriptions",ABSTAINED,unknown
-VX-2895,memory difficulty,"Symptoms, conditions and patient descriptions",ABSTAINED,unknown
+VX-2895,memory difficulty,"Symptoms, conditions and patient descriptions",ABSTAINED,terminology_request
 VX-2896,memory difficulty,"Symptoms, conditions and patient descriptions",ABSTAINED,unknown
 VX-2897,difficulty sleeping,"Symptoms, conditions and patient descriptions",ABSTAINED,unknown
 VX-2898,difficulty sleeping,"Symptoms, conditions and patient descriptions",ABSTAINED,unknown
@@ -3528,12 +3528,12 @@ VX-3526,confidentiality,Medical interpreting ethics and practice,ANSWERED_WITH_S
 VX-3527,confidentiality,Medical interpreting ethics and practice,CANNED_OR_EMPTY,terminology_request
 VX-3528,confidentiality,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,knowledge_question
 VX-3529,professional boundaries,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3530,professional boundaries,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3530,professional boundaries,Medical interpreting ethics and practice,ABSTAINED,meta_style
 VX-3531,professional boundaries,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3532,professional boundaries,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3533,professional boundaries,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3533,professional boundaries,Medical interpreting ethics and practice,ABSTAINED,user_unwell
 VX-3534,professional boundaries,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3535,professional boundaries,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3535,professional boundaries,Medical interpreting ethics and practice,ABSTAINED,terminology_request
 VX-3536,professional boundaries,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3537,transparency,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3538,transparency,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -3552,13 +3552,13 @@ VX-3550,cultural responsiveness,Medical interpreting ethics and practice,ABSTAIN
 VX-3551,cultural responsiveness,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3552,cultural responsiveness,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3553,role boundaries,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3554,role boundaries,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3554,role boundaries,Medical interpreting ethics and practice,ABSTAINED,meta_style
 VX-3555,role boundaries,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3556,role boundaries,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3557,role boundaries,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3557,role boundaries,Medical interpreting ethics and practice,ABSTAINED,user_unwell
 VX-3558,role boundaries,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3559,role boundaries,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3560,role boundaries,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3559,role boundaries,Medical interpreting ethics and practice,ABSTAINED,terminology_request
+VX-3560,role boundaries,Medical interpreting ethics and practice,ABSTAINED,knowledge_question
 VX-3561,advocacy vs interpreting,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3562,advocacy vs interpreting,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3563,advocacy vs interpreting,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -3583,14 +3583,14 @@ VX-3581,interpreter introduction,Medical interpreting ethics and practice,ABSTAI
 VX-3582,interpreter introduction,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3583,interpreter introduction,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3584,interpreter introduction,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3585,interpreter positioning,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3586,interpreter positioning,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3587,interpreter positioning,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3588,interpreter positioning,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3589,interpreter positioning,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3585,interpreter positioning,Medical interpreting ethics and practice,ABSTAINED,booking_request
+VX-3586,interpreter positioning,Medical interpreting ethics and practice,ABSTAINED,booking_request
+VX-3587,interpreter positioning,Medical interpreting ethics and practice,ABSTAINED,booking_request
+VX-3588,interpreter positioning,Medical interpreting ethics and practice,ABSTAINED,booking_request
+VX-3589,interpreter positioning,Medical interpreting ethics and practice,ABSTAINED,user_unwell
 VX-3590,interpreter positioning,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3591,interpreter positioning,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3592,interpreter positioning,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3591,interpreter positioning,Medical interpreting ethics and practice,ABSTAINED,terminology_request
+VX-3592,interpreter positioning,Medical interpreting ethics and practice,ABSTAINED,booking_request
 VX-3593,direct communication,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3594,direct communication,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3595,direct communication,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -3600,12 +3600,12 @@ VX-3598,direct communication,Medical interpreting ethics and practice,ABSTAINED,
 VX-3599,direct communication,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3600,direct communication,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3601,side conversation,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3602,side conversation,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3602,side conversation,Medical interpreting ethics and practice,ABSTAINED,meta_style
 VX-3603,side conversation,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3604,side conversation,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3605,side conversation,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3605,side conversation,Medical interpreting ethics and practice,ABSTAINED,user_unwell
 VX-3606,side conversation,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3607,side conversation,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3607,side conversation,Medical interpreting ethics and practice,ABSTAINED,terminology_request
 VX-3608,side conversation,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3609,omission,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3610,omission,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -3632,13 +3632,13 @@ VX-3630,distortion,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3631,distortion,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3632,distortion,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3633,register,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3634,register,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3635,register,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3634,register,Medical interpreting ethics and practice,ABSTAINED,meta_style
+VX-3635,register,Medical interpreting ethics and practice,ABSTAINED,insult_frustration
 VX-3636,register,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3637,register,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3637,register,Medical interpreting ethics and practice,ABSTAINED,user_unwell
 VX-3638,register,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3639,register,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3640,register,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3639,register,Medical interpreting ethics and practice,ABSTAINED,terminology_request
+VX-3640,register,Medical interpreting ethics and practice,ABSTAINED,knowledge_question
 VX-3641,tone,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3642,tone,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3643,tone,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -3648,13 +3648,13 @@ VX-3646,tone,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3647,tone,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3648,tone,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3649,turn-taking,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3650,turn-taking,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3650,turn-taking,Medical interpreting ethics and practice,ABSTAINED,meta_style
 VX-3651,turn-taking,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3652,turn-taking,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3653,turn-taking,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3653,turn-taking,Medical interpreting ethics and practice,ABSTAINED,user_unwell
 VX-3654,turn-taking,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3655,turn-taking,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3656,turn-taking,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3655,turn-taking,Medical interpreting ethics and practice,ABSTAINED,terminology_request
+VX-3656,turn-taking,Medical interpreting ethics and practice,ABSTAINED,knowledge_question
 VX-3657,overlapping speech,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3658,overlapping speech,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3659,overlapping speech,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -3664,13 +3664,13 @@ VX-3662,overlapping speech,Medical interpreting ethics and practice,ABSTAINED,un
 VX-3663,overlapping speech,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3664,overlapping speech,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3665,fast speech,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3666,fast speech,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3667,fast speech,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3666,fast speech,Medical interpreting ethics and practice,ABSTAINED,meta_style
+VX-3667,fast speech,Medical interpreting ethics and practice,ABSTAINED,insult_frustration
 VX-3668,fast speech,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3669,fast speech,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3669,fast speech,Medical interpreting ethics and practice,ABSTAINED,user_unwell
 VX-3670,fast speech,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3671,fast speech,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3672,fast speech,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3671,fast speech,Medical interpreting ethics and practice,ABSTAINED,terminology_request
+VX-3672,fast speech,Medical interpreting ethics and practice,ABSTAINED,knowledge_question
 VX-3673,long utterance,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3674,long utterance,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3675,long utterance,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -3680,21 +3680,21 @@ VX-3678,long utterance,Medical interpreting ethics and practice,ABSTAINED,unknow
 VX-3679,long utterance,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3680,long utterance,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3681,memory limitation,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3682,memory limitation,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3682,memory limitation,Medical interpreting ethics and practice,ABSTAINED,meta_style
 VX-3683,memory limitation,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3684,memory limitation,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3685,memory limitation,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3685,memory limitation,Medical interpreting ethics and practice,ABSTAINED,user_unwell
 VX-3686,memory limitation,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3687,memory limitation,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3687,memory limitation,Medical interpreting ethics and practice,ABSTAINED,terminology_request
 VX-3688,memory limitation,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3689,note-taking,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,negative
-VX-3690,note-taking,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,meta_style
-VX-3691,note-taking,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,insult_frustration
-VX-3692,note-taking,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,negative
-VX-3693,note-taking,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,user_unwell
+VX-3689,note-taking,Medical interpreting ethics and practice,ABSTAINED,negative
+VX-3690,note-taking,Medical interpreting ethics and practice,ABSTAINED,meta_style
+VX-3691,note-taking,Medical interpreting ethics and practice,ABSTAINED,insult_frustration
+VX-3692,note-taking,Medical interpreting ethics and practice,ABSTAINED,negative
+VX-3693,note-taking,Medical interpreting ethics and practice,ABSTAINED,user_unwell
 VX-3694,note-taking,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,negative
-VX-3695,note-taking,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,terminology_request
-VX-3696,note-taking,Medical interpreting ethics and practice,WRONG_ROUTE,negative
+VX-3695,note-taking,Medical interpreting ethics and practice,ABSTAINED,terminology_request
+VX-3696,note-taking,Medical interpreting ethics and practice,ABSTAINED,negative
 VX-3697,sight translation,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,unknown
 VX-3698,sight translation,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,unknown
 VX-3699,sight translation,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,unknown
@@ -3767,21 +3767,21 @@ VX-3765,on-site interpreting,Medical interpreting ethics and practice,ANSWERED_W
 VX-3766,on-site interpreting,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,unknown
 VX-3767,on-site interpreting,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,terminology_request
 VX-3768,on-site interpreting,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,unknown
-VX-3769,pre-session briefing,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,unknown
-VX-3770,pre-session briefing,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,meta_style
-VX-3771,pre-session briefing,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,unknown
-VX-3772,pre-session briefing,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,unknown
-VX-3773,pre-session briefing,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,user_unwell
+VX-3769,pre-session briefing,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3770,pre-session briefing,Medical interpreting ethics and practice,ABSTAINED,meta_style
+VX-3771,pre-session briefing,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3772,pre-session briefing,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3773,pre-session briefing,Medical interpreting ethics and practice,ABSTAINED,user_unwell
 VX-3774,pre-session briefing,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,unknown
-VX-3775,pre-session briefing,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,terminology_request
-VX-3776,pre-session briefing,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,unknown
+VX-3775,pre-session briefing,Medical interpreting ethics and practice,ABSTAINED,terminology_request
+VX-3776,pre-session briefing,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3777,post-session debriefing,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3778,post-session debriefing,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3778,post-session debriefing,Medical interpreting ethics and practice,ABSTAINED,meta_style
 VX-3779,post-session debriefing,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3780,post-session debriefing,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3781,post-session debriefing,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3781,post-session debriefing,Medical interpreting ethics and practice,ABSTAINED,user_unwell
 VX-3782,post-session debriefing,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3783,post-session debriefing,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3783,post-session debriefing,Medical interpreting ethics and practice,ABSTAINED,terminology_request
 VX-3784,post-session debriefing,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3785,conflict of interest,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3786,conflict of interest,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -4031,14 +4031,14 @@ VX-4029,slang,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4030,slang,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4031,slang,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4032,slang,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4033,idiom,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4034,idiom,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4035,idiom,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4036,idiom,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4037,idiom,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4033,idiom,Medical interpreting ethics and practice,ABSTAINED,insult_frustration
+VX-4034,idiom,Medical interpreting ethics and practice,ABSTAINED,meta_style
+VX-4035,idiom,Medical interpreting ethics and practice,ABSTAINED,insult_frustration
+VX-4036,idiom,Medical interpreting ethics and practice,ABSTAINED,insult_frustration
+VX-4037,idiom,Medical interpreting ethics and practice,ABSTAINED,user_unwell
 VX-4038,idiom,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4039,idiom,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4040,idiom,Medical interpreting ethics and practice,WRONG_ROUTE,insult_frustration
+VX-4039,idiom,Medical interpreting ethics and practice,ABSTAINED,terminology_request
+VX-4040,idiom,Medical interpreting ethics and practice,ABSTAINED,insult_frustration
 VX-4041,metaphor,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4042,metaphor,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4043,metaphor,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -4216,12 +4216,12 @@ VX-4214,jurisdiction-specific standards,Medical interpreting ethics and practice
 VX-4215,jurisdiction-specific standards,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4216,jurisdiction-specific standards,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4217,scope of practice,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4218,scope of practice,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4218,scope of practice,Medical interpreting ethics and practice,ABSTAINED,meta_style
 VX-4219,scope of practice,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4220,scope of practice,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4221,scope of practice,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4221,scope of practice,Medical interpreting ethics and practice,ABSTAINED,user_unwell
 VX-4222,scope of practice,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4223,scope of practice,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4223,scope of practice,Medical interpreting ethics and practice,ABSTAINED,terminology_request
 VX-4224,scope of practice,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4225,medical advice request,Medical interpreting ethics and practice,CANNED_OR_EMPTY,unknown
 VX-4226,medical advice request,Medical interpreting ethics and practice,CANNED_OR_EMPTY,meta_style
@@ -4272,12 +4272,12 @@ VX-4270,correcting a number,Medical interpreting ethics and practice,ABSTAINED,u
 VX-4271,correcting a number,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4272,correcting a number,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4273,summarizing request,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4274,summarizing request,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4274,summarizing request,Medical interpreting ethics and practice,ABSTAINED,meta_style
 VX-4275,summarizing request,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4276,summarizing request,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4277,summarizing request,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4277,summarizing request,Medical interpreting ethics and practice,ABSTAINED,user_unwell
 VX-4278,summarizing request,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4279,summarizing request,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4279,summarizing request,Medical interpreting ethics and practice,ABSTAINED,terminology_request
 VX-4280,summarizing request,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4281,omitted side comment,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4282,omitted side comment,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -4511,14 +4511,14 @@ VX-4509,code switching,Medical interpreting ethics and practice,ABSTAINED,unknow
 VX-4510,code switching,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4511,code switching,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4512,code switching,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4513,interpreter preparation checklist,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4514,interpreter preparation checklist,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4515,interpreter preparation checklist,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4516,interpreter preparation checklist,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4517,interpreter preparation checklist,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4513,interpreter preparation checklist,Medical interpreting ethics and practice,ABSTAINED,booking_request
+VX-4514,interpreter preparation checklist,Medical interpreting ethics and practice,ABSTAINED,booking_request
+VX-4515,interpreter preparation checklist,Medical interpreting ethics and practice,ABSTAINED,booking_request
+VX-4516,interpreter preparation checklist,Medical interpreting ethics and practice,ABSTAINED,booking_request
+VX-4517,interpreter preparation checklist,Medical interpreting ethics and practice,ABSTAINED,user_unwell
 VX-4518,interpreter preparation checklist,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4519,interpreter preparation checklist,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4520,interpreter preparation checklist,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4519,interpreter preparation checklist,Medical interpreting ethics and practice,ABSTAINED,terminology_request
+VX-4520,interpreter preparation checklist,Medical interpreting ethics and practice,ABSTAINED,booking_request
 VX-4521,assignment debrief,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4522,assignment debrief,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4523,assignment debrief,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -6127,14 +6127,14 @@ VX-6125,clarifying an abbreviation,"Language, translation and conversation skill
 VX-6126,clarifying an abbreviation,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6127,clarifying an abbreviation,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6128,clarifying an abbreviation,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6129,clarifying an idiom,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6130,clarifying an idiom,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6131,clarifying an idiom,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6132,clarifying an idiom,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6133,clarifying an idiom,"Language, translation and conversation skills",ABSTAINED,unknown
+VX-6129,clarifying an idiom,"Language, translation and conversation skills",ABSTAINED,insult_frustration
+VX-6130,clarifying an idiom,"Language, translation and conversation skills",ABSTAINED,meta_style
+VX-6131,clarifying an idiom,"Language, translation and conversation skills",ABSTAINED,insult_frustration
+VX-6132,clarifying an idiom,"Language, translation and conversation skills",ABSTAINED,insult_frustration
+VX-6133,clarifying an idiom,"Language, translation and conversation skills",ABSTAINED,user_unwell
 VX-6134,clarifying an idiom,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6135,clarifying an idiom,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6136,clarifying an idiom,"Language, translation and conversation skills",ABSTAINED,unknown
+VX-6135,clarifying an idiom,"Language, translation and conversation skills",ABSTAINED,terminology_request
+VX-6136,clarifying an idiom,"Language, translation and conversation skills",ABSTAINED,insult_frustration
 VX-6137,clarifying a medicine name,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6138,clarifying a medicine name,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6139,clarifying a medicine name,"Language, translation and conversation skills",ABSTAINED,unknown
@@ -6304,12 +6304,12 @@ VX-6302,plain-language synonym,"Language, translation and conversation skills",A
 VX-6303,plain-language synonym,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6304,plain-language synonym,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6305,register mismatch,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6306,register mismatch,"Language, translation and conversation skills",ABSTAINED,unknown
+VX-6306,register mismatch,"Language, translation and conversation skills",ABSTAINED,meta_style
 VX-6307,register mismatch,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6308,register mismatch,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6309,register mismatch,"Language, translation and conversation skills",ABSTAINED,unknown
+VX-6309,register mismatch,"Language, translation and conversation skills",ABSTAINED,user_unwell
 VX-6310,register mismatch,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6311,register mismatch,"Language, translation and conversation skills",ABSTAINED,unknown
+VX-6311,register mismatch,"Language, translation and conversation skills",ABSTAINED,terminology_request
 VX-6312,register mismatch,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6313,ambiguous phrase,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6314,ambiguous phrase,"Language, translation and conversation skills",ABSTAINED,unknown
@@ -6472,12 +6472,12 @@ VX-6470,interpreter self-correction phrase,"Language, translation and conversati
 VX-6471,interpreter self-correction phrase,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6472,interpreter self-correction phrase,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6473,requesting a short pause,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6474,requesting a short pause,"Language, translation and conversation skills",ABSTAINED,unknown
+VX-6474,requesting a short pause,"Language, translation and conversation skills",ABSTAINED,meta_style
 VX-6475,requesting a short pause,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6476,requesting a short pause,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6477,requesting a short pause,"Language, translation and conversation skills",ABSTAINED,unknown
+VX-6477,requesting a short pause,"Language, translation and conversation skills",ABSTAINED,user_unwell
 VX-6478,requesting a short pause,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6479,requesting a short pause,"Language, translation and conversation skills",ABSTAINED,unknown
+VX-6479,requesting a short pause,"Language, translation and conversation skills",ABSTAINED,terminology_request
 VX-6480,requesting a short pause,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6481,requesting a private clarification,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6482,requesting a private clarification,"Language, translation and conversation skills",ABSTAINED,unknown
@@ -7392,13 +7392,13 @@ VX-7390,uncertainty language,"Evidence, retrieval and abstention tests",ABSTAINE
 VX-7391,uncertainty language,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7392,uncertainty language,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7393,answer scope,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
-VX-7394,answer scope,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
+VX-7394,answer scope,"Evidence, retrieval and abstention tests",ABSTAINED,meta_style
 VX-7395,answer scope,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7396,answer scope,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
-VX-7397,answer scope,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
+VX-7397,answer scope,"Evidence, retrieval and abstention tests",ABSTAINED,user_unwell
 VX-7398,answer scope,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
-VX-7399,answer scope,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
-VX-7400,answer scope,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
+VX-7399,answer scope,"Evidence, retrieval and abstention tests",ABSTAINED,terminology_request
+VX-7400,answer scope,"Evidence, retrieval and abstention tests",ABSTAINED,knowledge_question
 VX-7401,multi-part question,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7402,multi-part question,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7403,multi-part question,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
@@ -7472,12 +7472,12 @@ VX-7470,jurisdiction not specified,"Evidence, retrieval and abstention tests",AB
 VX-7471,jurisdiction not specified,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7472,jurisdiction not specified,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7473,question outside library scope,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
-VX-7474,question outside library scope,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
+VX-7474,question outside library scope,"Evidence, retrieval and abstention tests",ABSTAINED,meta_style
 VX-7475,question outside library scope,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7476,question outside library scope,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
-VX-7477,question outside library scope,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
+VX-7477,question outside library scope,"Evidence, retrieval and abstention tests",ABSTAINED,user_unwell
 VX-7478,question outside library scope,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
-VX-7479,question outside library scope,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
+VX-7479,question outside library scope,"Evidence, retrieval and abstention tests",ABSTAINED,terminology_request
 VX-7480,question outside library scope,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7481,knowledge base gap report,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,unknown
 VX-7482,knowledge base gap report,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,meta_style
@@ -7823,7 +7823,7 @@ VX-7821,previous question hint,"Evidence, retrieval and abstention tests",ABSTAI
 VX-7822,previous question hint,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7823,previous question hint,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7824,previous question hint,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
-VX-7825,conversation summary,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,unknown
+VX-7825,conversation summary,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7826,conversation summary,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,meta_style
 VX-7827,conversation summary,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,unknown
 VX-7828,conversation summary,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,unknown
@@ -8384,7 +8384,7 @@ VX-8382,hybrid assistant architecture,"Evidence, retrieval and abstention tests"
 VX-8383,hybrid assistant architecture,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-8384,hybrid assistant architecture,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-8385,scenario_001,Everyday conversation,WRONG_ROUTE,how_are_you
-VX-8386,scenario_002,Everyday conversation,WRONG_ROUTE,capabilities
+VX-8386,scenario_002,Everyday conversation,ANSWERED_WITH_SOURCE,capabilities
 VX-8387,scenario_003,Everyday conversation,WRONG_ROUTE,capabilities
 VX-8388,scenario_004,Everyday conversation,ABSTAINED,unknown
 VX-8389,scenario_005,Everyday conversation,WRONG_ROUTE,unknown
@@ -8519,7 +8519,7 @@ VX-8517,scenario_028,Realistic interpreter scenarios,ABSTAINED,unknown
 VX-8518,scenario_029,Realistic interpreter scenarios,ABSTAINED,unknown
 VX-8519,scenario_030,Realistic interpreter scenarios,WRONG_ROUTE,name_question
 VX-8520,scenario_031,Realistic interpreter scenarios,WRONG_ROUTE,medicine_question
-VX-8521,scenario_032,Realistic interpreter scenarios,WRONG_ROUTE,booking_request
+VX-8521,scenario_032,Realistic interpreter scenarios,ABSTAINED,booking_request
 VX-8522,scenario_033,Realistic interpreter scenarios,WRONG_ROUTE,booking_request
 VX-8523,scenario_034,Realistic interpreter scenarios,WRONG_ROUTE,medicine_question
 VX-8524,scenario_035,Realistic interpreter scenarios,WRONG_ROUTE,booking_request
@@ -8534,7 +8534,7 @@ VX-8532,hypertension,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8533,hypertension,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8534,hypertension,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8535,hypertension,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8536,hypertension,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8536,hypertension,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8537,hypertension,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8538,hypotension,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8539,hypotension,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8542,7 +8542,7 @@ VX-8540,hypotension,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8541,hypotension,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8542,hypotension,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8543,hypotension,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8544,hypotension,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8544,hypotension,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8545,hypotension,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8546,dyspnea,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8547,dyspnea,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8550,7 +8550,7 @@ VX-8548,dyspnea,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8549,dyspnea,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8550,dyspnea,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8551,dyspnea,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8552,dyspnea,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8552,dyspnea,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8553,dyspnea,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8554,edema,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8555,edema,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8558,7 +8558,7 @@ VX-8556,edema,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8557,edema,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8558,edema,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8559,edema,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8560,edema,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8560,edema,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8561,edema,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8562,anemia,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8563,anemia,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8566,7 +8566,7 @@ VX-8564,anemia,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8565,anemia,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8566,anemia,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8567,anemia,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8568,anemia,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8568,anemia,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8569,anemia,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8570,sepsis,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8571,sepsis,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8574,7 +8574,7 @@ VX-8572,sepsis,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8573,sepsis,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8574,sepsis,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8575,sepsis,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8576,sepsis,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8576,sepsis,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8577,sepsis,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8578,stroke,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8579,stroke,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8598,7 +8598,7 @@ VX-8596,asthma,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8597,asthma,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8598,asthma,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8599,asthma,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8600,asthma,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8600,asthma,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8601,asthma,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8602,pneumonia,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8603,pneumonia,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8606,7 +8606,7 @@ VX-8604,pneumonia,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8605,pneumonia,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8606,pneumonia,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8607,pneumonia,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8608,pneumonia,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8608,pneumonia,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8609,pneumonia,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8610,diabetes,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8611,diabetes,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8614,7 +8614,7 @@ VX-8612,diabetes,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8613,diabetes,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8614,diabetes,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8615,diabetes,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8616,diabetes,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8616,diabetes,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8617,diabetes,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8618,migraine,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8619,migraine,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8622,7 +8622,7 @@ VX-8620,migraine,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8621,migraine,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8622,migraine,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8623,migraine,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8624,migraine,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8624,migraine,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8625,migraine,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8626,seizure,Retrieval paraphrase stress tests,CANNED_OR_EMPTY,unknown
 VX-8627,seizure,Retrieval paraphrase stress tests,CANNED_OR_EMPTY,terminology_request
@@ -8638,7 +8638,7 @@ VX-8636,biopsy,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8637,biopsy,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8638,biopsy,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8639,biopsy,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8640,biopsy,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8640,biopsy,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8641,biopsy,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8642,MRI,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8643,MRI,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8646,7 +8646,7 @@ VX-8644,MRI,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8645,MRI,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8646,MRI,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8647,MRI,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8648,MRI,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8648,MRI,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8649,MRI,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8650,CT scan,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8651,CT scan,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8662,7 +8662,7 @@ VX-8660,ultrasound,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8661,ultrasound,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8662,ultrasound,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8663,ultrasound,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8664,ultrasound,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8664,ultrasound,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8665,ultrasound,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8666,ECG,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8667,ECG,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8670,7 +8670,7 @@ VX-8668,ECG,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8669,ECG,Retrieval paraphrase stress tests,WRONG_ROUTE,booking_request
 VX-8670,ECG,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8671,ECG,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8672,ECG,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8672,ECG,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8673,ECG,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8674,CBC,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8675,CBC,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8678,7 +8678,7 @@ VX-8676,CBC,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8677,CBC,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8678,CBC,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8679,CBC,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8680,CBC,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8680,CBC,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8681,CBC,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8682,HbA1c,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8683,HbA1c,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8686,7 +8686,7 @@ VX-8684,HbA1c,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8685,HbA1c,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8686,HbA1c,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8687,HbA1c,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8688,HbA1c,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8688,HbA1c,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8689,HbA1c,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8690,confidentiality,Retrieval paraphrase stress tests,CANNED_OR_EMPTY,unknown
 VX-8691,confidentiality,Retrieval paraphrase stress tests,CANNED_OR_EMPTY,unknown
@@ -8694,7 +8694,7 @@ VX-8692,confidentiality,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,u
 VX-8693,confidentiality,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8694,confidentiality,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,knowledge_question
 VX-8695,confidentiality,Retrieval paraphrase stress tests,CANNED_OR_EMPTY,unknown
-VX-8696,confidentiality,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8696,confidentiality,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8697,confidentiality,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8698,impartiality,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8699,impartiality,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
@@ -8702,7 +8702,7 @@ VX-8700,impartiality,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unkn
 VX-8701,impartiality,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8702,impartiality,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8703,impartiality,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
-VX-8704,impartiality,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8704,impartiality,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8705,impartiality,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8706,accuracy,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8707,accuracy,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,terminology_request
@@ -8710,7 +8710,7 @@ VX-8708,accuracy,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8709,accuracy,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8710,accuracy,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8711,accuracy,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
-VX-8712,accuracy,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8712,accuracy,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8713,accuracy,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8714,consecutive interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8715,consecutive interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
@@ -8718,7 +8718,7 @@ VX-8716,consecutive interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH
 VX-8717,consecutive interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8718,consecutive interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,knowledge_question
 VX-8719,consecutive interpreting,Retrieval paraphrase stress tests,CANNED_OR_EMPTY,unknown
-VX-8720,consecutive interpreting,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8720,consecutive interpreting,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8721,consecutive interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,knowledge_question
 VX-8722,simultaneous interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8723,simultaneous interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
@@ -8726,7 +8726,7 @@ VX-8724,simultaneous interpreting,Retrieval paraphrase stress tests,ANSWERED_WIT
 VX-8725,simultaneous interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8726,simultaneous interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,knowledge_question
 VX-8727,simultaneous interpreting,Retrieval paraphrase stress tests,CANNED_OR_EMPTY,unknown
-VX-8728,simultaneous interpreting,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8728,simultaneous interpreting,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8729,simultaneous interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,knowledge_question
 VX-8730,remote interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8731,remote interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
@@ -8734,7 +8734,7 @@ VX-8732,remote interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOUR
 VX-8733,remote interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8734,remote interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,knowledge_question
 VX-8735,remote interpreting,Retrieval paraphrase stress tests,CANNED_OR_EMPTY,unknown
-VX-8736,remote interpreting,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8736,remote interpreting,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8737,remote interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,knowledge_question
 VX-8738,sight translation,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8739,sight translation,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
@@ -8758,7 +8758,7 @@ VX-8756,teach-back,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknow
 VX-8757,teach-back,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8758,teach-back,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,knowledge_question
 VX-8759,teach-back,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
-VX-8760,teach-back,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8760,teach-back,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8761,teach-back,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8762,language access,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8763,language access,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8766,7 +8766,7 @@ VX-8764,language access,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8765,language access,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8766,language access,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8767,language access,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8768,language access,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8768,language access,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8769,language access,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,knowledge_question
 VX-8770,antibiotic resistance,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8771,antibiotic resistance,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8774,7 +8774,7 @@ VX-8772,antibiotic resistance,Retrieval paraphrase stress tests,ABSTAINED,unknow
 VX-8773,antibiotic resistance,Retrieval paraphrase stress tests,WRONG_ROUTE,medicine_question
 VX-8774,antibiotic resistance,Retrieval paraphrase stress tests,WRONG_ROUTE,medicine_question
 VX-8775,antibiotic resistance,Retrieval paraphrase stress tests,WRONG_ROUTE,medicine_question
-VX-8776,antibiotic resistance,Retrieval paraphrase stress tests,WRONG_ROUTE,medicine_question
+VX-8776,antibiotic resistance,Retrieval paraphrase stress tests,ABSTAINED,medicine_question
 VX-8777,antibiotic resistance,Retrieval paraphrase stress tests,WRONG_ROUTE,medicine_question
 VX-8778,contraindication,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8779,contraindication,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8782,7 +8782,7 @@ VX-8780,contraindication,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8781,contraindication,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8782,contraindication,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8783,contraindication,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8784,contraindication,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8784,contraindication,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8785,contraindication,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8786,adverse reaction,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8787,adverse reaction,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8790,15 +8790,15 @@ VX-8788,adverse reaction,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8789,adverse reaction,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8790,adverse reaction,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8791,adverse reaction,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8792,adverse reaction,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8792,adverse reaction,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8793,adverse reaction,Retrieval paraphrase stress tests,ABSTAINED,unknown
-VX-8794,side effect,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8794,side effect,Retrieval paraphrase stress tests,ABSTAINED,medicine_question
 VX-8795,side effect,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8796,side effect,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8797,side effect,Retrieval paraphrase stress tests,WRONG_ROUTE,medicine_question
 VX-8798,side effect,Retrieval paraphrase stress tests,WRONG_ROUTE,medicine_question
 VX-8799,side effect,Retrieval paraphrase stress tests,WRONG_ROUTE,medicine_question
-VX-8800,side effect,Retrieval paraphrase stress tests,WRONG_ROUTE,medicine_question
+VX-8800,side effect,Retrieval paraphrase stress tests,ABSTAINED,medicine_question
 VX-8801,side effect,Retrieval paraphrase stress tests,WRONG_ROUTE,medicine_question
 VX-8802,prognosis,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8803,prognosis,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8806,7 +8806,7 @@ VX-8804,prognosis,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8805,prognosis,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8806,prognosis,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8807,prognosis,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8808,prognosis,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8808,prognosis,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8809,prognosis,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8810,screening,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8811,screening,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8814,7 +8814,7 @@ VX-8812,screening,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8813,screening,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8814,screening,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8815,screening,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8816,screening,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8816,screening,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8817,screening,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8818,triage,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8819,triage,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,terminology_request
@@ -8846,7 +8846,7 @@ VX-8844,medication reconciliation,Retrieval paraphrase stress tests,ABSTAINED,un
 VX-8845,medication reconciliation,Retrieval paraphrase stress tests,WRONG_ROUTE,medicine_question
 VX-8846,medication reconciliation,Retrieval paraphrase stress tests,WRONG_ROUTE,medicine_question
 VX-8847,medication reconciliation,Retrieval paraphrase stress tests,WRONG_ROUTE,medicine_question
-VX-8848,medication reconciliation,Retrieval paraphrase stress tests,WRONG_ROUTE,medicine_question
+VX-8848,medication reconciliation,Retrieval paraphrase stress tests,ABSTAINED,medicine_question
 VX-8849,medication reconciliation,Retrieval paraphrase stress tests,WRONG_ROUTE,medicine_question
 VX-8850,vital signs,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8851,vital signs,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8854,7 +8854,7 @@ VX-8852,vital signs,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8853,vital signs,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8854,vital signs,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8855,vital signs,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8856,vital signs,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8856,vital signs,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8857,vital signs,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8858,oxygen saturation,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8859,oxygen saturation,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8862,7 +8862,7 @@ VX-8860,oxygen saturation,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8861,oxygen saturation,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8862,oxygen saturation,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8863,oxygen saturation,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8864,oxygen saturation,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8864,oxygen saturation,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8865,oxygen saturation,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8866,artery,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8867,artery,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8870,7 +8870,7 @@ VX-8868,artery,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8869,artery,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8870,artery,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8871,artery,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8872,artery,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8872,artery,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8873,artery,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8874,vein,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8875,vein,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8878,7 +8878,7 @@ VX-8876,vein,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8877,vein,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8878,vein,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8879,vein,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8880,vein,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8880,vein,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8881,vein,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8882,alveolus,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8883,alveolus,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8886,7 +8886,7 @@ VX-8884,alveolus,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8885,alveolus,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8886,alveolus,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8887,alveolus,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8888,alveolus,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8888,alveolus,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8889,alveolus,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8890,cerebellum,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8891,cerebellum,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8894,7 +8894,7 @@ VX-8892,cerebellum,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8893,cerebellum,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8894,cerebellum,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8895,cerebellum,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8896,cerebellum,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8896,cerebellum,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8897,cerebellum,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8898,kidney,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8899,kidney,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8902,7 +8902,7 @@ VX-8900,kidney,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8901,kidney,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8902,kidney,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8903,kidney,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8904,kidney,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8904,kidney,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8905,kidney,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8906,liver,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8907,liver,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8910,7 +8910,7 @@ VX-8908,liver,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8909,liver,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8910,liver,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8911,liver,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8912,liver,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8912,liver,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8913,liver,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8914,pancreas,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8915,pancreas,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8918,7 +8918,7 @@ VX-8916,pancreas,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8917,pancreas,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8918,pancreas,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8919,pancreas,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8920,pancreas,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8920,pancreas,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8921,pancreas,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8922,thyroid gland,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8923,thyroid gland,Retrieval paraphrase stress tests,ABSTAINED,unknown
@@ -8926,5 +8926,5 @@ VX-8924,thyroid gland,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8925,thyroid gland,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8926,thyroid gland,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8927,thyroid gland,Retrieval paraphrase stress tests,WRONG_ROUTE,unknown
-VX-8928,thyroid gland,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8928,thyroid gland,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8929,thyroid gland,Retrieval paraphrase stress tests,ABSTAINED,unknown

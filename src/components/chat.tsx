@@ -35,6 +35,8 @@ type UiMessage = {
   tone?: Tone;
   /** UI-2: "How I answered" details, from the done event */
   debug?: TurnDebug;
+  /** R9: buttons chosen by the registry on the server, not guessed from prose */
+  buttons?: string[];
   /** UI-2: no byte had arrived when the shell first drew this message */
   pending?: boolean;
   /** R1-FIX: what went wrong, in the user's words */
@@ -501,6 +503,10 @@ function quickRepliesFor(reply: string): string[] {
 
 export default function Chat() {
   const [messages, setMessages] = useState<UiMessage[]>([]);
+  /* R9: the server's buttons for the last reply. The history refetch after the
+   * stream replaces the message objects with stored rows, which carry no
+   * buttons — so the last set is remembered here and re-attached by wording. */
+  const lastMenuRef = useRef<{ text: string; buttons: string[] } | null>(null);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -647,6 +653,8 @@ export default function Chat() {
       setError(null);
       setHandoffState("idle");
       lastUserTextRef.current = trimmed;
+      /* a new turn means the previous menu no longer applies */
+      lastMenuRef.current = null;
       setInput("");
       turnStartRef.current = Date.now();
       setSlowTurn(false);
@@ -821,11 +829,24 @@ export default function Chat() {
                   ? (retrieval["entryId"] as string)
                   : null,
             };
+            /* R9: the server says which buttons belong to this reply. The
+             * client no longer parses the answer for "X or Y?" — the registry
+             * decides, and it can offer five. */
+            const buttons = Array.isArray(dbg?.["buttons"])
+              ? (dbg!["buttons"] as unknown[]).filter(
+                  (b): b is string => typeof b === "string" && b.trim().length > 0,
+                )
+              : undefined;
             setMessages((prev) => {
               const copy = [...prev];
               const last = copy[copy.length - 1];
               if (last && last.role === "assistant") {
-                copy[copy.length - 1] = { ...last, debug };
+                if (buttons?.length) lastMenuRef.current = { text: last.content, buttons };
+                copy[copy.length - 1] = {
+                  ...last,
+                  debug,
+                  ...(buttons?.length ? { buttons } : {}),
+                };
               }
               return copy;
             });
@@ -1118,7 +1139,12 @@ export default function Chat() {
             !m.failed &&
             isLast &&
             !error &&
-            quickRepliesFor(m.content);
+            /* R9: the server's buttons win; the history refetch replaces this
+             * message object with a stored row that has none, so the last menu
+             * is re-attached there; only then does the old prose heuristic run */
+            (m.buttons ??
+              lastMenuRef.current?.buttons ??
+              quickRepliesFor(m.content));
 
           return (
             <article

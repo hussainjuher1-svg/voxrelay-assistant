@@ -98,6 +98,9 @@ jobs:
       - name: 3b/7 Goldens (exact snapshots, no tolerance)
         run: npm run goldens:check
 
+      - name: 3c/7 Topic review sheets are up to date (R9, all draft, never served)
+        run: npm run sheets:topics:check
+
       # ---- 4. HTTP e2e (real server, real cookies, real conversation ids) --
       - name: 4/7 HTTP end-to-end (builds the artifact it launches)
         run: |

@@ -97,6 +97,12 @@ export type DialogState = {
   offeredAlternatives: string[];
   /** cancel-flow booking snapshot after a successful lookup */
   cancelTarget: { id: string; service: string; date: string; time: string; contact: string } | null;
+  /** R9: topics this session has already been offered or has dead-ended on —
+   * a topic that could not be answered is never offered twice. */
+  seenTopics: string[];
+  /** R9: the last menu shown ("groups" | "topics" | "group:<id>"), so the next
+   * one can differ — the same six buttons twice in a row is a dead end. */
+  lastMenu: string | null;
   /** last few step logs for the debug endpoint */
   lastSteps: StepLog[];
   /** Phase 3B: topics excluded for the next N turns (negation handling) */
@@ -169,6 +175,8 @@ export function freshState(): DialogState {
     excluded: [],
     turn: 0,
     lastOffers: null,
+    seenTopics: [],
+    lastMenu: null,
     lastKnowledge: null,
     continuation: null,
     style: null,
@@ -234,6 +242,10 @@ export function normalizeState(raw: unknown): DialogState {
       r.cancelTarget && typeof r.cancelTarget === "object"
         ? { ...(r.cancelTarget as DialogState["cancelTarget"])! }
         : null,
+    seenTopics: Array.isArray(r.seenTopics)
+      ? r.seenTopics.filter((t): t is string => typeof t === "string").slice(-40)
+      : [],
+    lastMenu: typeof r.lastMenu === "string" ? r.lastMenu : null,
     lastSteps: Array.isArray(r.lastSteps)
       ? r.lastSteps.filter((s): s is StepLog => Boolean(s && typeof s === "object")).slice(-40)
       : [],

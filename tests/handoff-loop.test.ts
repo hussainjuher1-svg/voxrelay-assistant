@@ -26,7 +26,9 @@ import { MemoryBookingStore } from "../src/server/assistant/dialog/store";
 const NOW = new Date(2026, 11, 6, 10, 0, 0); // Sun 2026-12-06 10:00
 const CID = "44444444-4444-4444-8444-444444444444";
 
-const NUDGE = "I didn't catch that. Try a word or two, like 'book' or 'interpretation'";
+/* R9: the nudge is one example, not two options — the registry buttons sit
+ * underneath it. The string is pinned here so a copy change is a test change. */
+const NUDGE = 'I didn\'t catch that. Try a word or two, like "book".';
 const APOLOGY = "I keep not understanding";
 const NOTICE = (t: string) =>
   `A person has your chat (ticket ${t}). You can keep asking me things here meanwhile.`;
