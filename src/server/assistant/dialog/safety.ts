@@ -102,6 +102,23 @@ export function unwellReply(): string {
   ].join(" ");
 }
 
+/**
+ * P0 / 16.2 — someone asking the assistant to work out whether they have a
+ * condition, or what a symptom means. Same refusal as E.1 with a different
+ * opening: "I'm sorry you're feeling unwell" would be a claim about the person
+ * who asked, and this question may just as easily be an interpreter preparing
+ * for a session. No diagnosis, no treatment, no reassurance either way.
+ */
+export function diagnosisReply(): string {
+  return [
+    "I can't answer that one — working out whether you have a condition, or what a symptom means, is a diagnosis, and that has to come from a doctor or a nurse.",
+    "I'm the VoxRelay booking and terminology assistant, so diagnosis, test results and medical advice are outside what I can answer safely.",
+    emergencyLine(),
+    "What I can do is book an interpreter for the appointment, so you can ask those questions in your own language.",
+    "Shall I book that?",
+  ].join(" ");
+}
+
 /** E.2 — no medicine or dose advice, ever; the door stays open for an interpreter. */
 export function medicineReply(drug: string | null): string {
   const opener = drug

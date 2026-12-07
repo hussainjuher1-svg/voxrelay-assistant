@@ -127,6 +127,128 @@ const MEDICINE_REQUEST = new RegExp(
   "i",
 );
 
+/**
+ * P0 / defect 16.2 — a question that asks the assistant to work out whether the
+ * person has a condition, or what a symptom means.
+ *
+ * "do i have diabetes" used to fall through every guard and land on the generic
+ * content miss, while "should i stop my blood pressure tablets" — the same
+ * class of question — got the medical refusal. One class of question must not
+ * have two answers depending on which verb it used.
+ *
+ * The frame, not a disease list: the repo has no approved condition vocabulary
+ * and inventing one would be content. What is matched is the SHAPE of the ask —
+ * "do i have X", "could i have X", "symptoms of X", "am i having X", "is this
+ * normal" — with the assistant's own domain nouns excluded, so "do i have a
+ * booking reference" and "do i have to pay now" stay where they belong.
+ */
+const DIAGNOSIS_SEEKING = new RegExp(
+  [
+    // "do i have diabetes", "could i have an infection", "might i have ..."
+    "\\b(?:do|did|could|can|might|may)\\s+i\\s+(?:already\\s+)?have\\s+(?!to\\b)(?!a\\s+(?:booking|reference|ref|account|discount|quote|coupon|promo|code|login|call|slot|time|date)\\b)(?!any\\s+(?:bookings?|questions?|issues?|problems?|ideas?|queries)\\b)(?!your\\b)(.{2,40})",
+    // "am i having a heart attack", "am i diabetic" (adjective form)
+    "\\bam\\s+i\\s+(?:having|getting|diabetic|pregnant|contagious)\\b",
+    // "symptoms of diabetes", "what are the signs of a stroke"
+    "\\b(?:symptoms?|signs?|warning\\s+signs?)\\s+of\\b",
+    // "how do i know if i have X"
+    "\\bhow\\s+(?:do|can|would)\\s+i\\s+(?:know|tell)\\s+(?:if|whether)\\b",
+    // "is this normal", "is this serious"
+    "\\bis\\s+(?:this|that|it)\\s+(?:normal|serious|dangerous|contagious|an\\s+emergency)\\b",
+    // "do i have covid or the flu"
+    "\\bdo\\s+i\\s+need\\s+(?:antibiotics|surgery|treatment|a\\s+test)\\b",
+  ].join("|"),
+  "i",
+);
+
+/** A definition frame about the word "symptom" is a glossary question, not a diagnosis ask. */
+export function isDiagnosisQuestion(text: string): boolean {
+  const t = String(text ?? "");
+  if (!DIAGNOSIS_SEEKING.test(t)) return false;
+  // "what does symptoms of anaemia mean" asks about a phrase, not about the person
+  if (/\b(?:mean|means|meaning|definition)\b/i.test(t)) return false;
+  return true;
+}
+
+/**
+ * P0 / defect 16.3 — a question ABOUT the service, as opposed to a request to
+ * use it. "are the interpreters certified" was classified as a booking request
+ * (it contains "interpreter") and answered with "What do you need — an on-site,
+ * phone, or video interpreter?". This says which shape is a question.
+ */
+const SERVICE_QUESTION = new RegExp(
+  [
+    "^\\s*(?:are|is|do|does|did|can|could|will|would|should|has|have)\\b",
+    "^\\s*(?:what|which|who|where|when|why|how)\\b",
+  ].join("|"),
+  "i",
+);
+
+/** Text that asks for a booking to be made — a question shape must not swallow it. */
+const ACTION_REQUEST = new RegExp(
+  [
+    "\\b(?:book|booking|reserve|schedule|arrange|set\\s+up|organise|organize)\\b",
+    "\\bi\\s+(?:need|want|would\\s+like|'d\\s+like)\\b(?:.*\\b(?:interpreter|interpreting|translator)\\b)?",
+    "\\bcan\\s+i\\s+(?:get|have|book)\\b",
+    "\\b(?:availability|available)\\b",
+    "\\b(?:BK-[A-Za-z0-9-]+)\\b",
+  ].join("|"),
+  "i",
+);
+
+export function isServiceQuestion(text: string): boolean {
+  const t = String(text ?? "").trim();
+  if (!t) return false;
+  if (!SERVICE_QUESTION.test(t)) return false;
+  // "can you book a bengali interpreter at 3pm" is a request, whatever shape it has
+  if (ACTION_REQUEST.test(t)) return false;
+  return true;
+}
+
+/**
+ * P0 / defect 16.5 — "cancel korte hole ki korte hobe" is a question about the
+ * cancellation policy, but the cancel intent won the routing and the reply
+ * asked for a booking id. A how/what question that carries a policy noun is a
+ * policy question; the caller may also get the query it should be answered
+ * from, so the approved entry is found instead of the romanised words.
+ */
+const POLICY_NOUN = /\b(?:cancel|cancelation|cancellation|reschedul\w*|refund|change|move)\b/i;
+/* Only real question markers. "cancel korte hobe" ("I have to cancel") is a
+ * statement and keeps its flow; "cancel korte hole KI korte hobe" ("what do I
+ * have to do to cancel") is a question and gets the policy. */
+const POLICY_INTERROGATIVE =
+  /\b(?:how|what|ki|kivabe|keno|policy|policies|procedure|steps?|rules?)\b/i;
+
+export function isPolicyHowQuestion(text: string): boolean {
+  const t = String(text ?? "").trim();
+  if (!t) return false;
+  if (!POLICY_NOUN.test(t)) return false;
+  if (!POLICY_INTERROGATIVE.test(t)) return false;
+  // a message that carries a booking id is someone cancelling, not asking
+  return !/\bBK-[A-Za-z0-9-]+\b/i.test(t);
+}
+
+/** The approved query a policy how-question is answered from. */
+export function policyQuery(text: string): string | null {
+  if (!isPolicyHowQuestion(text)) return null;
+  const t = String(text ?? "");
+  if (/\breschedul|\bre-?schedul/i.test(t)) return "rescheduling policy";
+  if (/\brefund\b/i.test(t)) return "refund policy";
+  return "cancellation policy";
+}
+
+/**
+ * P0 / defect 16.4 — a place question about the service. "where are you based"
+ * was answered by the bot-identity small-talk variant ("Bot, through and
+ * through!") because one identity token outranked the factual question.
+ */
+export function isPlaceQuestion(text: string): boolean {
+  const t = String(text ?? "").trim();
+  if (!/^\s*(?:where|which\s+city|what\s+city|are\s+you\s+(?:based|located))\b/i.test(t)) return false;
+  return /\b(?:based|located|office|offices|address|headquarters|hq|city|country|from|operate|operating)\b/i.test(
+    t,
+  );
+}
+
 /** Short style feedback. Only meaningful when an answer exists to restyle. */
 const STYLE_REQUEST = new RegExp(
   [
@@ -269,6 +391,13 @@ export function applyPrecedence(input: PrecedenceInput): PrecedenceResult {
   if (isMedicineRequest(text)) {
     return { intent: "medicine_question", route: "medicine_request", reason: "dose-request" };
   }
+  /* P0 / 16.2: a diagnosis-shaped ask is the same class as a dose ask — it gets
+   * the medical refusal, before the definition frame or retrieval can claim it.
+   * Placed AFTER the dose guard so "should i stop my tablets" keeps its own
+   * (more specific) refusal. */
+  if (isDiagnosisQuestion(text)) {
+    return { intent: "user_unwell", route: "policy", reason: "diagnosis-question" };
+  }
   if (term) {
     return { intent: "definition", route: "definition", reason: "definition-frame", term };
   }
@@ -295,6 +424,16 @@ export function applyPrecedence(input: PrecedenceInput): PrecedenceResult {
     !/\b(?:book|booking|schedule|reserve|interpreter (?:for|at)|cancel)\b/i.test(text);
   if (isKnowledgeQuestion) {
     return { intent: "knowledge_question", route: "policy", reason: "knowledge-question" };
+  }
+  /* P0 / 16.5: a policy how/what question — in English or romanised — is
+   * answered from the policy entry, not by starting the cancel flow. */
+  if (isPolicyHowQuestion(text)) {
+    return { intent: "knowledge_question", route: "policy", reason: "policy-question" };
+  }
+  /* P0 / 16.4: "where are you based" is a factual question about the service.
+   * The identity small-talk intent must not swallow it. */
+  if (isPlaceQuestion(text)) {
+    return { intent: "knowledge_question", route: "policy", reason: "place-question" };
   }
   if (COMMANDS.has(classified)) {
     return { intent: classified, route: "command", reason: "command" };

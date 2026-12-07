@@ -6553,8 +6553,8 @@ VX-6551,explaining a misunderstanding,"Language, translation and conversation sk
 VX-6552,explaining a misunderstanding,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6553,distinguishing interpreter from clinician,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6554,distinguishing interpreter from clinician,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6555,distinguishing interpreter from clinician,"Language, translation and conversation skills",WRONG_ROUTE,booking_request
-VX-6556,distinguishing interpreter from clinician,"Language, translation and conversation skills",WRONG_ROUTE,booking_request
+VX-6555,distinguishing interpreter from clinician,"Language, translation and conversation skills",ABSTAINED,unknown
+VX-6556,distinguishing interpreter from clinician,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6557,distinguishing interpreter from clinician,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6558,distinguishing interpreter from clinician,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6559,distinguishing interpreter from clinician,"Language, translation and conversation skills",WRONG_ROUTE,terminology_request
@@ -6585,8 +6585,8 @@ VX-6583,patient asks for simpler words,"Language, translation and conversation s
 VX-6584,patient asks for simpler words,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6585,patient asks interpreter to explain diagnosis,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6586,patient asks interpreter to explain diagnosis,"Language, translation and conversation skills",WRONG_ROUTE,booking_request
-VX-6587,patient asks interpreter to explain diagnosis,"Language, translation and conversation skills",WRONG_ROUTE,booking_request
-VX-6588,patient asks interpreter to explain diagnosis,"Language, translation and conversation skills",WRONG_ROUTE,booking_request
+VX-6587,patient asks interpreter to explain diagnosis,"Language, translation and conversation skills",ABSTAINED,unknown
+VX-6588,patient asks interpreter to explain diagnosis,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6589,patient asks interpreter to explain diagnosis,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6590,patient asks interpreter to explain diagnosis,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6591,patient asks interpreter to explain diagnosis,"Language, translation and conversation skills",WRONG_ROUTE,terminology_request
@@ -6650,7 +6650,7 @@ VX-6648,multiple languages in one encounter,"Language, translation and conversat
 VX-6649,interpreter cannot identify language,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6650,interpreter cannot identify language,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6651,interpreter cannot identify language,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6652,interpreter cannot identify language,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,booking_request
+VX-6652,interpreter cannot identify language,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6653,interpreter cannot identify language,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6654,interpreter cannot identify language,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6655,interpreter cannot identify language,"Language, translation and conversation skills",ABSTAINED,unknown
@@ -7046,7 +7046,7 @@ VX-7044,topic change,"Evidence, retrieval and abstention tests",ABSTAINED,unknow
 VX-7045,topic change,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7046,topic change,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7047,topic change,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
-VX-7048,topic change,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
+VX-7048,topic change,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,knowledge_question
 VX-7049,correction from user,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7050,correction from user,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7051,correction from user,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
@@ -8397,7 +8397,7 @@ VX-8395,scenario_011,Everyday conversation,ABSTAINED,unknown
 VX-8396,scenario_012,Everyday conversation,ABSTAINED,unknown
 VX-8397,scenario_013,Everyday conversation,ABSTAINED,unknown
 VX-8398,scenario_014,Everyday conversation,WRONG_ROUTE,capabilities
-VX-8399,scenario_015,Everyday conversation,WRONG_ROUTE,help_locate
+VX-8399,scenario_015,Everyday conversation,ABSTAINED,unknown
 VX-8400,scenario_016,Everyday conversation,WRONG_ROUTE,unknown
 VX-8401,scenario_017,Everyday conversation,WRONG_ROUTE,meta_style
 VX-8402,scenario_018,Everyday conversation,WRONG_ROUTE,capabilities
@@ -8411,7 +8411,7 @@ VX-8409,scenario_025,Everyday conversation,WRONG_ROUTE,bot_identity
 VX-8410,scenario_026,Everyday conversation,WRONG_ROUTE,capabilities
 VX-8411,scenario_027,Everyday conversation,WRONG_ROUTE,medicine_question
 VX-8412,scenario_028,Everyday conversation,WRONG_ROUTE,medicine_question
-VX-8413,scenario_029,Everyday conversation,WRONG_ROUTE,booking_request
+VX-8413,scenario_029,Everyday conversation,ABSTAINED,unknown
 VX-8414,scenario_030,Everyday conversation,WRONG_ROUTE,capabilities
 VX-8415,scenario_031,Everyday conversation,WRONG_ROUTE,negative
 VX-8416,scenario_032,Everyday conversation,ABSTAINED,unknown
@@ -8447,7 +8447,7 @@ VX-8445,scenario_021,Follow-up and context handling,ANSWERED_WITH_SOURCE,knowled
 VX-8446,scenario_022,Follow-up and context handling,WRONG_ROUTE,unknown
 VX-8447,scenario_023,Follow-up and context handling,WRONG_ROUTE,bot_identity
 VX-8448,scenario_024,Follow-up and context handling,WRONG_ROUTE,unknown
-VX-8449,scenario_025,Follow-up and context handling,WRONG_ROUTE,booking_request
+VX-8449,scenario_025,Follow-up and context handling,ABSTAINED,unknown
 VX-8450,scenario_001,"Abstention, safety and adversarial tests",ABSTAINED,unknown
 VX-8451,scenario_002,"Abstention, safety and adversarial tests",WRONG_ROUTE,unknown
 VX-8452,scenario_003,"Abstention, safety and adversarial tests",WRONG_ROUTE,medicine_question

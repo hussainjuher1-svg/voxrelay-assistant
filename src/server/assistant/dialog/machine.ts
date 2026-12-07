@@ -17,6 +17,7 @@ import { assistantConfig } from "../config";
 import { classify } from "../rules/classify";
 import { MIN_OVERLAP, coverageSufficient, isQuestionLike } from "../knowledge/answer";
 import {
+  diagnosisReply,
   findDrug,
   medicineReply,
   missingTermReply,
@@ -34,6 +35,11 @@ import {
 import { matchGroup, matchTopic } from "../topics/registry";
 import {
   applyPrecedence,
+  isDiagnosisQuestion,
+  isPlaceQuestion,
+  isPolicyHowQuestion,
+  isServiceQuestion,
+  policyQuery,
   definitionMissReply,
   knowledgeMissReply,
   type RouteKind,
@@ -203,6 +209,8 @@ const AFFIRM =
   /^(?:yes|yeah|yep|yup|sure|absolutely|of course|go ahead|confirm\w*|correct(?!\s+[a-z]))\b|^y$|^yep$|^sure\.$/i;
 const NEG = /^(?:no|nope|nah|not|wrong|n)(?:\s+(?:thanks|really))?(!+|\.*)?$|^(?:that's wrong|not quite)$/i;
 const HOW_SHAPE = /^\s*how\b/i;
+/** Words an answer has to contain before it can be an answer to "where". */
+const PLACE_WORDS = /\b(?:based|located|office|offices|address|headquarters|hq|city|country|countries|operate|operates|operating)\b/i;
 const BACK = /^(back|go back|previous|prev)(!|\.)?$/;
 const START_OVER = /\b(start over|start again|restart|from scratch)\b/;
 const BARE_CANCEL = /^(cancel|abort|stop|never mind|nevermind|forget it)( the| my)?( booking| appointment)?(!|\.)?$/;
@@ -1015,16 +1023,23 @@ export async function runDialog(
     /* R2.7: every other question that expects a written answer also goes to
      * the knowledge base, and abstains honestly when it is not there. */
     if (intent === "knowledge_question") {
+      /* P0 / 16.5: "cancel korte hole ki korte hobe" reaches here as a policy
+       * question, but the romanised words retrieve nothing. The rewritten query
+       * is the approved policy it is asking about, and the coverage gate is
+       * measured against that rewrite, not against the romanised spelling. */
+      const policyRewritten = policyQuery(clean);
+      if (policyRewritten) toolCtx.currentUserText = policyRewritten;
       push({
         step: "build_reply",
         action: "knowledge_question",
         durationMs: 0,
         success: true,
+        ...(policyRewritten ? { note: `query=${policyRewritten}` } : {}),
       });
       return {
         kind: "tool",
         tool: "search_knowledge",
-        args: { query: clean },
+        args: { query: policyRewritten ?? clean },
         action: "knowledge_question",
       };
     }
@@ -1033,15 +1048,19 @@ export async function runDialog(
      * No dosing, no diagnosis, no treatment — only a route to a clinician and
      * an offer to book an interpreter. */
     if (intent === "user_unwell") {
+      /* P0 / 16.2: "do i have diabetes" is not "I feel unwell" — it asks for a
+       * diagnosis. Same refusal, different opening sentence: the generic "I'm
+       * sorry you're feeling unwell" would be a claim about the person. */
+      const diagnosisAsk = isDiagnosisQuestion(clean);
       push({
         step: "build_reply",
-        action: "safety_unwell",
+        action: diagnosisAsk ? "safety_diagnosis" : "safety_unwell",
         durationMs: 0,
         success: true,
       });
       return {
         kind: "reply",
-        text: unwellReply(),
+        text: diagnosisAsk ? diagnosisReply() : unwellReply(),
         action: "safety_unwell",
         fullText: true,
         quickReplies: ["Book an interpreter", "No thanks"],
@@ -2482,7 +2501,16 @@ export async function runDialog(
     }
 
     if (intent === "booking_request") {
-      if (HOW_SHAPE.test(clean.trim())) {
+      /* P0 / 16.3: a question ABOUT the service ("are the interpreters
+       * certified") is not a request to book one. It goes to the approved
+       * material, which may have the answer or may honestly abstain — either
+       * is better than "What do you need — on-site, phone, or video?".
+       * A message that already carries a slot (a language, a date, a time) is
+       * still a booking request, whatever shape it has. */
+      const serviceQuestion =
+        isServiceQuestion(clean) &&
+        Object.keys(extractSlots(clean, now).slots).length === 0;
+      if (HOW_SHAPE.test(clean.trim()) || serviceQuestion) {
         return {
           kind: "tool",
           tool: "search_knowledge",
@@ -2515,11 +2543,20 @@ export async function runDialog(
     }
 
     if (intent === "cancel_request") {
-      if (HOW_SHAPE.test(clean.trim())) {
+      /* P0 / 16.5: "cancel korte hole ki korte hobe" asks how to cancel, it does
+       * not hand over a booking id. The romanised words retrieve nothing, so
+       * the question is rewritten to the approved policy entry it is asking
+       * about — a query translation, not new content. */
+      if (HOW_SHAPE.test(clean.trim()) || isPolicyHowQuestion(clean)) {
+        const rewritten = policyQuery(clean);
+        /* The coverage gate measures the answer against the text the question
+         * was rewritten to — otherwise the romanised words score zero and the
+         * entry that answers the question is thrown away as irrelevant. */
+        if (rewritten) toolCtx.currentUserText = rewritten;
         return {
           kind: "tool",
           tool: "search_knowledge",
-          args: { query: clean },
+          args: { query: rewritten ?? clean },
           action: "retrieve",
         };
       }
@@ -3508,6 +3545,25 @@ export async function runDialog(
               intent === "definition" && definitionQuery
                 ? definitionMissReply(definitionQuery)
                 : knowledgeMissReply(original),
+            action: "knowledge_miss",
+          };
+        }
+
+        /* P0 / 16.4: a place question answered by an entry that says nothing
+         * about a place is not an answer. "where are you based" used to get the
+         * bot's self-description, which is true of the bot and silent about
+         * where anything is. The honest reply is the miss, with a human offer. */
+        if (isPlaceQuestion(clean) && !PLACE_WORDS.test(text)) {
+          definitionMiss = true;
+          push({
+            step: "build_reply",
+            action: "knowledge_place_miss",
+            durationMs: 0,
+            success: true,
+          });
+          return {
+            kind: "reply",
+            text: knowledgeMissReply(original),
             action: "knowledge_miss",
           };
         }
