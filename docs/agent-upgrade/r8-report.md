@@ -316,6 +316,15 @@ reviewer signs such an entry.
   queued message is actually sent; nothing is lost if the drain fails. Verified
   against the real UI: all four POSTs arrive (`r7-panel` green, 5 consecutive runs).
 
+## D2. Why "63 cases / 222 turns" on disk prints as "64 / 260"
+
+`evals/suite/*.jsonl` is nine files holding **63 cases / 222 turns**. The runner
+also loads `evals/transcripts/log-001.jsonl` — **1 case / 38 turns** — a real
+transcript replayed as a suite case. 63 + 1 = **64**, 222 + 38 = **260**. Nothing
+is double-counted and no expectation is synthesised; the frozen directory simply
+is not the whole input to `npm run eval`. Both counts are frozen (sha256 in
+`FROZEN.sha256`), so this is a documentation fact, not a discrepancy to fix.
+
 ## E. Gates (this pass, all ten)
 
 ```
