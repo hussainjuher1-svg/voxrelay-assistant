@@ -948,6 +948,27 @@ export async function runDialog(
   };
 
   const decideIdle = (current: string): Decision => {
+    /* R7 A5: "what is" / "explain" / "define" with no term is a slip, not a
+     * question and not a language name. It used to answer "I don't know What as
+     * an interpreting language" and, when the classifier called it unknown, log
+     * a missing term and offer a human. Ask for the term instead. */
+    if (/^(?:what\s+is|what's|whats|what\s+does|what\s+are|explain|define|definition\s+of|tell\s+me\s+about)[\s?.!]*$/i.test(current.trim())) {
+      push({
+        step: "build_reply",
+        action: "term_missing",
+        durationMs: 0,
+        success: true,
+      });
+      return {
+        kind: "reply",
+        text: "What is what? Tell me the term, like \"consecutive\" or \"fever\".",
+        action: "term_missing",
+        /* the whole sentence matters, and mid-flow the pending question is
+         * appended after it rather than replacing it */
+        fullText: true,
+      };
+    }
+
     /* R2.1: a definition question is answered from the approved glossary, or
      * honestly declined — never with a safety paragraph, a style acknowledgement
      * or a booking prompt. */
@@ -2607,6 +2628,17 @@ export async function runDialog(
     }
     const d = decideIdle(clean);
     if (d.kind === "handoff") return d;
+    if (d.kind === "reply" && d.action === "term_missing") {
+      /* "What is what? Tell me the term…" is one question; the pending booking
+       * question is the second. joinReplies refuses two questions in one turn —
+       * correctly — so compose it: keep the sentence, then the question. */
+      const follow = followLine().trim();
+      return {
+        kind: "reply",
+        text: composeInterruption(d.text, follow),
+        action: "reply_and_return",
+      };
+    }
     if (d.kind === "reply" && d.fullText) {
       /* R2.3: a safety answer or a handoff notice stands alone. Appending the
        * pending booking question is the "medical refusal + email prompt" splice:
@@ -3073,8 +3105,15 @@ export async function runDialog(
         /* R6.4: a repeat is the first sentence plus its Source line, not the
          * whole answer again — "repeat" means "say the point once more". */
         const sourceLine = (state.lastKnowledge.text.match(/\n\nSource: [^\n]+/) ?? [""])[0];
-        const shorter = `${firstSentence(state.lastKnowledge.text)}${sourceLine}`;
-        state.lastKnowledge = { ...state.lastKnowledge, text: shorter };
+        const body = `${firstSentence(state.lastKnowledge.text)}${sourceLine}`;
+        /* A lead-in that pushes the repeat past the length of the original is
+         * not a shorter repeat — the short answer is already one sentence, so
+         * the lead-in is dropped rather than the sentence. */
+        const shorter =
+          `${lead} ${body}`.length < state.lastKnowledge.text.length
+            ? `${lead} ${body}`
+            : body;
+        state.lastKnowledge = { ...state.lastKnowledge, text: body };
         intent = "meta_style";
         confidence = 0.95;
         matchedPattern = "repeat-request";
@@ -3150,6 +3189,12 @@ export async function runDialog(
           clean,
         );
       if (settingQuestion) return offTopicDecision();
+      /* R7 A5: "what is" with no term is a slip, not an answer to the service
+       * question — it must not become "I don't know What as an interpreting
+       * language". Ask for the term, then put the question back. */
+      if (/^(?:what\s+is|what's|whats|what\s+does|what\s+are|explain|define|definition\s+of|tell\s+me\s+about)[\s?.!]*$/i.test(clean.trim())) {
+        return offTopicDecision();
+      }
       if (!isCommandish) {
         return offTopicDecision();
       }
@@ -3452,8 +3497,21 @@ export async function runDialog(
      * lie — the value did change; the question is still open. */
     const lead = state.correctionApplied ? "Updated. Next:" : REPEAT_LEADS[0]!;
     state.correctionApplied = false;
-    const body = state.pendingQuestion ?? outText;
-    outText = `${lead} ${body}`.trim();
+    /* R7 A4: a complaint answered twice must not become "Still on this one:" —
+     * that is the same words again with a prefix, which is what makes people
+     * give up. Answer it once more, briefly, and ask the question the other way
+     * round (ALT_ASK), so the person sees the point rather than the repetition. */
+    /* R7 A4: not only insults — any turn that would repeat the previous reply
+     * word for word gets a brief acknowledgement and the question the other way
+     * round, when the flow has another wording for it. */
+    const complaint = true;
+    const alt = ALT_ASK[state.awaiting];
+    const acks = ["Understood.", "Got it.", "Fair enough."];
+    const body =
+      alt !== undefined
+        ? `${acks[(state.repeatLeads ?? 0) % acks.length]} ${alt}`
+        : (state.pendingQuestion ?? outText);
+    outText = (complaint && alt !== undefined ? body : `${lead} ${body}`).trim();
     state.repeatLeads = (state.repeatLeads ?? 0) + 1;
     if (state.repeatLeads % 2 === 0) REPEAT_LEADS.push(REPEAT_LEADS.shift()!);
   }
@@ -3552,9 +3610,23 @@ function termEntry(
       (w) => w === head || w === needle || (stem.length >= 4 && w.startsWith(stem)),
     );
   const data0 = data.entries;
-  const headed = head.length >= 3 ? data0.filter((e) => headedBy(e.title)) : [];
+  /* An exact word in the heading beats a stem match: "interpretation" is
+   * printed in "What interpretation is" and only stemmed into "Consecutive
+   * interpreting", so the exact match is the entry that defines the term. */
+  const exactInTitle = (title: string): boolean =>
+    (title.toLowerCase().match(/[a-z]+/g) ?? []).some((w) => w === head || w === needle);
+  const headed =
+    head.length >= 3
+      ? data0
+          .filter((e) => headedBy(e.title))
+          .sort(
+            (a, b) =>
+              Number(exactInTitle(b.title)) - Number(exactInTitle(a.title)) ||
+              a.answer.length - b.answer.length,
+          )
+      : [];
   if (headed.length > 0) {
-    const bestHeaded = [...headed].sort((a, b) => a.answer.length - b.answer.length)[0]!;
+    const bestHeaded = headed[0]!;
     return {
       id: bestHeaded.id,
       title: bestHeaded.title,

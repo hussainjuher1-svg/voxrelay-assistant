@@ -20,6 +20,56 @@ to Bengali and Bengali to English.
 - reviewed_at: 2026-12-05
 - source_note: Carried over unchanged from the pre-R3 knowledge base; expert re-review is outstanding (see knowledge/review-sheets/).
 
+## Consecutive interpreting
+
+Currently listed as: consecutive interpreting is the mode where the speaker
+pauses and then the interpreter renders the message. It differs from
+simultaneous interpreting, where the interpreter renders while the speaker
+continues.
+
+- keywords: consecutive, consecutive interpreting, consecutive interpreter, consecutive mode, pausing, pause, one speaker at a time
+- sample questions: what is consecutive interpreting, how does consecutive interpreting work, what is the consecutive mode, does the speaker pause
+- status: approved
+- reviewer: bootstrap:r7-split (pipeline-approved, not expert-reviewed)
+- reviewed_at: 2026-12-05
+- source_note: R7 A1. Split out of "Modes of interpreting" using that entry's own words; no new claim is added. Expert review still outstanding.
+
+## Simultaneous interpreting
+
+Currently listed as: simultaneous interpreting is the mode where the
+interpreter renders while the speaker continues, usually with audio equipment.
+
+- keywords: simultaneous, simultaneous interpreting, simultaneous interpreter, simultaneous mode, audio equipment, headphones, booth
+- sample questions: what is simultaneous interpreting, how does simultaneous interpreting work, what is the simultaneous mode, do interpreters use equipment
+- status: approved
+- reviewer: bootstrap:r7-split (pipeline-approved, not expert-reviewed)
+- reviewed_at: 2026-12-05
+- source_note: R7 A1. Split out of "Modes of interpreting" using that entry's own words. Expert review still outstanding.
+
+## Sight translation
+
+Currently listed as: sight translation is when a written document is rendered
+aloud in one pass.
+
+- keywords: sight translation, sight, site translation, sight translating, written document, document, read aloud, one pass
+- sample questions: what is sight translation, how does sight translation work, what is sight interpreting, can you translate a document aloud
+- status: approved
+- reviewer: bootstrap:r7-split (pipeline-approved, not expert-reviewed)
+- reviewed_at: 2026-12-05
+- source_note: R7 A1. Split out of "Modes of interpreting" using that entry's own words. Expert review still outstanding.
+
+## Remote and on-site sessions
+
+Currently listed as: sessions run by video link or by phone — the mode stays the
+same and only the connection changes.
+
+- keywords: remote, remote session, on-site, on site, video link, phone, connection, in the room
+- sample questions: what is remote interpreting, what is the difference between remote and on-site, does the mode change if it is by phone
+- status: approved
+- reviewer: bootstrap:r7-split (pipeline-approved, not expert-reviewed)
+- reviewed_at: 2026-12-05
+- source_note: R7 A1. Split out of "Modes of interpreting" using that entry's own sentence; "on-site" appears only as a search keyword, because the approved material never says it. Expert review still outstanding.
+
 ## Modes of interpreting
 
 There are three main modes: consecutive, where the speaker pauses and then

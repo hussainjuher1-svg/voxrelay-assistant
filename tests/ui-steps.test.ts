@@ -22,8 +22,11 @@ import {
 import {
   BAND_LABEL,
   INTENT_LABEL,
+  PANEL_TITLE,
   STEP_LABELS,
   THINKING_LABEL,
+  TRACE_LABEL,
+  TRACE_TITLE,
   intentLabel,
 } from "@/components/chat/step-labels";
 
@@ -166,5 +169,28 @@ describe("labels", () => {
      * Until then the data file must not contain a guessed Bengali string. */
     const all = JSON.stringify({ STEP_LABELS, THINKING_LABEL, BAND_LABEL });
     expect(/[\u0980-\u09FF]/.test(all)).toBe(false);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* R7 A6 — one panel title everywhere                                  */
+/* ------------------------------------------------------------------ */
+
+describe("R7 A6: the trace panel has exactly one name", () => {
+  /* thinking-trace renders TRACE_TITLE[tone] / TRACE_LABEL[tone] directly, so
+   * pinning the maps pins every place the title is shown. The .tsx is not
+   * imported here: the node test runner has no JSX transform. */
+  it("the panel title is \"How I answered\" for every tone", () => {
+    for (const tone of ["casual", "neutral", "formal"] as const) {
+      expect(TRACE_LABEL[tone]).toBe("How I answered");
+      expect(TRACE_TITLE[tone]).toBe("How I answered");
+    }
+    expect(PANEL_TITLE).toBe("How I answered");
+  });
+
+  it("no other title ships for the same panel", () => {
+    /* the two strings that used to be the panel's name under other tones */
+    const all = Object.values(TRACE_LABEL).concat(Object.values(TRACE_TITLE));
+    expect(all.some((t) => /What I did for this one|How this answer was produced/.test(t))).toBe(false);
   });
 });

@@ -14,6 +14,9 @@ import {
   type ParsedTime,
 } from "./datetime";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { parse } from "yaml";
 import type { LanguageStatus } from "./languages";
 import {
   resolveLanguagePair,
@@ -91,12 +94,60 @@ export function sanitizeUserText(text: string, max = 200): string {
   return text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").slice(0, max);
 }
 
+/* R7 A2: the aliases live in dialog/service-aliases.yaml, so "site",
+ * "in person", "clinic", "call", "online", "remote" and "zoom" are all the
+ * answer to the service question. The inline patterns stay as the fallback for
+ * the case where the data file cannot be read — the flow must not lose the
+ * three words it has always understood. */
+type ServiceAliasTable = Record<ServiceType, string[]>;
+let serviceAliases: ServiceAliasTable | null = null;
+function loadServiceAliases(): ServiceAliasTable {
+  if (serviceAliases) return serviceAliases;
+  const fallback: ServiceAliasTable = {
+    "phone": ["phone", "call", "telephony", "telephonic"],
+    "video": ["video", "telehealth", "tele-health", "virtual", "zoom"],
+    "on-site": ["on-site", "onsite", "in person", "in-person", "face to face", "face-to-face"],
+  };
+  try {
+    const raw = readFileSync(
+      path.join(process.cwd(), "src", "server", "assistant", "dialog", "service-aliases.yaml"),
+      "utf8",
+    );
+    const doc = parse(raw) as Record<string, unknown>;
+    const out: ServiceAliasTable = { "on-site": [], phone: [], video: [] };
+    for (const key of ["on-site", "phone", "video"] as ServiceType[]) {
+      const list = doc[key];
+      if (Array.isArray(list)) {
+        out[key] = list.map((v) => normalize(String(v))).filter(Boolean);
+      }
+    }
+    const complete =
+      out["on-site"].length > 0 && out.phone.length > 0 && out.video.length > 0;
+    serviceAliases = complete ? out : fallback;
+    return serviceAliases;
+  } catch {
+    serviceAliases = fallback;
+    return fallback;
+  }
+}
+
 function matchService(text: string): ServiceType | undefined {
-  const patterns: Array<[RegExp, ServiceType]> = [
-    [/\b(phone|call|telephony|telephonic)\b/, "phone"],
-    [/\b(video|telehealth|tele-health|virtual|zoom)\b/, "video"],
-    [/\b(on-?site|onsite|in person|in-person|face to face|face-to-face)\b/, "on-site"],
-  ];
+  const aliases = loadServiceAliases();
+  const patterns: Array<[RegExp, ServiceType]> = (
+    ["on-site", "phone", "video"] as ServiceType[]
+  )
+    /* longest alias first, so "in person" beats "person" and "on site" beats
+     * "site"; the alphabet keeps ties deterministic */
+    .map((service) => ({ service, words: [...aliases[service]].sort((a, b) => b.length - a.length || a.localeCompare(b)) }))
+    .flatMap(({ service, words }) =>
+      words.map(
+        (w) =>
+          [new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`), service] as [
+            RegExp,
+            ServiceType,
+          ],
+      ),
+    );
   let best: { pos: number; service: ServiceType } | null = null;
   for (const [re, service] of patterns) {
     const m = text.match(re);

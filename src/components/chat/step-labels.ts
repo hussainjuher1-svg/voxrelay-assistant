@@ -52,17 +52,26 @@ export const THINKING_LABEL: Record<Tone, string> = {
   formal: "Working on your request…",
 };
 
-/** The button that re-opens the recorded steps after the reply. */
+/**
+ * R7 A6: one panel title everywhere. The tone used to rename the same panel
+ * three ways ("How I answered", "What I did for this one", "How this answer was
+ * produced"), so a person who switched tone met a different button for the same
+ * record — and any doc or test that named one of them was wrong for two thirds
+ * of the UI. `PANEL_TITLE` is the only name now; the maps stay because call
+ * sites index them by tone.
+ */
+export const PANEL_TITLE = "How I answered";
+
 export const TRACE_LABEL: Record<Tone, string> = {
-  casual: "How I answered",
-  neutral: "How I answered",
-  formal: "How this answer was produced",
+  casual: PANEL_TITLE,
+  neutral: PANEL_TITLE,
+  formal: PANEL_TITLE,
 };
 
 export const TRACE_TITLE: Record<Tone, string> = {
-  casual: "What I did for this one",
-  neutral: "How I answered",
-  formal: "How this answer was produced",
+  casual: PANEL_TITLE,
+  neutral: PANEL_TITLE,
+  formal: PANEL_TITLE,
 };
 
 export const DETAILS_LABEL = {

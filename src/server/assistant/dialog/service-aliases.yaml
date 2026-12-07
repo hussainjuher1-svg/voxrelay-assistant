@@ -1,0 +1,44 @@
+# R7 A2 — the service-type slot, as data.
+#
+# Every way a person names a service, one per line. Matching is word-boundary
+# and case-insensitive on the normalised text; the list is ordered longest
+# first at load time so "in person" wins over "person" and "on site" over "site".
+# Keep this file boring: it is read by `matchService` in slots.ts and by the
+# parser tests. Nothing here maps two different services to one word.
+on-site:
+  - on site
+  - onsite
+  - on-site
+  - in person
+  - in-person
+  - face to face
+  - face-to-face
+  - site
+  - at the clinic
+  - clinic
+  - at the hospital
+  - hospital
+  - interpreter comes to us
+  - travelling interpreter
+phone:
+  - phone
+  - telephone
+  - telephonic
+  - call
+  - by call
+  - over the phone
+  - voice only
+video:
+  - video
+  - video call
+  - video link
+  - telehealth
+  - tele-health
+  - telemedicine
+  - virtual
+  - online
+  - remote
+  - zoom
+  - microsoft teams
+  - teams
+  - webex
