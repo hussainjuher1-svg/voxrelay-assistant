@@ -110,6 +110,9 @@ jobs:
           npx playwright install --with-deps chromium
           npm run test:browser
 
+      - name: 4b2/7 log-004 over HTTP (the live-chat transcript, through /api/chat)
+        run: npx vitest run tests/r7-log-004-http.test.ts
+
       - name: 4c/7 The eval runner, through POST /api/chat
         run: npm run eval:http
 
