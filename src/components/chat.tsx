@@ -543,7 +543,9 @@ export default function Chat() {
   const busyRef = useRef(false);
   const queueRef = useRef<string[]>([]);
   /** latest `send`, so the queue can drain itself without stale closures */
-  const sendRef = useRef<(text: string) => Promise<void>>(async () => {});
+  const sendRef = useRef<(text: string, opts?: { fromQueue?: boolean }) => Promise<void>>(
+    async () => {},
+  );
   const lastUserTextRef = useRef<string | null>(null);
   const slowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const turnStartRef = useRef<number>(0);
@@ -655,20 +657,26 @@ export default function Chat() {
   }, [input]);
 
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, opts?: { fromQueue?: boolean }) => {
       const trimmed = text.trim();
       if (!trimmed) return;
       if (busyRef.current) {
-        /* One message may wait behind the reply in flight; a second is refused
-         * quietly rather than growing an unbounded queue. Nothing is lost: the
-         * queued text clears the box and is sent when this turn finishes. */
-        if (queueRef.current.length === 0) {
-          queueRef.current.push(trimmed);
-          setInput("");
-        }
+        /* P0 (18.4): one message waits behind the reply in flight; a second is
+         * refused rather than growing an unbounded queue. The composer KEEPS the
+         * text — clearing it here was a silent loss: the box looked sent, so
+         * nobody pressed again, and a dropped drain left the words nowhere. The
+         * queued copy goes out when the turn finishes, and only then is the box
+         * cleared (and only if it still holds exactly that text). */
+        if (!queueRef.current.includes(trimmed)) queueRef.current.push(trimmed);
         return;
       }
       busyRef.current = true;
+      /* a turn that came off the queue owns the text that is still in the box;
+       * a turn typed fresh owns whatever the box held. Either way, clear it —
+       * by the time we clear, the message is committed to this turn. */
+      if (opts?.fromQueue) {
+        setInput((cur) => (cur.trim() === trimmed ? "" : cur));
+      }
       setError(null);
       setHandoffState("idle");
       lastUserTextRef.current = trimmed;
@@ -944,8 +952,12 @@ export default function Chat() {
          * refused would be the second half of the same bad turn. */
         const queued = queueRef.current.shift();
         if (queued) {
-          if (turnFailed) setInput(queued);
-          else void sendRef.current(queued);
+          if (turnFailed) {
+            /* leave it in the box so it can be sent again deliberately */
+            setInput(queued);
+          } else {
+            void sendRef.current(queued, { fromQueue: true });
+          }
         }
       }
     },

@@ -35,6 +35,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { runDialog, freshState } from "../src/server/assistant/dialog/machine";
 import { MemoryBookingStore } from "../src/server/assistant/dialog/store";
+import { prepareQuery } from "../src/server/assistant/knowledge/embeddings";
 import type { DialogDeps } from "../src/server/assistant/dialog/machine";
 
 /* ------------------------------------------------------------------ */
@@ -235,6 +236,9 @@ export async function runBank(
       now: () => new Date(2026, 11, 6, 10, 0, 0),
       handoff: async () => `t-bank-${++counter}`,
     };
+    /* the async half of retrieval: embed the question so the synchronous
+     * knowledge pass can use the vector (no model → no-op) */
+    await prepareQuery(row.question ?? "");
     const conversationId = `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
     let state = freshState();
     let last: string | null = null;

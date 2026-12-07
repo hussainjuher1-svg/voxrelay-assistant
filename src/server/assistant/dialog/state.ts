@@ -93,6 +93,9 @@ export type DialogState = {
   pendingQuestion: string | null;
   /** last knowledge offer awaiting a yes/no ("start a booking?") */
   knowledgeOffer: boolean;
+  /** cold-start language answer awaiting a yes/no; the languages are already
+   * filled into `fields.languages` so a yes goes straight to the next slot */
+  languageOffer: string[] | null;
   /** last alternatives offered for an unavailable slot */
   offeredAlternatives: string[];
   /** cancel-flow booking snapshot after a successful lookup */
@@ -169,6 +172,7 @@ export function freshState(): DialogState {
     askedIndex: 0,
     pendingQuestion: null,
     knowledgeOffer: false,
+    languageOffer: null,
     offeredAlternatives: [],
     cancelTarget: null,
     lastSteps: [],
@@ -235,6 +239,9 @@ export function normalizeState(raw: unknown): DialogState {
     askedIndex: Number.isFinite(r.askedIndex) ? Number(r.askedIndex) : 0,
     pendingQuestion: typeof r.pendingQuestion === "string" ? r.pendingQuestion : null,
     knowledgeOffer: Boolean(r.knowledgeOffer),
+    languageOffer: Array.isArray(r.languageOffer)
+      ? r.languageOffer.filter((x): x is string => typeof x === "string").slice(0, 2)
+      : null,
     offeredAlternatives: Array.isArray(r.offeredAlternatives)
       ? r.offeredAlternatives.filter((x): x is string => typeof x === "string")
       : [],

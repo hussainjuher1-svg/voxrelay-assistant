@@ -21,6 +21,10 @@ export type RetrievalHit = {
   tier: "high" | "medium" | "low";
   /** R8: the query as searched, when spelling repair changed it (echoed) */
   repairedFrom?: string;
+  /** R8: which words were repaired, so the echo can name them and not the
+   * whole composed query ("Cancelling and rescheduling cancelling appointment"
+   * is a query the machine built, not something a person typed) */
+  repairedWords?: Array<{ from: string; to: string }>;
   /**
    * Phase 3E (F.1): share of the query's content words that the winning entry
    * actually contains (0..1). Used to abstain instead of answering sideways.
@@ -272,7 +276,9 @@ export function retrieve(
     overlap: Number(overlap.toFixed(3)),
     matchedTerms: matchedCount,
     contentTerms: denomTerms.length,
-    ...(repair.applied.length > 0 ? { repairedFrom: searchText } : {}),
+    ...(repair.applied.length > 0
+      ? { repairedFrom: searchText, repairedWords: repair.applied }
+      : {}),
     top,
     alternatives,
   };

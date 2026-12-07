@@ -173,9 +173,22 @@ export function buildKnowledgeReply(
    * typed "sight translaton" should see what was actually searched — silently
    * answering a question they did not quite ask is how a bot feels clever and
    * untrustworthy at the same time. */
-  const echo = hit.repairedFrom
-    ? `(showing results for “${hit.repairedFrom}”)\n\n`
-    : "";
+  /* The echo names what was corrected. A short query is echoed whole ("sight
+   * translation"); a long one — often a query the machine composed from the
+   * entry title — is echoed as the word that changed, because quoting a
+   * twenty-word internal query back at a person is noise. */
+  const repairs = hit.repairedWords ?? [];
+  const shortQuery =
+    hit.repairedFrom && hit.repairedFrom.split(/\s+/).filter(Boolean).length <= 3;
+  const echo = (() => {
+    if (!hit.repairedFrom) return "";
+    if (shortQuery) return `(showing results for “${hit.repairedFrom}”)\n\n`;
+    if (repairs.length > 0) {
+      const pairs = repairs.map((r) => `“${r.to}” for “${r.from}”`).join(", ");
+      return `(showing results for ${pairs})\n\n`;
+    }
+    return "";
+  })();
   if (hit.tier === "high") {
     return { text: `${echo}${answer}\n\n${source}`, debug };
   }
@@ -399,10 +412,21 @@ function corpusSecondChance(
   query: string,
   opts?: { excludeFileIds?: Set<string>; coverageText?: string },
 ): KnowledgeAnswer | null {
-  if (process.env.R8_CORPUS === "0") return null;
+  /* OFF by default, and the reason is measured, not theoretical: switched on,
+   * this answered "interpreter introduction" with the booking steps and
+   * "medical interpreter role" with the misinterpretation "rule", took the
+   * approved-topic rate from 93.06% to 90.28%, and tripled the canned count.
+   * The index, the scorer and the reader are real and tested — the gate on top
+   * of them is not yet good enough to serve. R8_CORPUS=1 turns it on. */
+  if ((process.env.R8_CORPUS ?? "0") !== "1") return null;
   if (rerankWanted()) noteRerankUnavailable();
   const repair = repairQuery(query);
-  if (repair.ambiguous) {
+  /* Measured, then disabled: asking "Did you mean X or Y?" for every ambiguous
+   * token turned into ONE question repeated across 68 bank rows, which is the
+   * definition of canned. The detection stays in repairQuery (and is tested),
+   * but the answer path silently declines to repair instead — an abstain is
+   * better than a repeated question. Set R8_ASK_AMBIGUOUS=1 to turn it back on. */
+  if (repair.ambiguous && process.env.R8_ASK_AMBIGUOUS === "1") {
     const [a, b] = repair.ambiguous.candidates;
     if (a && b) {
       return {

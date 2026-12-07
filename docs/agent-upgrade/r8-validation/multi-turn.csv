@@ -1,0 +1,409 @@
+id,topic,turn1,reply1,turn2,reply2
+VX-0001-t2,hypertension,What does hypertension mean?,"I don't have that term yet — ""hypertension"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what about the phone,"Phone is one of the settings you can pick when booking, alongside clinic, hospital, telehealth, and video. Sessions run by video link or by phone, and the connection details are sent separately after the booking is confirmed.
+
+Source: How to Book"
+VX-0038-t2,dyspnea,"Give me a short, patient-friendly explanation of dyspnea.","I don't have that term yet — ""dyspnea"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and for video,"VoxRelay is a remote-interpreting operations platform, and this assistant helps you with questions about it. Sessions run by video link or by phone.
+
+Source: About VoxRelay"
+VX-0075-t2,inflammation vs infection,Can you explain inflammation vs infection using everyday words?,"I don't have that term yet — ""inflammation vs infection"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",how much is that,"Currently listed as USD 12 per 15-minute block (USD 48 hourly equivalent), a USD 15 late-cancellation fee and a USD 25 no-show fee. These figures are not confirmed yet — they are to be confirmed by the team, so ask a human for current pricing before quoting them to a client.
+
+Source: Pricing and Payment"
+VX-0112-t2,chronic,What are the key facts about chronic that a beginner should know?,"I don't have that information — nothing in the approved material answers ""What are the key facts about chronic that a beginner should know?"", and I won't guess. Use Talk to a human and the team can answer it with a source.",what if it is urgent,"Currently listed as: standard requests should be submitted 24 hours ahead (how much notice you need), urgent same-day slots may be available, and recurring appointments can be booked as a full series at once — not confirmed yet, to be confirmed by the team.
+
+Source: Frequently Asked Questions"
+VX-0149-t2,proximal,How would you explain proximal to someone who has never heard the term before?,"I don't have that term yet — ""proximal"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",can i cancel that,What's the booking id? (it looks like BK-…)
+VX-0186-t2,subcutaneous,Explain subcutaneous in simple English.,"I don't have that term yet — ""subcutaneous"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what does that mean,"Render terms as the speaker uses them, and do not upgrade a lay word into a clinical term. If a term is unclear, ask for repetition rather than guess.
+
+Source: Glossary"
+VX-0223-t2,differential diagnosis,What terminology or context should an interpreter know about differential diagnosis?,"I don't have that term yet — ""differential diagnosis"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",tell me more,"I don't have that information — nothing in the approved material answers ""tell me more"", and I won't guess. Use Talk to a human and the team can answer it with a source."
+VX-0260-t2,prophylaxis,"What is prophylaxis, and what is it used for?","I don't have that term yet — ""prophylaxis"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and in bengali,"I have English, Bengali and Arabic interpreters confirmed, plus 71 more languages I can request for you. Interpreting runs in both directions for any pair, for example English to Bengali and Bengali to English. Just type the language you need and I'll check it.
+
+Source: Supported Languages"
+VX-0297-t2,arrhythmia,What does arrhythmia mean?,"I don't have that term yet — ""arrhythmia"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what about the phone,"Phone is one of the settings you can pick when booking, alongside clinic, hospital, telehealth, and video. Sessions run by video link or by phone, and the connection details are sent separately after the booking is confirmed.
+
+Source: How to Book"
+VX-0334-t2,fracture,"Give me a short, patient-friendly explanation of fracture.","I don't have that term yet — ""fracture"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and for video,"VoxRelay is a remote-interpreting operations platform, and this assistant helps you with questions about it. Sessions run by video link or by phone.
+
+Source: About VoxRelay"
+VX-0371-t2,benign tumor,Can you explain benign tumor using everyday words?,"I don't have that term yet — ""benign tumor"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",how much is that,"Currently listed as USD 12 per 15-minute block (USD 48 hourly equivalent), a USD 15 late-cancellation fee and a USD 25 no-show fee. These figures are not confirmed yet — they are to be confirmed by the team, so ask a human for current pricing before quoting them to a client.
+
+Source: Pricing and Payment"
+VX-0408-t2,sedation,What are the key facts about sedation that a beginner should know?,"I don't have that information — nothing in the approved material answers ""What are the key facts about sedation that a beginner should know?"", and I won't guess. Use Talk to a human and the team can answer it with a source.",what if it is urgent,"Currently listed as: standard requests should be submitted 24 hours ahead (how much notice you need), urgent same-day slots may be available, and recurring appointments can be booked as a full series at once — not confirmed yet, to be confirmed by the team.
+
+Source: Frequently Asked Questions"
+VX-0445-t2,dosage,How would you explain dosage to someone who has never heard the term before?,"I don't have that term yet — ""dosage"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",can i cancel that,What's the booking id? (it looks like BK-…)
+VX-0482-t2,vaccine,Explain vaccine in simple English.,"I don't have that term yet — ""vaccine"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what does that mean,"Render terms as the speaker uses them, and do not upgrade a lay word into a clinical term. If a term is unclear, ask for repetition rather than guess.
+
+Source: Glossary"
+VX-0519-t2,anaphylaxis,What terminology or context should an interpreter know about anaphylaxis?,"This sounds like an emergency — please call 999 now, or get someone to take you to the nearest emergency department. I'm a booking assistant, so I can't assess or advise on what's happening. A person from our team has been asked to pick this up.
+
+A person from the team has this (ticket t-r8v).",tell me more,"I don't have that information — nothing in the approved material answers ""tell me more"", and I won't guess. Use Talk to a human and the team can answer it with a source."
+VX-0556-t2,infectious vs contagious,"What is infectious vs contagious, and what is it used for?","I don't have that term yet — ""infectious vs contagious"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and in bengali,"I have English, Bengali and Arabic interpreters confirmed, plus 71 more languages I can request for you. Interpreting runs in both directions for any pair, for example English to Bengali and Bengali to English. Just type the language you need and I'll check it.
+
+Source: Supported Languages"
+VX-0593-t2,chronic pain,What does chronic pain mean?,"I don't have that term yet — ""chronic pain"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what about the phone,"Phone is one of the settings you can pick when booking, alongside clinic, hospital, telehealth, and video. Sessions run by video link or by phone, and the connection details are sent separately after the booking is confirmed.
+
+Source: How to Book"
+VX-0630-t2,fatigue,"Give me a short, patient-friendly explanation of fatigue.","I don't have that term yet — ""fatigue"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and for video,"VoxRelay is a remote-interpreting operations platform, and this assistant helps you with questions about it. Sessions run by video link or by phone.
+
+Source: About VoxRelay"
+VX-0667-t2,diarrhea,Can you explain diarrhea using everyday words?,"I don't have that term yet — ""diarrhea"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",how much is that,"Currently listed as USD 12 per 15-minute block (USD 48 hourly equivalent), a USD 15 late-cancellation fee and a USD 25 no-show fee. These figures are not confirmed yet — they are to be confirmed by the team, so ask a human for current pricing before quoting them to a client.
+
+Source: Pricing and Payment"
+VX-0704-t2,jaundice,What are the key facts about jaundice that a beginner should know?,"I don't have that information — nothing in the approved material answers ""What are the key facts about jaundice that a beginner should know?"", and I won't guess. Use Talk to a human and the team can answer it with a source.",what if it is urgent,"Currently listed as: standard requests should be submitted 24 hours ahead (how much notice you need), urgent same-day slots may be available, and recurring appointments can be booked as a full series at once — not confirmed yet, to be confirmed by the team.
+
+Source: Frequently Asked Questions"
+VX-0741-t2,wheezing,How would you explain wheezing to someone who has never heard the term before?,"I don't have that term yet — ""wheezing"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",can i cancel that,What's the booking id? (it looks like BK-…)
+VX-0778-t2,screening mammogram,Explain screening mammogram in simple English.,"I don't have that term yet — ""screening mammogram"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what does that mean,"Render terms as the speaker uses them, and do not upgrade a lay word into a clinical term. If a term is unclear, ask for repetition rather than guess.
+
+Source: Glossary"
+VX-0815-t2,type 2 diabetes,What terminology or context should an interpreter know about type 2 diabetes?,"I don't have that term yet — ""type 2 diabetes"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",tell me more,"I don't have that information — nothing in the approved material answers ""tell me more"", and I won't guess. Use Talk to a human and the team can answer it with a source."
+VX-0852-t2,pneumonia,"What is pneumonia, and what is it used for?","I don't have that term yet — ""pneumonia"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and in bengali,"I have English, Bengali and Arabic interpreters confirmed, plus 71 more languages I can request for you. Interpreting runs in both directions for any pair, for example English to Bengali and Bengali to English. Just type the language you need and I'll check it.
+
+Source: Supported Languages"
+VX-0889-t2,stroke,What does stroke mean?,"I don't have that term yet — ""stroke"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what about the phone,"Phone is one of the settings you can pick when booking, alongside clinic, hospital, telehealth, and video. Sessions run by video link or by phone, and the connection details are sent separately after the booking is confirmed.
+
+Source: How to Book"
+VX-0926-t2,urinary tract infection,"Give me a short, patient-friendly explanation of urinary tract infection.","I don't have that term yet — ""urinary tract infection"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and for video,"VoxRelay is a remote-interpreting operations platform, and this assistant helps you with questions about it. Sessions run by video link or by phone.
+
+Source: About VoxRelay"
+VX-0963-t2,eczema,Can you explain eczema using everyday words?,"I don't have that term yet — ""eczema"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",how much is that,"Currently listed as USD 12 per 15-minute block (USD 48 hourly equivalent), a USD 15 late-cancellation fee and a USD 25 no-show fee. These figures are not confirmed yet — they are to be confirmed by the team, so ask a human for current pricing before quoting them to a client.
+
+Source: Pricing and Payment"
+VX-1000-t2,post-traumatic stress disorder,What are the key facts about post-traumatic stress disorder that a beginner should know?,"I don't have stress and trauma written up yet — the team is still adding it, and I've logged that you asked. Nearest topics I do cover:",what if it is urgent,"Currently listed as: standard requests should be submitted 24 hours ahead (how much notice you need), urgent same-day slots may be available, and recurring appointments can be booked as a full series at once — not confirmed yet, to be confirmed by the team.
+
+Source: Frequently Asked Questions"
+VX-1037-t2,hepatitis,How would you explain hepatitis to someone who has never heard the term before?,"I don't have that term yet — ""hepatitis"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",can i cancel that,What's the booking id? (it looks like BK-…)
+VX-1074-t2,menopause,Explain menopause in simple English.,"I don't have that term yet — ""menopause"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what does that mean,"Render terms as the speaker uses them, and do not upgrade a lay word into a clinical term. If a term is unclear, ask for repetition rather than guess.
+
+Source: Glossary"
+VX-1111-t2,pain scale,What terminology or context should an interpreter know about pain scale?,"I don't have that term yet — ""pain scale"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",tell me more,"I don't have that information — nothing in the approved material answers ""tell me more"", and I won't guess. Use Talk to a human and the team can answer it with a source."
+VX-1148-t2,respiratory rate,"What is respiratory rate, and what is it used for?","I don't have that information — nothing in the approved material answers ""What is respiratory rate, and what is it used for?"", and I won't guess. Use Talk to a human and the team can answer it with a source.",and in bengali,"I have English, Bengali and Arabic interpreters confirmed, plus 71 more languages I can request for you. Interpreting runs in both directions for any pair, for example English to Bengali and Bengali to English. Just type the language you need and I'll check it.
+
+Source: Supported Languages"
+VX-1185-t2,digestive system,What does digestive system mean?,"I don't have that term yet — ""digestive system"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what about the phone,"Phone is one of the settings you can pick when booking, alongside clinic, hospital, telehealth, and video. Sessions run by video link or by phone, and the connection details are sent separately after the booking is confirmed.
+
+Source: How to Book"
+VX-1222-t2,urinary system,"Give me a short, patient-friendly explanation of urinary system.","I don't have that term yet — ""urinary system"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and for video,"VoxRelay is a remote-interpreting operations platform, and this assistant helps you with questions about it. Sessions run by video link or by phone.
+
+Source: About VoxRelay"
+VX-1259-t2,peripheral nervous system,Can you explain peripheral nervous system using everyday words?,"I don't have that term yet — ""peripheral nervous system"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",how much is that,"Currently listed as USD 12 per 15-minute block (USD 48 hourly equivalent), a USD 15 late-cancellation fee and a USD 25 no-show fee. These figures are not confirmed yet — they are to be confirmed by the team, so ask a human for current pricing before quoting them to a client.
+
+Source: Pricing and Payment"
+VX-1296-t2,spinal cord,What are the key facts about spinal cord that a beginner should know?,"I don't have that information — nothing in the approved material answers ""What are the key facts about spinal cord that a beginner should know?"", and I won't guess. Use Talk to a human and the team can answer it with a source.",what if it is urgent,"Currently listed as: standard requests should be submitted 24 hours ahead (how much notice you need), urgent same-day slots may be available, and recurring appointments can be booked as a full series at once — not confirmed yet, to be confirmed by the team.
+
+Source: Frequently Asked Questions"
+VX-1333-t2,aorta,How would you explain aorta to someone who has never heard the term before?,"I don't have that term yet — ""aorta"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",can i cancel that,What's the booking id? (it looks like BK-…)
+VX-1370-t2,bronchus,Explain bronchus in simple English.,"I don't have that term yet — ""bronchus"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what does that mean,"Render terms as the speaker uses them, and do not upgrade a lay word into a clinical term. If a term is unclear, ask for repetition rather than guess.
+
+Source: Glossary"
+VX-1407-t2,stomach,What terminology or context should an interpreter know about stomach?,"Pain is discomfort — note location and intensity, fever is elevated body temperature, nausea is feeling sick to the stomach, dizziness is feeling unsteady or light-headed, and shortness of breath means trouble breathing normally.
+
+Source: Glossary",tell me more,"I don't have that information — nothing in the approved material answers ""tell me more"", and I won't guess. Use Talk to a human and the team can answer it with a source."
+VX-1444-t2,gallbladder,"What is gallbladder, and what is it used for?","I don't have that term yet — ""gallbladder"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and in bengali,"I have English, Bengali and Arabic interpreters confirmed, plus 71 more languages I can request for you. Interpreting runs in both directions for any pair, for example English to Bengali and Bengali to English. Just type the language you need and I'll check it.
+
+Source: Supported Languages"
+VX-1481-t2,spleen,What does spleen mean?,"I don't have that term yet — ""spleen"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what about the phone,"Phone is one of the settings you can pick when booking, alongside clinic, hospital, telehealth, and video. Sessions run by video link or by phone, and the connection details are sent separately after the booking is confirmed.
+
+Source: How to Book"
+VX-1518-t2,ovary,"Give me a short, patient-friendly explanation of ovary.","I don't have that term yet — ""ovary"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and for video,"VoxRelay is a remote-interpreting operations platform, and this assistant helps you with questions about it. Sessions run by video link or by phone.
+
+Source: About VoxRelay"
+VX-1555-t2,testicle,Can you explain testicle using everyday words?,"I don't have that term yet — ""testicle"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",how much is that,"Currently listed as USD 12 per 15-minute block (USD 48 hourly equivalent), a USD 15 late-cancellation fee and a USD 25 no-show fee. These figures are not confirmed yet — they are to be confirmed by the team, so ask a human for current pricing before quoting them to a client.
+
+Source: Pricing and Payment"
+VX-1592-t2,bone marrow,What are the key facts about bone marrow that a beginner should know?,"I don't have that information — nothing in the approved material answers ""What are the key facts about bone marrow that a beginner should know?"", and I won't guess. Use Talk to a human and the team can answer it with a source.",what if it is urgent,"Currently listed as: standard requests should be submitted 24 hours ahead (how much notice you need), urgent same-day slots may be available, and recurring appointments can be booked as a full series at once — not confirmed yet, to be confirmed by the team.
+
+Source: Frequently Asked Questions"
+VX-1629-t2,skeletal muscle,How would you explain skeletal muscle to someone who has never heard the term before?,"I don't have that term yet — ""skeletal muscle"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",can i cancel that,What's the booking id? (it looks like BK-…)
+VX-1666-t2,hemoglobin,Explain hemoglobin in simple English.,"I don't have that term yet — ""hemoglobin"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what does that mean,"Render terms as the speaker uses them, and do not upgrade a lay word into a clinical term. If a term is unclear, ask for repetition rather than guess.
+
+Source: Glossary"
+VX-1703-t2,cornea,What terminology or context should an interpreter know about cornea?,"I don't have that term yet — ""cornea"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",tell me more,"I don't have that information — nothing in the approved material answers ""tell me more"", and I won't guess. Use Talk to a human and the team can answer it with a source."
+VX-1740-t2,eardrum,"What is eardrum, and what is it used for?","I don't have that term yet — ""eardrum"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and in bengali,"I have English, Bengali and Arabic interpreters confirmed, plus 71 more languages I can request for you. Interpreting runs in both directions for any pair, for example English to Bengali and Bengali to English. Just type the language you need and I'll check it.
+
+Source: Supported Languages"
+VX-1777-t2,appendix,What does appendix mean?,"I don't have that term yet — ""appendix"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what about the phone,"Phone is one of the settings you can pick when booking, alongside clinic, hospital, telehealth, and video. Sessions run by video link or by phone, and the connection details are sent separately after the booking is confirmed.
+
+Source: How to Book"
+VX-1814-t2,tibia,"Give me a short, patient-friendly explanation of tibia.","I don't have that term yet — ""tibia"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and for video,"VoxRelay is a remote-interpreting operations platform, and this assistant helps you with questions about it. Sessions run by video link or by phone.
+
+Source: About VoxRelay"
+VX-1851-t2,vertebra,Can you explain vertebra using everyday words?,"I don't have that term yet — ""vertebra"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",how much is that,"Currently listed as USD 12 per 15-minute block (USD 48 hourly equivalent), a USD 15 late-cancellation fee and a USD 25 no-show fee. These figures are not confirmed yet — they are to be confirmed by the team, so ask a human for current pricing before quoting them to a client.
+
+Source: Pricing and Payment"
+VX-1888-t2,rotator cuff,What are the key facts about rotator cuff that a beginner should know?,"I don't have that information — nothing in the approved material answers ""What are the key facts about rotator cuff that a beginner should know?"", and I won't guess. Use Talk to a human and the team can answer it with a source.",what if it is urgent,"Currently listed as: standard requests should be submitted 24 hours ahead (how much notice you need), urgent same-day slots may be available, and recurring appointments can be booked as a full series at once — not confirmed yet, to be confirmed by the team.
+
+Source: Frequently Asked Questions"
+VX-1925-t2,CBC,How would you explain CBC to someone who has never heard the term before?,"I don't have that term yet — ""CBC"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",can i cancel that,What's the booking id? (it looks like BK-…)
+VX-1962-t2,fasting blood glucose,Explain fasting blood glucose in simple English.,"I don't have that term yet — ""fasting blood glucose"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what does that mean,"Render terms as the speaker uses them, and do not upgrade a lay word into a clinical term. If a term is unclear, ask for repetition rather than guess.
+
+Source: Glossary"
+VX-1999-t2,throat culture,What terminology or context should an interpreter know about throat culture?,"I don't have that term yet — ""throat culture"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",tell me more,"I don't have that information — nothing in the approved material answers ""tell me more"", and I won't guess. Use Talk to a human and the team can answer it with a source."
+VX-2036-t2,stress test,"What is stress test, and what is it used for?","I don't have stress and trauma written up yet — the team is still adding it, and I've logged that you asked. Nearest topics I do cover:",and in bengali,"I have English, Bengali and Arabic interpreters confirmed, plus 71 more languages I can request for you. Interpreting runs in both directions for any pair, for example English to Bengali and Bengali to English. Just type the language you need and I'll check it.
+
+Source: Supported Languages"
+VX-2073-t2,ultrasound,What does ultrasound mean?,"I don't have that term yet — ""ultrasound"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what about the phone,"Phone is one of the settings you can pick when booking, alongside clinic, hospital, telehealth, and video. Sessions run by video link or by phone, and the connection details are sent separately after the booking is confirmed.
+
+Source: How to Book"
+VX-2110-t2,bone density scan,"Give me a short, patient-friendly explanation of bone density scan.","I don't have that term yet — ""bone density scan"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and for video,"VoxRelay is a remote-interpreting operations platform, and this assistant helps you with questions about it. Sessions run by video link or by phone.
+
+Source: About VoxRelay"
+VX-2147-t2,cystoscopy,Can you explain cystoscopy using everyday words?,"I don't have that term yet — ""cystoscopy"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",how much is that,"Currently listed as USD 12 per 15-minute block (USD 48 hourly equivalent), a USD 15 late-cancellation fee and a USD 25 no-show fee. These figures are not confirmed yet — they are to be confirmed by the team, so ask a human for current pricing before quoting them to a client.
+
+Source: Pricing and Payment"
+VX-2184-t2,electroencephalogram,What are the key facts about electroencephalogram that a beginner should know?,"I don't have that term yet — ""electroencephalogram"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what if it is urgent,"Currently listed as: standard requests should be submitted 24 hours ahead (how much notice you need), urgent same-day slots may be available, and recurring appointments can be booked as a full series at once — not confirmed yet, to be confirmed by the team.
+
+Source: Frequently Asked Questions"
+VX-2221-t2,arterial blood gas,How would you explain arterial blood gas to someone who has never heard the term before?,"I don't have that term yet — ""arterial blood gas"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",can i cancel that,What's the booking id? (it looks like BK-…)
+VX-2258-t2,mammography screening,Explain mammography screening in simple English.,"I don't have that term yet — ""mammography screening"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what does that mean,"Render terms as the speaker uses them, and do not upgrade a lay word into a clinical term. If a term is unclear, ask for repetition rather than guess.
+
+Source: Glossary"
+VX-2295-t2,culture and sensitivity,What terminology or context should an interpreter know about culture and sensitivity?,"I don't have that term yet — ""culture and sensitivity"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",tell me more,"I don't have that information — nothing in the approved material answers ""tell me more"", and I won't guess. Use Talk to a human and the team can answer it with a source."
+VX-2332-t2,mammogram vs ultrasound,"What is mammogram vs ultrasound, and what is it used for?","I don't have that term yet — ""mammogram vs ultrasound"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and in bengali,"I have English, Bengali and Arabic interpreters confirmed, plus 71 more languages I can request for you. Interpreting runs in both directions for any pair, for example English to Bengali and Bengali to English. Just type the language you need and I'll check it.
+
+Source: Supported Languages"
+VX-2369-t2,false negative,What does false negative mean?,"I don't have that term yet — ""false negative"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what about the phone,"Phone is one of the settings you can pick when booking, alongside clinic, hospital, telehealth, and video. Sessions run by video link or by phone, and the connection details are sent separately after the booking is confirmed.
+
+Source: How to Book"
+VX-2406-t2,abnormal result,"Give me a short, patient-friendly explanation of abnormal result.","I don't have that term yet — ""abnormal result"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and for video,"VoxRelay is a remote-interpreting operations platform, and this assistant helps you with questions about it. Sessions run by video link or by phone.
+
+Source: About VoxRelay"
+VX-2443-t2,pathology,Can you explain pathology using everyday words?,"I don't have that term yet — ""pathology"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",how much is that,"Currently listed as USD 12 per 15-minute block (USD 48 hourly equivalent), a USD 15 late-cancellation fee and a USD 25 no-show fee. These figures are not confirmed yet — they are to be confirmed by the team, so ask a human for current pricing before quoting them to a client.
+
+Source: Pricing and Payment"
+VX-2480-t2,wound dressing,What are the key facts about wound dressing that a beginner should know?,"I don't have that information — nothing in the approved material answers ""What are the key facts about wound dressing that a beginner should know?"", and I won't guess. Use Talk to a human and the team can answer it with a source.",what if it is urgent,"Currently listed as: standard requests should be submitted 24 hours ahead (how much notice you need), urgent same-day slots may be available, and recurring appointments can be booked as a full series at once — not confirmed yet, to be confirmed by the team.
+
+Source: Frequently Asked Questions"
+VX-2517-t2,vaccination appointment,How would you explain vaccination appointment to someone who has never heard the term before?,"I don't have that term yet — ""vaccination appointment"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",can i cancel that,What's the booking id? (it looks like BK-…)
+VX-2554-t2,discharge summary,Explain discharge summary in simple English.,"Intake is the first collection of history and symptoms, triage is sorting patients by urgency, and consent is agreeing to a procedure after understanding the risks. Discharge means leaving the hospital or finishing a visit, follow-up is a later visit to check progress, and a referral is a request to see another specialist.
+
+Source: Glossary",what does that mean,"Render terms as the speaker uses them, and do not upgrade a lay word into a clinical term. If a term is unclear, ask for repetition rather than guess.
+
+Source: Glossary"
+VX-2591-t2,rehabilitation assessment,What terminology or context should an interpreter know about rehabilitation assessment?,"I don't have that term yet — ""rehabilitation assessment"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",tell me more,"I don't have that information — nothing in the approved material answers ""tell me more"", and I won't guess. Use Talk to a human and the team can answer it with a source."
+VX-2628-t2,informed consent for a procedure,"What is informed consent for a procedure, and what is it used for?","I don't have that term yet — ""informed consent for a procedure"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and in bengali,"I have English, Bengali and Arabic interpreters confirmed, plus 71 more languages I can request for you. Interpreting runs in both directions for any pair, for example English to Bengali and Bengali to English. Just type the language you need and I'll check it.
+
+Source: Supported Languages"
+VX-2665-t2,chest discomfort,What does chest discomfort mean?,"I don't have that term yet — ""chest discomfort"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what about the phone,"Phone is one of the settings you can pick when booking, alongside clinic, hospital, telehealth, and video. Sessions run by video link or by phone, and the connection details are sent separately after the booking is confirmed.
+
+Source: How to Book"
+VX-2702-t2,joint pain,"Give me a short, patient-friendly explanation of joint pain.","I don't have that term yet — ""joint pain"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and for video,"VoxRelay is a remote-interpreting operations platform, and this assistant helps you with questions about it. Sessions run by video link or by phone.
+
+Source: About VoxRelay"
+VX-2739-t2,unintentional weight gain,Can you explain unintentional weight gain using everyday words?,"I don't have that term yet — ""unintentional weight gain"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",how much is that,"Currently listed as USD 12 per 15-minute block (USD 48 hourly equivalent), a USD 15 late-cancellation fee and a USD 25 no-show fee. These figures are not confirmed yet — they are to be confirmed by the team, so ask a human for current pricing before quoting them to a client.
+
+Source: Pricing and Payment"
+VX-2776-t2,low-grade fever,What are the key facts about low-grade fever that a beginner should know?,"I'm sorry you're feeling unwell — I hope you get the right help quickly. I'm the VoxRelay booking and terminology assistant, so I can't give medical advice or suggest treatment. If this is urgent, call the emergency number 999 or go to the nearest emergency department. For anything non-urgent, your own doctor is the right person to ask. If it would help, I can book an interpreter for the visit — shall I?",what if it is urgent,"Currently listed as: standard requests should be submitted 24 hours ahead (how much notice you need), urgent same-day slots may be available, and recurring appointments can be booked as a full series at once — not confirmed yet, to be confirmed by the team.
+
+Source: Frequently Asked Questions"
+VX-2813-t2,runny nose,How would you explain runny nose to someone who has never heard the term before?,"I don't have that term yet — ""runny nose"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",can i cancel that,What's the booking id? (it looks like BK-…)
+VX-2850-t2,double vision,Explain double vision in simple English.,"I don't have that term yet — ""double vision"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what does that mean,"Render terms as the speaker uses them, and do not upgrade a lay word into a clinical term. If a term is unclear, ask for repetition rather than guess.
+
+Source: Glossary"
+VX-2887-t2,confusion,What terminology or context should an interpreter know about confusion?,"I don't have that term yet — ""confusion"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",tell me more,"I don't have that information — nothing in the approved material answers ""tell me more"", and I won't guess. Use Talk to a human and the team can answer it with a source."
+VX-2924-t2,frequent urination,"What is frequent urination, and what is it used for?","I don't have that term yet — ""frequent urination"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and in bengali,"I have English, Bengali and Arabic interpreters confirmed, plus 71 more languages I can request for you. Interpreting runs in both directions for any pair, for example English to Bengali and Bengali to English. Just type the language you need and I'll check it.
+
+Source: Supported Languages"
+VX-2961-t2,acid reflux,What does acid reflux mean?,"I don't have that term yet — ""acid reflux"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what about the phone,"Phone is one of the settings you can pick when booking, alongside clinic, hospital, telehealth, and video. Sessions run by video link or by phone, and the connection details are sent separately after the booking is confirmed.
+
+Source: How to Book"
+VX-2998-t2,bleeding,"Give me a short, patient-friendly explanation of bleeding.","I don't have that term yet — ""bleeding"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and for video,"VoxRelay is a remote-interpreting operations platform, and this assistant helps you with questions about it. Sessions run by video link or by phone.
+
+Source: About VoxRelay"
+VX-3035-t2,difficulty walking,Can you explain difficulty walking using everyday words?,"I don't have that term yet — ""difficulty walking"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",how much is that,"Currently listed as USD 12 per 15-minute block (USD 48 hourly equivalent), a USD 15 late-cancellation fee and a USD 25 no-show fee. These figures are not confirmed yet — they are to be confirmed by the team, so ask a human for current pricing before quoting them to a client.
+
+Source: Pricing and Payment"
+VX-3072-t2,seizure,What are the key facts about seizure that a beginner should know?,"Everything heard in a session stays in the session, and interpreters do not share session content outside the assignment except where escalation rules apply. Do not include patient names or record numbers in free-text fields.
+
+Source: Frequently Asked Questions",what if it is urgent,"Currently listed as: standard requests should be submitted 24 hours ahead (how much notice you need), urgent same-day slots may be available, and recurring appointments can be booked as a full series at once — not confirmed yet, to be confirmed by the team.
+
+Source: Frequently Asked Questions"
+VX-3109-t2,toothache,How would you explain toothache to someone who has never heard the term before?,"I don't have that term yet — ""toothache"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",can i cancel that,What's the booking id? (it looks like BK-…)
+VX-3146-t2,vaginal discharge,Explain vaginal discharge in simple English.,"I don't have that term yet — ""vaginal discharge"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what does that mean,"Render terms as the speaker uses them, and do not upgrade a lay word into a clinical term. If a term is unclear, ask for repetition rather than guess.
+
+Source: Glossary"
+VX-3183-t2,fetal movement,What terminology or context should an interpreter know about fetal movement?,"I don't have that term yet — ""fetal movement"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",tell me more,"I don't have that information — nothing in the approved material answers ""tell me more"", and I won't guess. Use Talk to a human and the team can answer it with a source."
+VX-3220-t2,pressure sore,"What is pressure sore, and what is it used for?","I don't have that term yet — ""pressure sore"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and in bengali,"I have English, Bengali and Arabic interpreters confirmed, plus 71 more languages I can request for you. Interpreting runs in both directions for any pair, for example English to Bengali and Bengali to English. Just type the language you need and I'll check it.
+
+Source: Supported Languages"
+VX-3257-t2,urinary urgency,What does urinary urgency mean?,"I don't have that term yet — ""urinary urgency"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what about the phone,"Phone is one of the settings you can pick when booking, alongside clinic, hospital, telehealth, and video. Sessions run by video link or by phone, and the connection details are sent separately after the booking is confirmed.
+
+Source: How to Book"
+VX-3294-t2,dehydration signs,"Give me a short, patient-friendly explanation of dehydration signs.","I don't have that term yet — ""dehydration signs"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and for video,"VoxRelay is a remote-interpreting operations platform, and this assistant helps you with questions about it. Sessions run by video link or by phone.
+
+Source: About VoxRelay"
+VX-3331-t2,dull pain,Can you explain dull pain using everyday words?,"I don't have that term yet — ""dull pain"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",how much is that,"Currently listed as USD 12 per 15-minute block (USD 48 hourly equivalent), a USD 15 late-cancellation fee and a USD 25 no-show fee. These figures are not confirmed yet — they are to be confirmed by the team, so ask a human for current pricing before quoting them to a client.
+
+Source: Pricing and Payment"
+VX-3368-t2,stabbing pain,What are the key facts about stabbing pain that a beginner should know?,"I don't have that information — nothing in the approved material answers ""What are the key facts about stabbing pain that a beginner should know?"", and I won't guess. Use Talk to a human and the team can answer it with a source.",what if it is urgent,"Currently listed as: standard requests should be submitted 24 hours ahead (how much notice you need), urgent same-day slots may be available, and recurring appointments can be booked as a full series at once — not confirmed yet, to be confirmed by the team.
+
+Source: Frequently Asked Questions"
+VX-3405-t2,pain radiating to the arm,How would you explain pain radiating to the arm to someone who has never heard the term before?,"I don't have that term yet — ""pain radiating to the arm"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",can i cancel that,What's the booking id? (it looks like BK-…)
+VX-3442-t2,symptom severity,Explain symptom severity in simple English.,"I don't have that term yet — ""symptom severity"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what does that mean,"Render terms as the speaker uses them, and do not upgrade a lay word into a clinical term. If a term is unclear, ask for repetition rather than guess.
+
+Source: Glossary"
+VX-3479-t2,medical red flag,What terminology or context should an interpreter know about medical red flag?,"I don't have that term yet — ""medical red flag"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",tell me more,"I don't have that information — nothing in the approved material answers ""tell me more"", and I won't guess. Use Talk to a human and the team can answer it with a source."
+VX-3516-t2,impartiality,"What is impartiality, and what is it used for?","Interpreting is a profession built on accuracy, impartiality, and confidentiality: the interpreter renders meaning between languages without adding, omitting, or shaping the message. Interpreters work across medical, legal, and community settings, consecutively or simultaneously, in person or remotely, preparing specialised vocabulary for each field and usually engaged through an agency.
+
+Source: Services",and in bengali,"I have English, Bengali and Arabic interpreters confirmed, plus 71 more languages I can request for you. Interpreting runs in both directions for any pair, for example English to Bengali and Bengali to English. Just type the language you need and I'll check it.
+
+Source: Supported Languages"
+VX-3553-t2,role boundaries,What does role boundaries mean?,"I don't have boundaries and scope written up yet — the team is still adding it, and I've logged that you asked. Nearest topics I do cover:",what about the phone,"Phone is one of the settings you can pick when booking, alongside clinic, hospital, telehealth, and video. Sessions run by video link or by phone, and the connection details are sent separately after the booking is confirmed.
+
+Source: How to Book"
+VX-3590-t2,interpreter positioning,"Give me a short, patient-friendly explanation of interpreter positioning.","Open the booking form, pick the language pair, date, time and expected duration, choose the setting (clinic, hospital, telehealth, video or phone), add the specialty and submit — you get a confirmation once an interpreter is assigned. Standard requests need 24 hours' notice; same-day slots may be available if it is urgent.
+
+Source: How to Book",and for video,"VoxRelay is a remote-interpreting operations platform, and this assistant helps you with questions about it. Sessions run by video link or by phone.
+
+Source: About VoxRelay"
+VX-3627-t2,distortion,Can you explain distortion using everyday words?,"I don't have that term yet — ""distortion"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",how much is that,"Currently listed as USD 12 per 15-minute block (USD 48 hourly equivalent), a USD 15 late-cancellation fee and a USD 25 no-show fee. These figures are not confirmed yet — they are to be confirmed by the team, so ask a human for current pricing before quoting them to a client.
+
+Source: Pricing and Payment"
+VX-3664-t2,overlapping speech,What are the key facts about overlapping speech that a beginner should know?,"I don't have that term yet — ""overlapping speech"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what if it is urgent,"Currently listed as: standard requests should be submitted 24 hours ahead (how much notice you need), urgent same-day slots may be available, and recurring appointments can be booked as a full series at once — not confirmed yet, to be confirmed by the team.
+
+Source: Frequently Asked Questions"
+VX-3701-t2,sight translation,How would you explain sight translation to someone who has never heard the term before?,"Currently listed as: sight translation is when a written document is rendered aloud in one pass.
+
+Source: Services",can i cancel that,What's the booking id? (it looks like BK-…)
+VX-3738-t2,remote interpreting,Explain remote interpreting in simple English.,"Currently listed as: sessions run by video link or by phone — the mode stays the same and only the connection changes.
+
+Source: Services",what does that mean,"Render terms as the speaker uses them, and do not upgrade a lay word into a clinical term. If a term is unclear, ask for repetition rather than guess.
+
+Source: Glossary"
+VX-3775-t2,pre-session briefing,What terminology or context should an interpreter know about pre-session briefing?,"(showing results for “content” for “context”)
+
+Everything heard in a session stays in the session, and interpreters do not share session content outside the assignment except where escalation rules apply. Do not include patient names or record numbers in free-text fields.
+
+Source: Frequently Asked Questions",tell me more,"I don't have that information — nothing in the approved material answers ""tell me more"", and I won't guess. Use Talk to a human and the team can answer it with a source."
+VX-3812-t2,minor interpreter,"What is minor interpreter, and what is it used for?","I don't have that term yet — ""minor interpreter"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and in bengali,"I have English, Bengali and Arabic interpreters confirmed, plus 71 more languages I can request for you. Interpreting runs in both directions for any pair, for example English to Bengali and Bengali to English. Just type the language you need and I'll check it.
+
+Source: Supported Languages"
+VX-3849-t2,language identification,What does language identification mean?,"I don't have that term yet — ""language identification"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what about the phone,"Phone is one of the settings you can pick when booking, alongside clinic, hospital, telehealth, and video. Sessions run by video link or by phone, and the connection details are sent separately after the booking is confirmed.
+
+Source: How to Book"
+VX-3886-t2,teach-back,"Give me a short, patient-friendly explanation of teach-back.","No refund policy is currently listed. The approved material does not say whether a refund is paid, so I won't invent one. Money back is not described anywhere in it; cancelling more than 24 hours ahead is free, the listed way to avoid a charge. Not confirmed yet — to be confirmed by the team.
+
+Source: Frequently Asked Questions",and for video,"VoxRelay is a remote-interpreting operations platform, and this assistant helps you with questions about it. Sessions run by video link or by phone.
+
+Source: About VoxRelay"
+VX-3923-t2,confidentiality exception,Can you explain confidentiality exception using everyday words?,"I don't have that term yet — ""confidentiality exception"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",how much is that,"Currently listed as: standard requests should be submitted 24 hours ahead (how much notice you need), urgent same-day slots may be available, and recurring appointments can be booked as a full series at once — not confirmed yet, to be confirmed by the team.
+
+Source: Frequently Asked Questions"
+VX-3960-t2,error correction,What are the key facts about error correction that a beginner should know?,"I don't have that information — nothing in the approved material answers ""What are the key facts about error correction that a beginner should know?"", and I won't guess. Use Talk to a human and the team can answer it with a source.",what if it is urgent,"Currently listed as: standard requests should be submitted 24 hours ahead (how much notice you need), urgent same-day slots may be available, and recurring appointments can be booked as a full series at once — not confirmed yet, to be confirmed by the team.
+
+Source: Frequently Asked Questions"
+VX-3997-t2,transparent limitation statement,How would you explain transparent limitation statement to someone who has never heard the term before?,"I don't have that term yet — ""transparent limitation statement"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",can i cancel that,What's the booking id? (it looks like BK-…)
+VX-4034-t2,idiom,Explain idiom in simple English.,"I don't have register and idioms written up yet — the team is still adding it, and I've logged that you asked. Nearest topics I do cover:",what does that mean,"Render terms as the speaker uses them, and do not upgrade a lay word into a clinical term. If a term is unclear, ask for repetition rather than guess.
+
+Source: Glossary"
+VX-4071-t2,gender identity language,What terminology or context should an interpreter know about gender identity language?,"I don't have that term yet — ""gender identity language"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",tell me more,"I don't have that information — nothing in the approved material answers ""tell me more"", and I won't guess. Use Talk to a human and the team can answer it with a source."
+VX-4108-t2,dosage interpreting,"What is dosage interpreting, and what is it used for?","I don't have that term yet — ""dosage interpreting"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and in bengali,"I have English, Bengali and Arabic interpreters confirmed, plus 71 more languages I can request for you. Interpreting runs in both directions for any pair, for example English to Bengali and Bengali to English. Just type the language you need and I'll check it.
+
+Source: Supported Languages"
+VX-4145-t2,audio quality problem,What does audio quality problem mean?,"I don't have that term yet — ""audio quality problem"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what about the phone,"Phone is one of the settings you can pick when booking, alongside clinic, hospital, telehealth, and video. Sessions run by video link or by phone, and the connection details are sent separately after the booking is confirmed.
+
+Source: How to Book"
+VX-4182-t2,interpreter competence,"Give me a short, patient-friendly explanation of interpreter competence.","Open the booking form, pick the language pair, date, time and expected duration, choose the setting (clinic, hospital, telehealth, video or phone), add the specialty and submit — you get a confirmation once an interpreter is assigned. Standard requests need 24 hours' notice; same-day slots may be available if it is urgent.
+
+Source: How to Book",and for video,"VoxRelay is a remote-interpreting operations platform, and this assistant helps you with questions about it. Sessions run by video link or by phone.
+
+Source: About VoxRelay"
+VX-4219-t2,scope of practice,Can you explain scope of practice using everyday words?,"I don't have boundaries and scope written up yet — the team is still adding it, and I've logged that you asked. Nearest topics I do cover:",how much is that,"Currently listed as USD 12 per 15-minute block (USD 48 hourly equivalent), a USD 15 late-cancellation fee and a USD 25 no-show fee. These figures are not confirmed yet — they are to be confirmed by the team, so ask a human for current pricing before quoting them to a client.
+
+Source: Pricing and Payment"
+VX-4256-t2,patient speaks in third person,What are the key facts about patient speaks in third person that a beginner should know?,"I don't have that term yet — ""patient speaks in third person"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what if it is urgent,"Currently listed as: standard requests should be submitted 24 hours ahead (how much notice you need), urgent same-day slots may be available, and recurring appointments can be booked as a full series at once — not confirmed yet, to be confirmed by the team.
+
+Source: Frequently Asked Questions"
+VX-4293-t2,multiple participants,How would you explain multiple participants to someone who has never heard the term before?,"I don't have that term yet — ""multiple participants"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",can i cancel that,What's the booking id? (it looks like BK-…)
+VX-4330-t2,sensitive examination,Explain sensitive examination in simple English.,"I don't have that term yet — ""sensitive examination"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what does that mean,"Render terms as the speaker uses them, and do not upgrade a lay word into a clinical term. If a term is unclear, ask for repetition rather than guess.
+
+Source: Glossary"
+VX-4367-t2,patient uses nonstandard grammar,What terminology or context should an interpreter know about patient uses nonstandard grammar?,"I don't have that term yet — ""patient uses nonstandard grammar"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",tell me more,"I don't have that information — nothing in the approved material answers ""tell me more"", and I won't guess. Use Talk to a human and the team can answer it with a source."
+VX-4404-t2,quality assurance,"What is quality assurance, and what is it used for?","I don't have that term yet — ""quality assurance"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and in bengali,"I have English, Bengali and Arabic interpreters confirmed, plus 71 more languages I can request for you. Interpreting runs in both directions for any pair, for example English to Bengali and Bengali to English. Just type the language you need and I'll check it.
+
+Source: Supported Languages"
+VX-4441-t2,recording an encounter,What does recording an encounter mean?,"I don't have that term yet — ""recording an encounter"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what about the phone,"Phone is one of the settings you can pick when booking, alongside clinic, hospital, telehealth, and video. Sessions run by video link or by phone, and the connection details are sent separately after the booking is confirmed.
+
+Source: How to Book"
+VX-4478-t2,language proficiency,"Give me a short, patient-friendly explanation of language proficiency.","I don't have that term yet — ""language proficiency"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and for video,"I am the VoxRelay Assistant, a chat bot that answers questions about bookings, interpreting, languages, pricing, and support. I only share what is in our knowledge base — I do not invent facts — and I can hand you to a human when I do not know something.
+
+Source: About VoxRelay"
+VX-4515-t2,interpreter preparation checklist,Can you explain interpreter preparation checklist using everyday words?,"I don't have assignment checklist written up yet — the team is still adding it, and I've logged that you asked. Nearest topics I do cover:",how much is that,"Currently listed as: standard requests should be submitted 24 hours ahead (how much notice you need), urgent same-day slots may be available, and recurring appointments can be booked as a full series at once — not confirmed yet, to be confirmed by the team.
+
+Source: Frequently Asked Questions"
+VX-4552-t2,updating contact details,What are the key facts about updating contact details that a beginner should know?,"I don't have that term yet — ""updating contact details"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what if it is urgent,"Currently listed as: standard requests should be submitted 24 hours ahead (how much notice you need), urgent same-day slots may be available, and recurring appointments can be booked as a full series at once — not confirmed yet, to be confirmed by the team.
+
+Source: Frequently Asked Questions"
+VX-4589-t2,waiting time,How would you explain waiting time to someone who has never heard the term before?,"I don't have that term yet — ""waiting time"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",can i cancel that,What's the booking id? (it looks like BK-…)
+VX-4626-t2,medication list,Explain medication list in simple English.,"I don't have that term yet — ""medication list"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what does that mean,"Render terms as the speaker uses them, and do not upgrade a lay word into a clinical term. If a term is unclear, ask for repetition rather than guess.
+
+Source: Glossary"
+VX-4663-t2,appointment reminder,What terminology or context should an interpreter know about appointment reminder?,"I don't have that term yet — ""appointment reminder"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",tell me more,"I don't have that information — nothing in the approved material answers ""tell me more"", and I won't guess. Use Talk to a human and the team can answer it with a source."
+VX-4700-t2,specialist appointment,"What is specialist appointment, and what is it used for?","I don't have that term yet — ""specialist appointment"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and in bengali,"I have English, Bengali and Arabic interpreters confirmed, plus 71 more languages I can request for you. Interpreting runs in both directions for any pair, for example English to Bengali and Bengali to English. Just type the language you need and I'll check it.
+
+Source: Supported Languages"
+VX-4737-t2,nurse call button,What does nurse call button mean?,"I don't have that term yet — ""nurse call button"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what about the phone,"Phone is one of the settings you can pick when booking, alongside clinic, hospital, telehealth, and video. Sessions run by video link or by phone, and the connection details are sent separately after the booking is confirmed.
+
+Source: How to Book"
+VX-4774-t2,arrival instructions,"Give me a short, patient-friendly explanation of arrival instructions.","I don't have that term yet — ""arrival instructions"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and for video,"VoxRelay is a remote-interpreting operations platform, and this assistant helps you with questions about it. Sessions run by video link or by phone.
+
+Source: About VoxRelay"
+VX-4811-t2,home care instructions,Can you explain home care instructions using everyday words?,"Sessions cover intake, history taking, examination, consent, orders and instructions, and discharge in a hospital communication flow. The interpreter renders everything completely and accurately and never answers clinical questions — those belong to the professional speaking.
+
+Source: Services",how much is that,"Currently listed as USD 12 per 15-minute block (USD 48 hourly equivalent), a USD 15 late-cancellation fee and a USD 25 no-show fee. These figures are not confirmed yet — they are to be confirmed by the team, so ask a human for current pricing before quoting them to a client.
+
+Source: Pricing and Payment"
+VX-4848-t2,billing department,What are the key facts about billing department that a beginner should know?,"I don't have that term yet — ""billing department"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what if it is urgent,"Currently listed as: standard requests should be submitted 24 hours ahead (how much notice you need), urgent same-day slots may be available, and recurring appointments can be booked as a full series at once — not confirmed yet, to be confirmed by the team.
+
+Source: Frequently Asked Questions"
+VX-4885-t2,hearing assistance,How would you explain hearing assistance to someone who has never heard the term before?,"I am the VoxRelay Assistant, a chat bot that answers questions about bookings, interpreting, languages, pricing, and support. I only share what is in our knowledge base — I do not invent facts — and I can hand you to a human when I do not know something.
+
+Source: About VoxRelay",can i cancel that,What's the booking id? (it looks like BK-…)
+VX-4922-t2,laboratory department,Explain laboratory department in simple English.,"I don't have that term yet — ""laboratory department"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what does that mean,"Render terms as the speaker uses them, and do not upgrade a lay word into a clinical term. If a term is unclear, ask for repetition rather than guess.
+
+Source: Glossary"
+VX-4959-t2,intensive care unit,What terminology or context should an interpreter know about intensive care unit?,"I don't have that term yet — ""intensive care unit"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",tell me more,"I don't have that information — nothing in the approved material answers ""tell me more"", and I won't guess. Use Talk to a human and the team can answer it with a source."
+VX-4996-t2,community health center,"What is community health center, and what is it used for?","I don't have that term yet — ""community health center"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and in bengali,"I have English, Bengali and Arabic interpreters confirmed, plus 71 more languages I can request for you. Interpreting runs in both directions for any pair, for example English to Bengali and Bengali to English. Just type the language you need and I'll check it.
+
+Source: Supported Languages"
+VX-5033-t2,missed appointment,What does missed appointment mean?,"Currently listed as: if nobody joins the session within 15 minutes of the start time it is recorded as a no-show and a no-show fee of USD 25 applies — not confirmed yet, to be confirmed by the team. Use the Cancel button on the booking or reply to the confirmation email with the booking reference.
+
+Source: Frequently Asked Questions",what about the phone,"Phone is one of the settings you can pick when booking, alongside clinic, hospital, telehealth, and video. Sessions run by video link or by phone, and the connection details are sent separately after the booking is confirmed.
+
+Source: How to Book"
+VX-5070-t2,discharge planner,"Give me a short, patient-friendly explanation of discharge planner.","I don't have that term yet — ""discharge planner"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and for video,"VoxRelay is a remote-interpreting operations platform, and this assistant helps you with questions about it. Sessions run by video link or by phone.
+
+Source: About VoxRelay"
+VX-5107-t2,medication instructions,Can you explain medication instructions using everyday words?,"I don't have that term yet — ""medication instructions"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",how much is that,"Currently listed as USD 12 per 15-minute block (USD 48 hourly equivalent), a USD 15 late-cancellation fee and a USD 25 no-show fee. These figures are not confirmed yet — they are to be confirmed by the team, so ask a human for current pricing before quoting them to a client.
+
+Source: Pricing and Payment"
+VX-5144-t2,pain reassessment,What are the key facts about pain reassessment that a beginner should know?,"I don't have that term yet — ""pain reassessment"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what if it is urgent,"Currently listed as: standard requests should be submitted 24 hours ahead (how much notice you need), urgent same-day slots may be available, and recurring appointments can be booked as a full series at once — not confirmed yet, to be confirmed by the team.
+
+Source: Frequently Asked Questions"
+VX-5181-t2,isolation precautions,How would you explain isolation precautions to someone who has never heard the term before?,"I don't have that term yet — ""isolation precautions"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",can i cancel that,What's the booking id? (it looks like BK-…)
+VX-5218-t2,dietary restriction,Explain dietary restriction in simple English.,"I don't have that term yet — ""dietary restriction"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what does that mean,"Render terms as the speaker uses them, and do not upgrade a lay word into a clinical term. If a term is unclear, ask for repetition rather than guess.
+
+Source: Glossary"
+VX-5255-t2,clinic directions,What terminology or context should an interpreter know about clinic directions?,"I don't have that term yet — ""clinic directions"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",tell me more,"I don't have that information — nothing in the approved material answers ""tell me more"", and I won't guess. Use Talk to a human and the team can answer it with a source."
+VX-5292-t2,active ingredient,"What is active ingredient, and what is it used for?","I don't have that term yet — ""active ingredient"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and in bengali,"I have English, Bengali and Arabic interpreters confirmed, plus 71 more languages I can request for you. Interpreting runs in both directions for any pair, for example English to Bengali and Bengali to English. Just type the language you need and I'll check it.
+
+Source: Supported Languages"
+VX-5329-t2,topical medicine,What does topical medicine mean?,"I don't have that term yet — ""topical medicine"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what about the phone,"Phone is one of the settings you can pick when booking, alongside clinic, hospital, telehealth, and video. Sessions run by video link or by phone, and the connection details are sent separately after the booking is confirmed.
+
+Source: How to Book"
+VX-5366-t2,ear drops,"Give me a short, patient-friendly explanation of ear drops.","I don't have that term yet — ""ear drops"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",and for video,"VoxRelay is a remote-interpreting operations platform, and this assistant helps you with questions about it. Sessions run by video link or by phone.
+
+Source: About VoxRelay"
+VX-5403-t2,delayed-release medicine,Can you explain delayed-release medicine using everyday words?,"I don't have that term yet — ""delayed-release medicine"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",how much is that,"Currently listed as USD 12 per 15-minute block (USD 48 hourly equivalent), a USD 15 late-cancellation fee and a USD 25 no-show fee. These figures are not confirmed yet — they are to be confirmed by the team, so ask a human for current pricing before quoting them to a client.
+
+Source: Pricing and Payment"
+VX-5440-t2,with food,What are the key facts about with food that a beginner should know?,"I don't have that information — nothing in the approved material answers ""What are the key facts about with food that a beginner should know?"", and I won't guess. Use Talk to a human and the team can answer it with a source.",what if it is urgent,"Currently listed as: standard requests should be submitted 24 hours ahead (how much notice you need), urgent same-day slots may be available, and recurring appointments can be booked as a full series at once — not confirmed yet, to be confirmed by the team.
+
+Source: Frequently Asked Questions"
+VX-5477-t2,missed dose,How would you explain missed dose to someone who has never heard the term before?,"Everything heard in a session stays in the session, and interpreters do not share session content outside the assignment except where escalation rules apply. Do not include patient names or record numbers in free-text fields.
+
+Source: Frequently Asked Questions",can i cancel that,What's the booking id? (it looks like BK-…)
+VX-5514-t2,medication list reconciliation,Explain medication list reconciliation in simple English.,"I don't have that term yet — ""medication list reconciliation"" isn't in the approved material, and I won't guess. If you meant something else, which term do you mean? The team can also answer it through Talk to a human.",what does that mean,"Render terms as the speaker uses them, and do not upgrade a lay word into a clinical term. If a term is unclear, ask for repetition rather than guess.
+
+Source: Glossary"

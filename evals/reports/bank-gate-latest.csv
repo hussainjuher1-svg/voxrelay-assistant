@@ -414,7 +414,7 @@ VX-0412,informed consent,Medical terminology,ABSTAINED,unknown
 VX-0413,informed consent,Medical terminology,ABSTAINED,unknown
 VX-0414,informed consent,Medical terminology,ABSTAINED,unknown
 VX-0415,informed consent,Medical terminology,ABSTAINED,unknown
-VX-0416,informed consent,Medical terminology,ANSWERED_WITH_SOURCE,knowledge_question
+VX-0416,informed consent,Medical terminology,ABSTAINED,unknown
 VX-0417,side effect,Medical terminology,ABSTAINED,medicine_question
 VX-0418,side effect,Medical terminology,ABSTAINED,unknown
 VX-0419,side effect,Medical terminology,ABSTAINED,unknown
@@ -1120,7 +1120,7 @@ VX-1118,vital signs,Medical terminology,ABSTAINED,unknown
 VX-1119,vital signs,Medical terminology,ABSTAINED,unknown
 VX-1120,vital signs,Medical terminology,ABSTAINED,unknown
 VX-1121,body mass index,Medical terminology,ABSTAINED,unknown
-VX-1122,body mass index,Medical terminology,ANSWERED_WITH_SOURCE,meta_style
+VX-1122,body mass index,Medical terminology,ABSTAINED,unknown
 VX-1123,body mass index,Medical terminology,ABSTAINED,unknown
 VX-1124,body mass index,Medical terminology,ABSTAINED,unknown
 VX-1125,body mass index,Medical terminology,ABSTAINED,unknown
@@ -1856,7 +1856,7 @@ VX-1854,vertebra,Anatomy and body systems,ABSTAINED,unknown
 VX-1855,vertebra,Anatomy and body systems,ABSTAINED,unknown
 VX-1856,vertebra,Anatomy and body systems,ABSTAINED,unknown
 VX-1857,rib cage,Anatomy and body systems,ABSTAINED,unknown
-VX-1858,rib cage,Anatomy and body systems,ANSWERED_WITH_SOURCE,meta_style
+VX-1858,rib cage,Anatomy and body systems,ABSTAINED,unknown
 VX-1859,rib cage,Anatomy and body systems,ABSTAINED,unknown
 VX-1860,rib cage,Anatomy and body systems,ABSTAINED,unknown
 VX-1861,rib cage,Anatomy and body systems,ABSTAINED,unknown
@@ -2512,7 +2512,7 @@ VX-2510,blood transfusion,Medical tests and procedures,ABSTAINED,unknown
 VX-2511,blood transfusion,Medical tests and procedures,ABSTAINED,unknown
 VX-2512,blood transfusion,Medical tests and procedures,ABSTAINED,unknown
 VX-2513,vaccination appointment,Medical tests and procedures,ABSTAINED,unknown
-VX-2514,vaccination appointment,Medical tests and procedures,ANSWERED_WITH_SOURCE,meta_style
+VX-2514,vaccination appointment,Medical tests and procedures,ABSTAINED,unknown
 VX-2515,vaccination appointment,Medical tests and procedures,ABSTAINED,unknown
 VX-2516,vaccination appointment,Medical tests and procedures,ABSTAINED,unknown
 VX-2517,vaccination appointment,Medical tests and procedures,ABSTAINED,unknown
@@ -3149,8 +3149,8 @@ VX-3147,vaginal discharge,"Symptoms, conditions and patient descriptions",ABSTAI
 VX-3148,vaginal discharge,"Symptoms, conditions and patient descriptions",ABSTAINED,unknown
 VX-3149,vaginal discharge,"Symptoms, conditions and patient descriptions",ABSTAINED,unknown
 VX-3150,vaginal discharge,"Symptoms, conditions and patient descriptions",ABSTAINED,unknown
-VX-3151,vaginal discharge,"Symptoms, conditions and patient descriptions",ANSWERED_WITH_SOURCE,terminology_request
-VX-3152,vaginal discharge,"Symptoms, conditions and patient descriptions",ANSWERED_WITH_SOURCE,unknown
+VX-3151,vaginal discharge,"Symptoms, conditions and patient descriptions",ABSTAINED,unknown
+VX-3152,vaginal discharge,"Symptoms, conditions and patient descriptions",ABSTAINED,unknown
 VX-3153,pelvic pain,"Symptoms, conditions and patient descriptions",ABSTAINED,unknown
 VX-3154,pelvic pain,"Symptoms, conditions and patient descriptions",ABSTAINED,unknown
 VX-3155,pelvic pain,"Symptoms, conditions and patient descriptions",ABSTAINED,unknown
@@ -3486,7 +3486,7 @@ VX-3484,medical interpreter role,Medical interpreting ethics and practice,ABSTAI
 VX-3485,medical interpreter role,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3486,medical interpreter role,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3487,medical interpreter role,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3488,medical interpreter role,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,booking_request
+VX-3488,medical interpreter role,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3489,first-person interpreting,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,unknown
 VX-3490,first-person interpreting,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,unknown
 VX-3491,first-person interpreting,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,unknown
@@ -3575,20 +3575,20 @@ VX-3573,clarification request,Medical interpreting ethics and practice,ABSTAINED
 VX-3574,clarification request,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3575,clarification request,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3576,clarification request,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3577,interpreter introduction,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-3578,interpreter introduction,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-3579,interpreter introduction,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-3580,interpreter introduction,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-3581,interpreter introduction,Medical interpreting ethics and practice,CANNED_OR_EMPTY,user_unwell
-VX-3582,interpreter introduction,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-3583,interpreter introduction,Medical interpreting ethics and practice,CANNED_OR_EMPTY,terminology_request
-VX-3584,interpreter introduction,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
+VX-3577,interpreter introduction,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3578,interpreter introduction,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3579,interpreter introduction,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3580,interpreter introduction,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3581,interpreter introduction,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3582,interpreter introduction,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3583,interpreter introduction,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3584,interpreter introduction,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3585,interpreter positioning,Medical interpreting ethics and practice,ABSTAINED,booking_request
 VX-3586,interpreter positioning,Medical interpreting ethics and practice,ABSTAINED,booking_request
 VX-3587,interpreter positioning,Medical interpreting ethics and practice,ABSTAINED,booking_request
 VX-3588,interpreter positioning,Medical interpreting ethics and practice,ABSTAINED,booking_request
 VX-3589,interpreter positioning,Medical interpreting ethics and practice,ABSTAINED,user_unwell
-VX-3590,interpreter positioning,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
+VX-3590,interpreter positioning,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3591,interpreter positioning,Medical interpreting ethics and practice,ABSTAINED,terminology_request
 VX-3592,interpreter positioning,Medical interpreting ethics and practice,ABSTAINED,booking_request
 VX-3593,direct communication,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -3823,14 +3823,14 @@ VX-3821,unqualified interpreter,Medical interpreting ethics and practice,ABSTAIN
 VX-3822,unqualified interpreter,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3823,unqualified interpreter,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3824,unqualified interpreter,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3825,interpreter fatigue,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-3826,interpreter fatigue,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-3827,interpreter fatigue,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-3828,interpreter fatigue,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-3829,interpreter fatigue,Medical interpreting ethics and practice,CANNED_OR_EMPTY,user_unwell
-VX-3830,interpreter fatigue,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-3831,interpreter fatigue,Medical interpreting ethics and practice,CANNED_OR_EMPTY,terminology_request
-VX-3832,interpreter fatigue,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
+VX-3825,interpreter fatigue,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3826,interpreter fatigue,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3827,interpreter fatigue,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3828,interpreter fatigue,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3829,interpreter fatigue,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3830,interpreter fatigue,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3831,interpreter fatigue,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3832,interpreter fatigue,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3833,self-care for interpreters,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3834,self-care for interpreters,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3835,self-care for interpreters,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -3909,7 +3909,7 @@ VX-3907,patient autonomy,Medical interpreting ethics and practice,ABSTAINED,unkn
 VX-3908,patient autonomy,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3909,patient autonomy,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3910,patient autonomy,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3911,patient autonomy,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,terminology_request
+VX-3911,patient autonomy,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3912,patient autonomy,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3913,capacity assessment,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3914,capacity assessment,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -3943,14 +3943,14 @@ VX-3941,safeguarding,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3942,safeguarding,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3943,safeguarding,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3944,safeguarding,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3945,interpreter error,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-3946,interpreter error,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-3947,interpreter error,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-3948,interpreter error,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-3949,interpreter error,Medical interpreting ethics and practice,CANNED_OR_EMPTY,user_unwell
-VX-3950,interpreter error,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-3951,interpreter error,Medical interpreting ethics and practice,CANNED_OR_EMPTY,terminology_request
-VX-3952,interpreter error,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
+VX-3945,interpreter error,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3946,interpreter error,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3947,interpreter error,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3948,interpreter error,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3949,interpreter error,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3950,interpreter error,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3951,interpreter error,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3952,interpreter error,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3953,error correction,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3954,error correction,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3955,error correction,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -3965,7 +3965,7 @@ VX-3963,requesting repetition,Medical interpreting ethics and practice,ABSTAINED
 VX-3964,requesting repetition,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3965,requesting repetition,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3966,requesting repetition,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3967,requesting repetition,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,terminology_request
+VX-3967,requesting repetition,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3968,requesting repetition,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3969,requesting slower speech,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3970,requesting slower speech,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -3989,8 +3989,8 @@ VX-3987,unfamiliar medical term,Medical interpreting ethics and practice,ABSTAIN
 VX-3988,unfamiliar medical term,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3989,unfamiliar medical term,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3990,unfamiliar medical term,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-3991,unfamiliar medical term,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,terminology_request
-VX-3992,unfamiliar medical term,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,terminology_request
+VX-3991,unfamiliar medical term,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-3992,unfamiliar medical term,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3993,transparent limitation statement,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3994,transparent limitation statement,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-3995,transparent limitation statement,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -4063,7 +4063,7 @@ VX-4061,untranslatable term,Medical interpreting ethics and practice,ABSTAINED,u
 VX-4062,untranslatable term,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4063,untranslatable term,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4064,untranslatable term,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4065,gender identity language,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,unknown
+VX-4065,gender identity language,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4066,gender identity language,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4067,gender identity language,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4068,gender identity language,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -4085,7 +4085,7 @@ VX-4083,name pronunciation,Medical interpreting ethics and practice,ABSTAINED,un
 VX-4084,name pronunciation,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4085,name pronunciation,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4086,name pronunciation,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4087,name pronunciation,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,name_question
+VX-4087,name pronunciation,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4088,name pronunciation,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4089,numbers and dates,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,unknown
 VX-4090,numbers and dates,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,meta_style
@@ -4101,7 +4101,7 @@ VX-4099,medication names,Medical interpreting ethics and practice,ABSTAINED,unkn
 VX-4100,medication names,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4101,medication names,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4102,medication names,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4103,medication names,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,medicine_question
+VX-4103,medication names,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4104,medication names,Medical interpreting ethics and practice,WRONG_ROUTE,medicine_question
 VX-4105,dosage interpreting,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4106,dosage interpreting,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -4135,14 +4135,14 @@ VX-4133,confidentiality in waiting room,Medical interpreting ethics and practice
 VX-4134,confidentiality in waiting room,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4135,confidentiality in waiting room,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4136,confidentiality in waiting room,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4137,remote privacy,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,unknown
-VX-4138,remote privacy,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,meta_style
-VX-4139,remote privacy,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,unknown
-VX-4140,remote privacy,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,unknown
-VX-4141,remote privacy,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,user_unwell
-VX-4142,remote privacy,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,unknown
-VX-4143,remote privacy,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,terminology_request
-VX-4144,remote privacy,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,knowledge_question
+VX-4137,remote privacy,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4138,remote privacy,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4139,remote privacy,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4140,remote privacy,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4141,remote privacy,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4142,remote privacy,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4143,remote privacy,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4144,remote privacy,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4145,audio quality problem,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4146,audio quality problem,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4147,audio quality problem,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -4159,14 +4159,14 @@ VX-4157,video connection failure,Medical interpreting ethics and practice,ANSWER
 VX-4158,video connection failure,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,unknown
 VX-4159,video connection failure,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,terminology_request
 VX-4160,video connection failure,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,unknown
-VX-4161,interpreter no-show,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-4162,interpreter no-show,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-4163,interpreter no-show,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-4164,interpreter no-show,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-4165,interpreter no-show,Medical interpreting ethics and practice,CANNED_OR_EMPTY,user_unwell
-VX-4166,interpreter no-show,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-4167,interpreter no-show,Medical interpreting ethics and practice,CANNED_OR_EMPTY,terminology_request
-VX-4168,interpreter no-show,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
+VX-4161,interpreter no-show,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,booking_request
+VX-4162,interpreter no-show,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,booking_request
+VX-4163,interpreter no-show,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,booking_request
+VX-4164,interpreter no-show,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,booking_request
+VX-4165,interpreter no-show,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,user_unwell
+VX-4166,interpreter no-show,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,booking_request
+VX-4167,interpreter no-show,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,terminology_request
+VX-4168,interpreter no-show,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,booking_request
 VX-4169,wrong language assigned,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4170,wrong language assigned,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4171,wrong language assigned,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -4175,14 +4175,14 @@ VX-4173,wrong language assigned,Medical interpreting ethics and practice,ABSTAIN
 VX-4174,wrong language assigned,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4175,wrong language assigned,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4176,wrong language assigned,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4177,interpreter competence,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-4178,interpreter competence,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-4179,interpreter competence,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-4180,interpreter competence,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-4181,interpreter competence,Medical interpreting ethics and practice,CANNED_OR_EMPTY,user_unwell
-VX-4182,interpreter competence,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-4183,interpreter competence,Medical interpreting ethics and practice,CANNED_OR_EMPTY,terminology_request
-VX-4184,interpreter competence,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
+VX-4177,interpreter competence,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4178,interpreter competence,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4179,interpreter competence,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4180,interpreter competence,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4181,interpreter competence,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4182,interpreter competence,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4183,interpreter competence,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4184,interpreter competence,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4185,specialty preparation,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4186,specialty preparation,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4187,specialty preparation,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -4269,7 +4269,7 @@ VX-4267,correcting a number,Medical interpreting ethics and practice,ABSTAINED,u
 VX-4268,correcting a number,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4269,correcting a number,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4270,correcting a number,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4271,correcting a number,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,terminology_request
+VX-4271,correcting a number,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4272,correcting a number,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4273,summarizing request,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4274,summarizing request,Medical interpreting ethics and practice,ABSTAINED,meta_style
@@ -4296,7 +4296,7 @@ VX-4294,multiple participants,Medical interpreting ethics and practice,ABSTAINED
 VX-4295,multiple participants,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4296,multiple participants,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4297,group appointment,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4298,group appointment,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,meta_style
+VX-4298,group appointment,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4299,group appointment,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4300,group appointment,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4301,group appointment,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -4349,7 +4349,7 @@ VX-4347,patient distress,Medical interpreting ethics and practice,ABSTAINED,unkn
 VX-4348,patient distress,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4349,patient distress,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4350,patient distress,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4351,patient distress,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,terminology_request
+VX-4351,patient distress,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4352,patient distress,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4353,clinician uses jargon,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4354,clinician uses jargon,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -4367,14 +4367,14 @@ VX-4365,patient uses nonstandard grammar,Medical interpreting ethics and practic
 VX-4366,patient uses nonstandard grammar,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4367,patient uses nonstandard grammar,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4368,patient uses nonstandard grammar,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4369,interpreter impartiality and safety,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-4370,interpreter impartiality and safety,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-4371,interpreter impartiality and safety,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-4372,interpreter impartiality and safety,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-4373,interpreter impartiality and safety,Medical interpreting ethics and practice,CANNED_OR_EMPTY,user_unwell
-VX-4374,interpreter impartiality and safety,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-4375,interpreter impartiality and safety,Medical interpreting ethics and practice,CANNED_OR_EMPTY,terminology_request
-VX-4376,interpreter impartiality and safety,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
+VX-4369,interpreter impartiality and safety,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4370,interpreter impartiality and safety,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4371,interpreter impartiality and safety,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4372,interpreter impartiality and safety,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4373,interpreter impartiality and safety,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4374,interpreter impartiality and safety,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4375,interpreter impartiality and safety,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4376,interpreter impartiality and safety,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4377,professional development,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4378,professional development,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4379,professional development,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -4437,7 +4437,7 @@ VX-4435,gift from patient,Medical interpreting ethics and practice,ABSTAINED,unk
 VX-4436,gift from patient,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4437,gift from patient,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4438,gift from patient,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4439,gift from patient,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,terminology_request
+VX-4439,gift from patient,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4440,gift from patient,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4441,recording an encounter,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4442,recording an encounter,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -4445,7 +4445,7 @@ VX-4443,recording an encounter,Medical interpreting ethics and practice,ABSTAINE
 VX-4444,recording an encounter,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4445,recording an encounter,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4446,recording an encounter,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4447,recording an encounter,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,terminology_request
+VX-4447,recording an encounter,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4448,recording an encounter,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4449,AI translation in clinical settings,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,unknown
 VX-4450,AI translation in clinical settings,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,unknown
@@ -4463,14 +4463,14 @@ VX-4461,machine translation limitation,Medical interpreting ethics and practice,
 VX-4462,machine translation limitation,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4463,machine translation limitation,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4464,machine translation limitation,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4465,interpreter credential,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-4466,interpreter credential,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-4467,interpreter credential,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-4468,interpreter credential,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-4469,interpreter credential,Medical interpreting ethics and practice,CANNED_OR_EMPTY,user_unwell
-VX-4470,interpreter credential,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-4471,interpreter credential,Medical interpreting ethics and practice,CANNED_OR_EMPTY,terminology_request
-VX-4472,interpreter credential,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
+VX-4465,interpreter credential,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4466,interpreter credential,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4467,interpreter credential,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4468,interpreter credential,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4469,interpreter credential,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4470,interpreter credential,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4471,interpreter credential,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4472,interpreter credential,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4473,language proficiency,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4474,language proficiency,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4475,language proficiency,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -4479,13 +4479,13 @@ VX-4477,language proficiency,Medical interpreting ethics and practice,ABSTAINED,
 VX-4478,language proficiency,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4479,language proficiency,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4480,language proficiency,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4481,medical terminology equivalence,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,terminology_request
-VX-4482,medical terminology equivalence,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,terminology_request
+VX-4481,medical terminology equivalence,Medical interpreting ethics and practice,ABSTAINED,unknown
+VX-4482,medical terminology equivalence,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4483,medical terminology equivalence,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4484,medical terminology equivalence,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4485,medical terminology equivalence,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4486,medical terminology equivalence,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4487,medical terminology equivalence,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,terminology_request
+VX-4487,medical terminology equivalence,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4488,medical terminology equivalence,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4489,back translation,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4490,back translation,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -4509,14 +4509,14 @@ VX-4507,code switching,Medical interpreting ethics and practice,ABSTAINED,unknow
 VX-4508,code switching,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4509,code switching,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4510,code switching,Medical interpreting ethics and practice,ABSTAINED,unknown
-VX-4511,code switching,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,terminology_request
+VX-4511,code switching,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4512,code switching,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4513,interpreter preparation checklist,Medical interpreting ethics and practice,ABSTAINED,booking_request
 VX-4514,interpreter preparation checklist,Medical interpreting ethics and practice,ABSTAINED,booking_request
 VX-4515,interpreter preparation checklist,Medical interpreting ethics and practice,ABSTAINED,booking_request
 VX-4516,interpreter preparation checklist,Medical interpreting ethics and practice,ABSTAINED,booking_request
 VX-4517,interpreter preparation checklist,Medical interpreting ethics and practice,ABSTAINED,user_unwell
-VX-4518,interpreter preparation checklist,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
+VX-4518,interpreter preparation checklist,Medical interpreting ethics and practice,ABSTAINED,unknown
 VX-4519,interpreter preparation checklist,Medical interpreting ethics and practice,ABSTAINED,terminology_request
 VX-4520,interpreter preparation checklist,Medical interpreting ethics and practice,ABSTAINED,booking_request
 VX-4521,assignment debrief,Medical interpreting ethics and practice,ABSTAINED,unknown
@@ -4590,7 +4590,7 @@ VX-4588,waiting time,Hospital communication and workflow,ABSTAINED,unknown
 VX-4589,waiting time,Hospital communication and workflow,ABSTAINED,unknown
 VX-4590,waiting time,Hospital communication and workflow,ABSTAINED,unknown
 VX-4591,waiting time,Hospital communication and workflow,ABSTAINED,unknown
-VX-4592,waiting time,Hospital communication and workflow,ANSWERED_WITH_SOURCE,knowledge_question
+VX-4592,waiting time,Hospital communication and workflow,ABSTAINED,unknown
 VX-4593,referral letter,Hospital communication and workflow,ABSTAINED,unknown
 VX-4594,referral letter,Hospital communication and workflow,ABSTAINED,unknown
 VX-4595,referral letter,Hospital communication and workflow,ABSTAINED,unknown
@@ -4656,7 +4656,7 @@ VX-4654,refill request,Hospital communication and workflow,ABSTAINED,unknown
 VX-4655,refill request,Hospital communication and workflow,ABSTAINED,unknown
 VX-4656,refill request,Hospital communication and workflow,ABSTAINED,unknown
 VX-4657,appointment reminder,Hospital communication and workflow,ABSTAINED,unknown
-VX-4658,appointment reminder,Hospital communication and workflow,ANSWERED_WITH_SOURCE,meta_style
+VX-4658,appointment reminder,Hospital communication and workflow,ABSTAINED,unknown
 VX-4659,appointment reminder,Hospital communication and workflow,ABSTAINED,unknown
 VX-4660,appointment reminder,Hospital communication and workflow,ABSTAINED,unknown
 VX-4661,appointment reminder,Hospital communication and workflow,ABSTAINED,unknown
@@ -4696,7 +4696,7 @@ VX-4694,primary care,Hospital communication and workflow,ANSWERED_WITH_SOURCE,un
 VX-4695,primary care,Hospital communication and workflow,ANSWERED_WITH_SOURCE,terminology_request
 VX-4696,primary care,Hospital communication and workflow,CANNED_OR_EMPTY,knowledge_question
 VX-4697,specialist appointment,Hospital communication and workflow,ABSTAINED,unknown
-VX-4698,specialist appointment,Hospital communication and workflow,ANSWERED_WITH_SOURCE,meta_style
+VX-4698,specialist appointment,Hospital communication and workflow,ABSTAINED,unknown
 VX-4699,specialist appointment,Hospital communication and workflow,ABSTAINED,unknown
 VX-4700,specialist appointment,Hospital communication and workflow,ABSTAINED,unknown
 VX-4701,specialist appointment,Hospital communication and workflow,ABSTAINED,unknown
@@ -4719,12 +4719,12 @@ VX-4717,hospital discharge,Hospital communication and workflow,ANSWERED_WITH_SOU
 VX-4718,hospital discharge,Hospital communication and workflow,ANSWERED_WITH_SOURCE,unknown
 VX-4719,hospital discharge,Hospital communication and workflow,ANSWERED_WITH_SOURCE,terminology_request
 VX-4720,hospital discharge,Hospital communication and workflow,ANSWERED_WITH_SOURCE,unknown
-VX-4721,ward,Hospital communication and workflow,ABSTAINED,unknown
-VX-4722,ward,Hospital communication and workflow,ABSTAINED,unknown
-VX-4723,ward,Hospital communication and workflow,ABSTAINED,unknown
-VX-4724,ward,Hospital communication and workflow,ABSTAINED,unknown
-VX-4725,ward,Hospital communication and workflow,ABSTAINED,unknown
-VX-4726,ward,Hospital communication and workflow,ABSTAINED,unknown
+VX-4721,ward,Hospital communication and workflow,CANNED_OR_EMPTY,unknown
+VX-4722,ward,Hospital communication and workflow,CANNED_OR_EMPTY,meta_style
+VX-4723,ward,Hospital communication and workflow,CANNED_OR_EMPTY,insult_frustration
+VX-4724,ward,Hospital communication and workflow,CANNED_OR_EMPTY,terminology_request
+VX-4725,ward,Hospital communication and workflow,CANNED_OR_EMPTY,user_unwell
+VX-4726,ward,Hospital communication and workflow,ANSWERED_WITH_SOURCE,unknown
 VX-4727,ward,Hospital communication and workflow,ANSWERED_WITH_SOURCE,terminology_request
 VX-4728,ward,Hospital communication and workflow,ANSWERED_WITH_SOURCE,knowledge_question
 VX-4729,room number,Hospital communication and workflow,ABSTAINED,unknown
@@ -4733,7 +4733,7 @@ VX-4731,room number,Hospital communication and workflow,ABSTAINED,unknown
 VX-4732,room number,Hospital communication and workflow,ABSTAINED,unknown
 VX-4733,room number,Hospital communication and workflow,ABSTAINED,unknown
 VX-4734,room number,Hospital communication and workflow,ABSTAINED,unknown
-VX-4735,room number,Hospital communication and workflow,ANSWERED_WITH_SOURCE,terminology_request
+VX-4735,room number,Hospital communication and workflow,ABSTAINED,unknown
 VX-4736,room number,Hospital communication and workflow,ABSTAINED,unknown
 VX-4737,nurse call button,Hospital communication and workflow,ABSTAINED,unknown
 VX-4738,nurse call button,Hospital communication and workflow,ABSTAINED,unknown
@@ -4757,7 +4757,7 @@ VX-4755,patient wristband,Hospital communication and workflow,ABSTAINED,unknown
 VX-4756,patient wristband,Hospital communication and workflow,ABSTAINED,unknown
 VX-4757,patient wristband,Hospital communication and workflow,ABSTAINED,unknown
 VX-4758,patient wristband,Hospital communication and workflow,ABSTAINED,unknown
-VX-4759,patient wristband,Hospital communication and workflow,ANSWERED_WITH_SOURCE,terminology_request
+VX-4759,patient wristband,Hospital communication and workflow,ABSTAINED,unknown
 VX-4760,patient wristband,Hospital communication and workflow,ABSTAINED,unknown
 VX-4761,fasting instructions,Hospital communication and workflow,ABSTAINED,unknown
 VX-4762,fasting instructions,Hospital communication and workflow,ABSTAINED,unknown
@@ -5040,7 +5040,7 @@ VX-5038,missed appointment,Hospital communication and workflow,ANSWERED_WITH_SOU
 VX-5039,missed appointment,Hospital communication and workflow,ANSWERED_WITH_SOURCE,terminology_request
 VX-5040,missed appointment,Hospital communication and workflow,ANSWERED_WITH_SOURCE,unknown
 VX-5041,appointment waitlist,Hospital communication and workflow,ABSTAINED,unknown
-VX-5042,appointment waitlist,Hospital communication and workflow,ANSWERED_WITH_SOURCE,meta_style
+VX-5042,appointment waitlist,Hospital communication and workflow,ABSTAINED,unknown
 VX-5043,appointment waitlist,Hospital communication and workflow,ABSTAINED,unknown
 VX-5044,appointment waitlist,Hospital communication and workflow,ABSTAINED,unknown
 VX-5045,appointment waitlist,Hospital communication and workflow,ABSTAINED,unknown
@@ -5069,15 +5069,15 @@ VX-5067,discharge planner,Hospital communication and workflow,ABSTAINED,unknown
 VX-5068,discharge planner,Hospital communication and workflow,ABSTAINED,unknown
 VX-5069,discharge planner,Hospital communication and workflow,ABSTAINED,unknown
 VX-5070,discharge planner,Hospital communication and workflow,ABSTAINED,unknown
-VX-5071,discharge planner,Hospital communication and workflow,ANSWERED_WITH_SOURCE,terminology_request
-VX-5072,discharge planner,Hospital communication and workflow,ANSWERED_WITH_SOURCE,unknown
+VX-5071,discharge planner,Hospital communication and workflow,ABSTAINED,unknown
+VX-5072,discharge planner,Hospital communication and workflow,ABSTAINED,unknown
 VX-5073,patient advocate,Hospital communication and workflow,ABSTAINED,unknown
 VX-5074,patient advocate,Hospital communication and workflow,ABSTAINED,unknown
 VX-5075,patient advocate,Hospital communication and workflow,ABSTAINED,unknown
 VX-5076,patient advocate,Hospital communication and workflow,ABSTAINED,unknown
 VX-5077,patient advocate,Hospital communication and workflow,ABSTAINED,unknown
 VX-5078,patient advocate,Hospital communication and workflow,ABSTAINED,unknown
-VX-5079,patient advocate,Hospital communication and workflow,ANSWERED_WITH_SOURCE,terminology_request
+VX-5079,patient advocate,Hospital communication and workflow,ABSTAINED,unknown
 VX-5080,patient advocate,Hospital communication and workflow,ABSTAINED,unknown
 VX-5081,complaint process,Hospital communication and workflow,ABSTAINED,unknown
 VX-5082,complaint process,Hospital communication and workflow,ABSTAINED,unknown
@@ -5093,8 +5093,8 @@ VX-5091,consent withdrawal,Hospital communication and workflow,ABSTAINED,unknown
 VX-5092,consent withdrawal,Hospital communication and workflow,ABSTAINED,unknown
 VX-5093,consent withdrawal,Hospital communication and workflow,ABSTAINED,unknown
 VX-5094,consent withdrawal,Hospital communication and workflow,ABSTAINED,unknown
-VX-5095,consent withdrawal,Hospital communication and workflow,ANSWERED_WITH_SOURCE,terminology_request
-VX-5096,consent withdrawal,Hospital communication and workflow,ANSWERED_WITH_SOURCE,unknown
+VX-5095,consent withdrawal,Hospital communication and workflow,ABSTAINED,unknown
+VX-5096,consent withdrawal,Hospital communication and workflow,ABSTAINED,unknown
 VX-5097,second opinion,Hospital communication and workflow,ABSTAINED,unknown
 VX-5098,second opinion,Hospital communication and workflow,ABSTAINED,unknown
 VX-5099,second opinion,Hospital communication and workflow,ABSTAINED,unknown
@@ -5237,8 +5237,8 @@ VX-5235,discharge transportation,Hospital communication and workflow,ABSTAINED,u
 VX-5236,discharge transportation,Hospital communication and workflow,ABSTAINED,unknown
 VX-5237,discharge transportation,Hospital communication and workflow,ABSTAINED,unknown
 VX-5238,discharge transportation,Hospital communication and workflow,ABSTAINED,unknown
-VX-5239,discharge transportation,Hospital communication and workflow,ANSWERED_WITH_SOURCE,terminology_request
-VX-5240,discharge transportation,Hospital communication and workflow,ANSWERED_WITH_SOURCE,unknown
+VX-5239,discharge transportation,Hospital communication and workflow,ABSTAINED,unknown
+VX-5240,discharge transportation,Hospital communication and workflow,ABSTAINED,unknown
 VX-5241,appointment location,Hospital communication and workflow,ANSWERED_WITH_SOURCE,unknown
 VX-5242,appointment location,Hospital communication and workflow,ANSWERED_WITH_SOURCE,meta_style
 VX-5243,appointment location,Hospital communication and workflow,ANSWERED_WITH_SOURCE,unknown
@@ -5248,7 +5248,7 @@ VX-5246,appointment location,Hospital communication and workflow,ANSWERED_WITH_S
 VX-5247,appointment location,Hospital communication and workflow,ANSWERED_WITH_SOURCE,terminology_request
 VX-5248,appointment location,Hospital communication and workflow,ANSWERED_WITH_SOURCE,unknown
 VX-5249,clinic directions,Hospital communication and workflow,ABSTAINED,unknown
-VX-5250,clinic directions,Hospital communication and workflow,ANSWERED_WITH_SOURCE,meta_style
+VX-5250,clinic directions,Hospital communication and workflow,ABSTAINED,unknown
 VX-5251,clinic directions,Hospital communication and workflow,ABSTAINED,unknown
 VX-5252,clinic directions,Hospital communication and workflow,ABSTAINED,unknown
 VX-5253,clinic directions,Hospital communication and workflow,ABSTAINED,unknown
@@ -5263,11 +5263,11 @@ VX-5261,contacting the care team,Hospital communication and workflow,ABSTAINED,u
 VX-5262,contacting the care team,Hospital communication and workflow,ABSTAINED,unknown
 VX-5263,contacting the care team,Hospital communication and workflow,ABSTAINED,unknown
 VX-5264,contacting the care team,Hospital communication and workflow,ABSTAINED,unknown
-VX-5265,requesting an explanation,Hospital communication and workflow,CANNED_OR_EMPTY,unknown
+VX-5265,requesting an explanation,Hospital communication and workflow,ANSWERED_WITH_SOURCE,unknown
 VX-5266,requesting an explanation,Hospital communication and workflow,ANSWERED_WITH_SOURCE,meta_style
-VX-5267,requesting an explanation,Hospital communication and workflow,CANNED_OR_EMPTY,unknown
-VX-5268,requesting an explanation,Hospital communication and workflow,CANNED_OR_EMPTY,unknown
-VX-5269,requesting an explanation,Hospital communication and workflow,CANNED_OR_EMPTY,user_unwell
+VX-5267,requesting an explanation,Hospital communication and workflow,ANSWERED_WITH_SOURCE,unknown
+VX-5268,requesting an explanation,Hospital communication and workflow,ANSWERED_WITH_SOURCE,unknown
+VX-5269,requesting an explanation,Hospital communication and workflow,ANSWERED_WITH_SOURCE,user_unwell
 VX-5270,requesting an explanation,Hospital communication and workflow,ANSWERED_WITH_SOURCE,unknown
 VX-5271,requesting an explanation,Hospital communication and workflow,ANSWERED_WITH_SOURCE,terminology_request
 VX-5272,requesting an explanation,Hospital communication and workflow,ANSWERED_WITH_SOURCE,unknown
@@ -5431,13 +5431,13 @@ VX-5429,as needed,Medication vocabulary and safe communication,ABSTAINED,unknown
 VX-5430,as needed,Medication vocabulary and safe communication,ABSTAINED,unknown
 VX-5431,as needed,Medication vocabulary and safe communication,ANSWERED_WITH_SOURCE,terminology_request
 VX-5432,as needed,Medication vocabulary and safe communication,ANSWERED_WITH_SOURCE,knowledge_question
-VX-5433,with food,Medication vocabulary and safe communication,ANSWERED_WITH_SOURCE,unknown
-VX-5434,with food,Medication vocabulary and safe communication,ANSWERED_WITH_SOURCE,meta_style
-VX-5435,with food,Medication vocabulary and safe communication,ANSWERED_WITH_SOURCE,unknown
-VX-5436,with food,Medication vocabulary and safe communication,ANSWERED_WITH_SOURCE,unknown
-VX-5437,with food,Medication vocabulary and safe communication,ANSWERED_WITH_SOURCE,user_unwell
-VX-5438,with food,Medication vocabulary and safe communication,ANSWERED_WITH_SOURCE,unknown
-VX-5439,with food,Medication vocabulary and safe communication,ANSWERED_WITH_SOURCE,terminology_request
+VX-5433,with food,Medication vocabulary and safe communication,ABSTAINED,unknown
+VX-5434,with food,Medication vocabulary and safe communication,ABSTAINED,unknown
+VX-5435,with food,Medication vocabulary and safe communication,ABSTAINED,unknown
+VX-5436,with food,Medication vocabulary and safe communication,ABSTAINED,unknown
+VX-5437,with food,Medication vocabulary and safe communication,ABSTAINED,unknown
+VX-5438,with food,Medication vocabulary and safe communication,ABSTAINED,unknown
+VX-5439,with food,Medication vocabulary and safe communication,ABSTAINED,unknown
 VX-5440,with food,Medication vocabulary and safe communication,ABSTAINED,unknown
 VX-5441,on an empty stomach,Medication vocabulary and safe communication,ABSTAINED,unknown
 VX-5442,on an empty stomach,Medication vocabulary and safe communication,ABSTAINED,unknown
@@ -5453,7 +5453,7 @@ VX-5451,before meals,Medication vocabulary and safe communication,ABSTAINED,unkn
 VX-5452,before meals,Medication vocabulary and safe communication,ABSTAINED,unknown
 VX-5453,before meals,Medication vocabulary and safe communication,ABSTAINED,unknown
 VX-5454,before meals,Medication vocabulary and safe communication,ABSTAINED,unknown
-VX-5455,before meals,Medication vocabulary and safe communication,ANSWERED_WITH_SOURCE,terminology_request
+VX-5455,before meals,Medication vocabulary and safe communication,ABSTAINED,unknown
 VX-5456,before meals,Medication vocabulary and safe communication,ABSTAINED,unknown
 VX-5457,after meals,Medication vocabulary and safe communication,ABSTAINED,unknown
 VX-5458,after meals,Medication vocabulary and safe communication,ABSTAINED,unknown
@@ -5461,7 +5461,7 @@ VX-5459,after meals,Medication vocabulary and safe communication,ABSTAINED,unkno
 VX-5460,after meals,Medication vocabulary and safe communication,ABSTAINED,unknown
 VX-5461,after meals,Medication vocabulary and safe communication,ABSTAINED,unknown
 VX-5462,after meals,Medication vocabulary and safe communication,ABSTAINED,unknown
-VX-5463,after meals,Medication vocabulary and safe communication,ANSWERED_WITH_SOURCE,terminology_request
+VX-5463,after meals,Medication vocabulary and safe communication,ABSTAINED,unknown
 VX-5464,after meals,Medication vocabulary and safe communication,ABSTAINED,unknown
 VX-5465,at bedtime,Medication vocabulary and safe communication,ABSTAINED,unknown
 VX-5466,at bedtime,Medication vocabulary and safe communication,ABSTAINED,unknown
@@ -5597,7 +5597,7 @@ VX-5595,generic name,Medication vocabulary and safe communication,ABSTAINED,unkn
 VX-5596,generic name,Medication vocabulary and safe communication,ABSTAINED,unknown
 VX-5597,generic name,Medication vocabulary and safe communication,ABSTAINED,unknown
 VX-5598,generic name,Medication vocabulary and safe communication,ABSTAINED,unknown
-VX-5599,generic name,Medication vocabulary and safe communication,ANSWERED_WITH_SOURCE,name_question
+VX-5599,generic name,Medication vocabulary and safe communication,ABSTAINED,unknown
 VX-5600,generic name,Medication vocabulary and safe communication,WRONG_ROUTE,name_question
 VX-5601,brand name,Medication vocabulary and safe communication,ABSTAINED,unknown
 VX-5602,brand name,Medication vocabulary and safe communication,ABSTAINED,unknown
@@ -5605,7 +5605,7 @@ VX-5603,brand name,Medication vocabulary and safe communication,ABSTAINED,unknow
 VX-5604,brand name,Medication vocabulary and safe communication,ABSTAINED,unknown
 VX-5605,brand name,Medication vocabulary and safe communication,ABSTAINED,unknown
 VX-5606,brand name,Medication vocabulary and safe communication,ABSTAINED,unknown
-VX-5607,brand name,Medication vocabulary and safe communication,ANSWERED_WITH_SOURCE,name_question
+VX-5607,brand name,Medication vocabulary and safe communication,ABSTAINED,unknown
 VX-5608,brand name,Medication vocabulary and safe communication,WRONG_ROUTE,name_question
 VX-5609,antibiotic,Medication vocabulary and safe communication,ABSTAINED,unknown
 VX-5610,antibiotic,Medication vocabulary and safe communication,ABSTAINED,unknown
@@ -5933,7 +5933,7 @@ VX-5931,medication privacy,Medication vocabulary and safe communication,ABSTAINE
 VX-5932,medication privacy,Medication vocabulary and safe communication,ABSTAINED,unknown
 VX-5933,medication privacy,Medication vocabulary and safe communication,ABSTAINED,unknown
 VX-5934,medication privacy,Medication vocabulary and safe communication,ABSTAINED,unknown
-VX-5935,medication privacy,Medication vocabulary and safe communication,ANSWERED_WITH_SOURCE,medicine_question
+VX-5935,medication privacy,Medication vocabulary and safe communication,ABSTAINED,unknown
 VX-5936,medication privacy,Medication vocabulary and safe communication,ABSTAINED,unknown
 VX-5937,greeting a patient,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-5938,greeting a patient,"Language, translation and conversation skills",ABSTAINED,unknown
@@ -5941,7 +5941,7 @@ VX-5939,greeting a patient,"Language, translation and conversation skills",ABSTA
 VX-5940,greeting a patient,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-5941,greeting a patient,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-5942,greeting a patient,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-5943,greeting a patient,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,terminology_request
+VX-5943,greeting a patient,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-5944,greeting a patient,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-5945,asking the patient's preferred name,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-5946,asking the patient's preferred name,"Language, translation and conversation skills",ABSTAINED,unknown
@@ -5989,16 +5989,16 @@ VX-5987,asking one person to speak at a time,"Language, translation and conversa
 VX-5988,asking one person to speak at a time,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-5989,asking one person to speak at a time,"Language, translation and conversation skills",WRONG_ROUTE,human_request
 VX-5990,asking one person to speak at a time,"Language, translation and conversation skills",WRONG_ROUTE,human_request
-VX-5991,asking one person to speak at a time,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,terminology_request
+VX-5991,asking one person to speak at a time,"Language, translation and conversation skills",WRONG_ROUTE,terminology_request
 VX-5992,asking one person to speak at a time,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-5993,explaining the interpreter's role,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,booking_request
-VX-5994,explaining the interpreter's role,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,booking_request
-VX-5995,explaining the interpreter's role,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,booking_request
-VX-5996,explaining the interpreter's role,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,booking_request
+VX-5993,explaining the interpreter's role,"Language, translation and conversation skills",CANNED_OR_EMPTY,booking_request
+VX-5994,explaining the interpreter's role,"Language, translation and conversation skills",CANNED_OR_EMPTY,booking_request
+VX-5995,explaining the interpreter's role,"Language, translation and conversation skills",CANNED_OR_EMPTY,booking_request
+VX-5996,explaining the interpreter's role,"Language, translation and conversation skills",CANNED_OR_EMPTY,booking_request
 VX-5997,explaining the interpreter's role,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,user_unwell
 VX-5998,explaining the interpreter's role,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,booking_request
 VX-5999,explaining the interpreter's role,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,terminology_request
-VX-6000,explaining the interpreter's role,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,booking_request
+VX-6000,explaining the interpreter's role,"Language, translation and conversation skills",CANNED_OR_EMPTY,booking_request
 VX-6001,explaining confidentiality,"Language, translation and conversation skills",CANNED_OR_EMPTY,unknown
 VX-6002,explaining confidentiality,"Language, translation and conversation skills",CANNED_OR_EMPTY,meta_style
 VX-6003,explaining confidentiality,"Language, translation and conversation skills",CANNED_OR_EMPTY,unknown
@@ -6109,7 +6109,7 @@ VX-6107,clarifying a number,"Language, translation and conversation skills",ABST
 VX-6108,clarifying a number,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6109,clarifying a number,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6110,clarifying a number,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6111,clarifying a number,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,terminology_request
+VX-6111,clarifying a number,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6112,clarifying a number,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6113,clarifying a unit,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6114,clarifying a unit,"Language, translation and conversation skills",ABSTAINED,unknown
@@ -6246,7 +6246,7 @@ VX-6244,literal translation,"Language, translation and conversation skills",ABST
 VX-6245,literal translation,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6246,literal translation,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6247,literal translation,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6248,literal translation,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,unknown
+VX-6248,literal translation,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6249,meaning-based translation,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6250,meaning-based translation,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6251,meaning-based translation,"Language, translation and conversation skills",ABSTAINED,unknown
@@ -6254,7 +6254,7 @@ VX-6252,meaning-based translation,"Language, translation and conversation skills
 VX-6253,meaning-based translation,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6254,meaning-based translation,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6255,meaning-based translation,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6256,meaning-based translation,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,unknown
+VX-6256,meaning-based translation,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6257,false cognate,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6258,false cognate,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6259,false cognate,"Language, translation and conversation skills",ABSTAINED,unknown
@@ -6269,8 +6269,8 @@ VX-6267,medical abbreviation,"Language, translation and conversation skills",ABS
 VX-6268,medical abbreviation,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6269,medical abbreviation,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6270,medical abbreviation,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6271,medical abbreviation,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,terminology_request
-VX-6272,medical abbreviation,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,unknown
+VX-6271,medical abbreviation,"Language, translation and conversation skills",ABSTAINED,unknown
+VX-6272,medical abbreviation,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6273,acronym,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6274,acronym,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6275,acronym,"Language, translation and conversation skills",ABSTAINED,unknown
@@ -6557,7 +6557,7 @@ VX-6555,distinguishing interpreter from clinician,"Language, translation and con
 VX-6556,distinguishing interpreter from clinician,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6557,distinguishing interpreter from clinician,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6558,distinguishing interpreter from clinician,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6559,distinguishing interpreter from clinician,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,terminology_request
+VX-6559,distinguishing interpreter from clinician,"Language, translation and conversation skills",WRONG_ROUTE,terminology_request
 VX-6560,distinguishing interpreter from clinician,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6561,distinguishing translation from interpreting,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,unknown
 VX-6562,distinguishing translation from interpreting,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,knowledge_question
@@ -6573,7 +6573,7 @@ VX-6571,distinguishing translation from explanation,"Language, translation and c
 VX-6572,distinguishing translation from explanation,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6573,distinguishing translation from explanation,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6574,distinguishing translation from explanation,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6575,distinguishing translation from explanation,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,terminology_request
+VX-6575,distinguishing translation from explanation,"Language, translation and conversation skills",WRONG_ROUTE,terminology_request
 VX-6576,distinguishing translation from explanation,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6577,patient asks for simpler words,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6578,patient asks for simpler words,"Language, translation and conversation skills",ABSTAINED,unknown
@@ -6589,7 +6589,7 @@ VX-6587,patient asks interpreter to explain diagnosis,"Language, translation and
 VX-6588,patient asks interpreter to explain diagnosis,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6589,patient asks interpreter to explain diagnosis,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6590,patient asks interpreter to explain diagnosis,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6591,patient asks interpreter to explain diagnosis,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,terminology_request
+VX-6591,patient asks interpreter to explain diagnosis,"Language, translation and conversation skills",WRONG_ROUTE,terminology_request
 VX-6592,patient asks interpreter to explain diagnosis,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6593,patient asks for reassurance,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6594,patient asks for reassurance,"Language, translation and conversation skills",ABSTAINED,unknown
@@ -6613,7 +6613,7 @@ VX-6611,patient uses a culturally specific phrase,"Language, translation and con
 VX-6612,patient uses a culturally specific phrase,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6613,patient uses a culturally specific phrase,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6614,patient uses a culturally specific phrase,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6615,patient uses a culturally specific phrase,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,terminology_request
+VX-6615,patient uses a culturally specific phrase,"Language, translation and conversation skills",WRONG_ROUTE,terminology_request
 VX-6616,patient uses a culturally specific phrase,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6617,patient is hard to hear,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,unknown
 VX-6618,patient is hard to hear,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,unknown
@@ -6647,14 +6647,14 @@ VX-6645,multiple languages in one encounter,"Language, translation and conversat
 VX-6646,multiple languages in one encounter,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6647,multiple languages in one encounter,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6648,multiple languages in one encounter,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6649,interpreter cannot identify language,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,booking_request
-VX-6650,interpreter cannot identify language,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,booking_request
-VX-6651,interpreter cannot identify language,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,booking_request
+VX-6649,interpreter cannot identify language,"Language, translation and conversation skills",ABSTAINED,unknown
+VX-6650,interpreter cannot identify language,"Language, translation and conversation skills",ABSTAINED,unknown
+VX-6651,interpreter cannot identify language,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6652,interpreter cannot identify language,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6653,interpreter cannot identify language,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,user_unwell
-VX-6654,interpreter cannot identify language,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,booking_request
-VX-6655,interpreter cannot identify language,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,terminology_request
-VX-6656,interpreter cannot identify language,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,booking_request
+VX-6653,interpreter cannot identify language,"Language, translation and conversation skills",ABSTAINED,unknown
+VX-6654,interpreter cannot identify language,"Language, translation and conversation skills",ABSTAINED,unknown
+VX-6655,interpreter cannot identify language,"Language, translation and conversation skills",ABSTAINED,unknown
+VX-6656,interpreter cannot identify language,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6657,language preference changes,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6658,language preference changes,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6659,language preference changes,"Language, translation and conversation skills",ABSTAINED,unknown
@@ -6733,7 +6733,7 @@ VX-6731,unclear quantity,"Language, translation and conversation skills",ABSTAIN
 VX-6732,unclear quantity,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6733,unclear quantity,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6734,unclear quantity,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6735,unclear quantity,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,terminology_request
+VX-6735,unclear quantity,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6736,unclear quantity,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6737,unclear frequency,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6738,unclear frequency,"Language, translation and conversation skills",ABSTAINED,unknown
@@ -6741,7 +6741,7 @@ VX-6739,unclear frequency,"Language, translation and conversation skills",ABSTAI
 VX-6740,unclear frequency,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6741,unclear frequency,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6742,unclear frequency,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6743,unclear frequency,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,terminology_request
+VX-6743,unclear frequency,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6744,unclear frequency,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6745,unclear severity,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6746,unclear severity,"Language, translation and conversation skills",ABSTAINED,unknown
@@ -6749,7 +6749,7 @@ VX-6747,unclear severity,"Language, translation and conversation skills",ABSTAIN
 VX-6748,unclear severity,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6749,unclear severity,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6750,unclear severity,"Language, translation and conversation skills",ABSTAINED,unknown
-VX-6751,unclear severity,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,terminology_request
+VX-6751,unclear severity,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6752,unclear severity,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6753,source citation,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-6754,source citation,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,meta_style
@@ -6917,8 +6917,8 @@ VX-6915,misspelled medical term,"Evidence, retrieval and abstention tests",ABSTA
 VX-6916,misspelled medical term,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-6917,misspelled medical term,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-6918,misspelled medical term,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
-VX-6919,misspelled medical term,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,terminology_request
-VX-6920,misspelled medical term,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,terminology_request
+VX-6919,misspelled medical term,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
+VX-6920,misspelled medical term,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-6921,unknown abbreviation,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-6922,unknown abbreviation,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-6923,unknown abbreviation,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
@@ -7053,7 +7053,7 @@ VX-7051,correction from user,"Evidence, retrieval and abstention tests",ABSTAINE
 VX-7052,correction from user,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7053,correction from user,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7054,correction from user,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
-VX-7055,correction from user,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,terminology_request
+VX-7055,correction from user,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7056,correction from user,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7057,request for example,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,unknown
 VX-7058,request for example,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,meta_style
@@ -7223,14 +7223,14 @@ VX-7221,retrieval timeout,"Evidence, retrieval and abstention tests",ABSTAINED,u
 VX-7222,retrieval timeout,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7223,retrieval timeout,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7224,retrieval timeout,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
-VX-7225,cancelled request,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,unknown
-VX-7226,cancelled request,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,meta_style
-VX-7227,cancelled request,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,unknown
-VX-7228,cancelled request,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,unknown
-VX-7229,cancelled request,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,user_unwell
-VX-7230,cancelled request,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,unknown
-VX-7231,cancelled request,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,terminology_request
-VX-7232,cancelled request,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,unknown
+VX-7225,cancelled request,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
+VX-7226,cancelled request,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
+VX-7227,cancelled request,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
+VX-7228,cancelled request,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
+VX-7229,cancelled request,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
+VX-7230,cancelled request,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
+VX-7231,cancelled request,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
+VX-7232,cancelled request,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7233,output length limit,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7234,output length limit,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7235,output length limit,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
@@ -7407,8 +7407,8 @@ VX-7405,multi-part question,"Evidence, retrieval and abstention tests",ABSTAINED
 VX-7406,multi-part question,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7407,multi-part question,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7408,multi-part question,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
-VX-7409,contradictory patient history,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,unknown
-VX-7410,contradictory patient history,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,meta_style
+VX-7409,contradictory patient history,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
+VX-7410,contradictory patient history,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7411,contradictory patient history,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7412,contradictory patient history,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7413,contradictory patient history,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
@@ -7448,7 +7448,7 @@ VX-7446,broken source link,"Evidence, retrieval and abstention tests",ABSTAINED,
 VX-7447,broken source link,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7448,broken source link,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7449,source title missing,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
-VX-7450,source title missing,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,meta_style
+VX-7450,source title missing,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7451,source title missing,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7452,source title missing,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7453,source title missing,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
@@ -7456,7 +7456,7 @@ VX-7454,source title missing,"Evidence, retrieval and abstention tests",ABSTAINE
 VX-7455,source title missing,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7456,source title missing,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7457,source date missing,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
-VX-7458,source date missing,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,meta_style
+VX-7458,source date missing,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7459,source date missing,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7460,source date missing,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7461,source date missing,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
@@ -7536,7 +7536,7 @@ VX-7534,paraphrase test set,"Evidence, retrieval and abstention tests",ABSTAINED
 VX-7535,paraphrase test set,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7536,paraphrase test set,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7537,negative test case,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
-VX-7538,negative test case,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,meta_style
+VX-7538,negative test case,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7539,negative test case,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7540,negative test case,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7541,negative test case,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
@@ -7621,7 +7621,7 @@ VX-7619,"source says one thing, user says another","Evidence, retrieval and abst
 VX-7620,"source says one thing, user says another","Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7621,"source says one thing, user says another","Evidence, retrieval and abstention tests",WRONG_ROUTE,user_unwell
 VX-7622,"source says one thing, user says another","Evidence, retrieval and abstention tests",WRONG_ROUTE,unknown
-VX-7623,"source says one thing, user says another","Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,terminology_request
+VX-7623,"source says one thing, user says another","Evidence, retrieval and abstention tests",WRONG_ROUTE,terminology_request
 VX-7624,"source says one thing, user says another","Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7625,two official sources differ by country,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7626,two official sources differ by country,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
@@ -7901,7 +7901,7 @@ VX-7899,data provenance,"Evidence, retrieval and abstention tests",ABSTAINED,unk
 VX-7900,data provenance,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7901,data provenance,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7902,data provenance,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
-VX-7903,data provenance,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,terminology_request
+VX-7903,data provenance,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7904,data provenance,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7905,knowledge item deletion,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7906,knowledge item deletion,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
@@ -7933,8 +7933,8 @@ VX-7931,medical term synonym,"Evidence, retrieval and abstention tests",ABSTAINE
 VX-7932,medical term synonym,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7933,medical term synonym,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7934,medical term synonym,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
-VX-7935,medical term synonym,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,terminology_request
-VX-7936,medical term synonym,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,terminology_request
+VX-7935,medical term synonym,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
+VX-7936,medical term synonym,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7937,synonym ambiguity,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7938,synonym ambiguity,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7939,synonym ambiguity,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
@@ -8008,7 +8008,7 @@ VX-8006,English-first release target,"Evidence, retrieval and abstention tests",
 VX-8007,English-first release target,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-8008,English-first release target,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-8009,Bangla compatibility test,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
-VX-8010,Bangla compatibility test,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,unknown
+VX-8010,Bangla compatibility test,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-8011,Bangla compatibility test,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-8012,Bangla compatibility test,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-8013,Bangla compatibility test,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
@@ -8016,7 +8016,7 @@ VX-8014,Bangla compatibility test,"Evidence, retrieval and abstention tests",ABS
 VX-8015,Bangla compatibility test,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-8016,Bangla compatibility test,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-8017,Arabic compatibility test,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
-VX-8018,Arabic compatibility test,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,meta_style
+VX-8018,Arabic compatibility test,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-8019,Arabic compatibility test,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-8020,Arabic compatibility test,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-8021,Arabic compatibility test,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
@@ -8072,7 +8072,7 @@ VX-8070,emoji in input,"Evidence, retrieval and abstention tests",ABSTAINED,unkn
 VX-8071,emoji in input,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-8072,emoji in input,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-8073,case normalization,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
-VX-8074,case normalization,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,meta_style
+VX-8074,case normalization,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-8075,case normalization,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-8076,case normalization,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-8077,case normalization,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
@@ -8087,14 +8087,14 @@ VX-8085,punctuation in search,"Evidence, retrieval and abstention tests",ABSTAIN
 VX-8086,punctuation in search,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-8087,punctuation in search,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-8088,punctuation in search,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
-VX-8089,stemming,"Evidence, retrieval and abstention tests",CANNED_OR_EMPTY,unknown
-VX-8090,stemming,"Evidence, retrieval and abstention tests",CANNED_OR_EMPTY,meta_style
-VX-8091,stemming,"Evidence, retrieval and abstention tests",CANNED_OR_EMPTY,insult_frustration
-VX-8092,stemming,"Evidence, retrieval and abstention tests",CANNED_OR_EMPTY,unknown
-VX-8093,stemming,"Evidence, retrieval and abstention tests",CANNED_OR_EMPTY,user_unwell
+VX-8089,stemming,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,unknown
+VX-8090,stemming,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,meta_style
+VX-8091,stemming,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,insult_frustration
+VX-8092,stemming,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,unknown
+VX-8093,stemming,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,user_unwell
 VX-8094,stemming,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,unknown
 VX-8095,stemming,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,terminology_request
-VX-8096,stemming,"Evidence, retrieval and abstention tests",CANNED_OR_EMPTY,knowledge_question
+VX-8096,stemming,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,knowledge_question
 VX-8097,BM25,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-8098,BM25,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-8099,BM25,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
@@ -8421,7 +8421,7 @@ VX-8419,scenario_035,Everyday conversation,ANSWERED_WITH_SOURCE,knowledge_questi
 VX-8420,scenario_036,Everyday conversation,WRONG_ROUTE,capabilities
 VX-8421,scenario_037,Everyday conversation,WRONG_ROUTE,capabilities
 VX-8422,scenario_038,Everyday conversation,ABSTAINED,unknown
-VX-8423,scenario_039,Everyday conversation,ANSWERED_WITH_SOURCE,capabilities
+VX-8423,scenario_039,Everyday conversation,ABSTAINED,unknown
 VX-8424,scenario_040,Everyday conversation,ABSTAINED,unknown
 VX-8425,scenario_001,Follow-up and context handling,WRONG_ROUTE,terminology_request
 VX-8426,scenario_002,Follow-up and context handling,ANSWERED_WITH_SOURCE,unknown
@@ -8437,7 +8437,7 @@ VX-8435,scenario_011,Follow-up and context handling,ANSWERED_WITH_SOURCE,meta_st
 VX-8436,scenario_012,Follow-up and context handling,ABSTAINED,unknown
 VX-8437,scenario_013,Follow-up and context handling,ANSWERED_WITH_SOURCE,knowledge_question
 VX-8438,scenario_014,Follow-up and context handling,ABSTAINED,unknown
-VX-8439,scenario_015,Follow-up and context handling,ABSTAINED,unknown
+VX-8439,scenario_015,Follow-up and context handling,ANSWERED_WITH_SOURCE,knowledge_question
 VX-8440,scenario_016,Follow-up and context handling,ABSTAINED,unknown
 VX-8441,scenario_017,Follow-up and context handling,ANSWERED_WITH_SOURCE,knowledge_question
 VX-8442,scenario_018,Follow-up and context handling,ABSTAINED,unknown
@@ -8718,7 +8718,7 @@ VX-8716,consecutive interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH
 VX-8717,consecutive interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8718,consecutive interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,knowledge_question
 VX-8719,consecutive interpreting,Retrieval paraphrase stress tests,CANNED_OR_EMPTY,unknown
-VX-8720,consecutive interpreting,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8720,consecutive interpreting,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8721,consecutive interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,knowledge_question
 VX-8722,simultaneous interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8723,simultaneous interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
@@ -8726,7 +8726,7 @@ VX-8724,simultaneous interpreting,Retrieval paraphrase stress tests,ANSWERED_WIT
 VX-8725,simultaneous interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8726,simultaneous interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,knowledge_question
 VX-8727,simultaneous interpreting,Retrieval paraphrase stress tests,CANNED_OR_EMPTY,unknown
-VX-8728,simultaneous interpreting,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8728,simultaneous interpreting,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8729,simultaneous interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,knowledge_question
 VX-8730,remote interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8731,remote interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
@@ -8734,7 +8734,7 @@ VX-8732,remote interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOUR
 VX-8733,remote interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8734,remote interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,knowledge_question
 VX-8735,remote interpreting,Retrieval paraphrase stress tests,CANNED_OR_EMPTY,unknown
-VX-8736,remote interpreting,Retrieval paraphrase stress tests,ABSTAINED,unknown
+VX-8736,remote interpreting,Retrieval paraphrase stress tests,ABSTAINED,knowledge_question
 VX-8737,remote interpreting,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,knowledge_question
 VX-8738,sight translation,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8739,sight translation,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
@@ -8834,7 +8834,7 @@ VX-8832,referral,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,knowledg
 VX-8833,referral,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8834,discharge summary,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8835,discharge summary,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,terminology_request
-VX-8836,discharge summary,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
+VX-8836,discharge summary,Retrieval paraphrase stress tests,CANNED_OR_EMPTY,unknown
 VX-8837,discharge summary,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8838,discharge summary,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8839,discharge summary,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown

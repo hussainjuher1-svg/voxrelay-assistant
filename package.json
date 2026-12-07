@@ -51,9 +51,11 @@
     "heldout:verify": "tsx scripts/freeze-heldout.ts",
     "check:golden-commit": "tsx scripts/check-golden-commit.ts",
     "audit": "npm audit --audit-level=high",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "embed:index": "tsx scripts/embed-index.ts"
   },
   "dependencies": {
+    "@huggingface/transformers": "^3.8.1",
     "drizzle-orm": "^0.45.4",
     "libphonenumber-js": "^1.13.18",
     "mammoth": "^1.13.1",

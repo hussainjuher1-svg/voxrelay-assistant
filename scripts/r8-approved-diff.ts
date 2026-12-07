@@ -22,7 +22,10 @@ async function main() {
       .map((t) => t.toLowerCase()),
   );
   const slice = rows.filter((r) => approvedTopics.has(String(r.topic).trim().toLowerCase()));
-  const results = await runBank(slice, (row) => coveringEntry(String(row.topic ?? ""), approved));
+  const results = await runBank(slice, (row) => {
+    const entry = coveringEntry(String(row.topic ?? ""), approved);
+    return entry ? entry.id : null;
+  });
   const esc = (v: string) => `"${String(v).replace(/"/g, '""').replace(/\n/g, "\\n")}"`;
   const lines = ["id,topic,class,intent,question,reply"];
   for (const r of results) {

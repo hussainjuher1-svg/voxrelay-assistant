@@ -375,7 +375,11 @@ select {
   font-size: var(--fs-sm);
   line-height: 1.45;
   box-shadow: var(--shadow-1), var(--shadow-inset);
-  animation: rise-in var(--dur-slow) var(--ease) both;
+  /* 16.10 — transform only. The card used to fade in from opacity 0, and axe
+   * caught the fourth card mid-fade: white text at 0.3 alpha on a white card is
+   * a real contrast failure, not a false positive. Nothing that carries text
+   * animates its opacity here. */
+  animation: lift-in var(--dur-slow) var(--ease) both;
   animation-delay: calc(var(--i, 0) * var(--stagger) + 80ms);
   transition: transform var(--dur-fast) var(--ease),
     box-shadow var(--dur-fast) var(--ease), background-color var(--dur) var(--ease),
@@ -907,6 +911,16 @@ select {
 }
 
 /* ---------- motion keyframes ---------- */
+
+/* the text-carrying entrance: movement without a fade */
+@keyframes lift-in {
+  from {
+    transform: translateY(8px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
 
 @keyframes rise-in {
   from {

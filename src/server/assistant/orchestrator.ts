@@ -8,6 +8,7 @@ import { getLLMProvider, providerStatus } from "./providers";
 import { estimateTokens } from "./providers/llm/mock";
 import { ProviderError, type TokenUsage } from "./providers/types";
 import { log } from "@/server/lib/logger";
+import { prepareQuery, warmEmbedder } from "@/server/assistant/knowledge/embeddings";
 import { saveDialogState } from "./dialog/persist";
 
 /**
@@ -204,6 +205,13 @@ export async function* runAssistant(
 
   try {
     assertValid(input.message);
+
+    /* The semantic layer is async and retrieval is not: embed the query here,
+     * on the async edge, so the synchronous rules pass can pick the vector up by
+     * exact text. With the model absent this is a no-op and retrieval stays
+     * lexical. Cost measured at p95 ≈ 5 ms once the model is warm. */
+    warmEmbedder();
+    await prepareQuery(input.message);
 
     const language: Language = detectLanguage(input.message);
     const redacted = redactPii(input.message);

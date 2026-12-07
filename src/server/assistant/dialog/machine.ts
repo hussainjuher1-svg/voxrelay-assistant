@@ -35,6 +35,9 @@ import {
 import { matchGroup, matchTopic } from "../topics/registry";
 import {
   applyPrecedence,
+  isNegativeCue,
+  isAffirmativeCue,
+  isColdStartLanguageAsk,
   isDiagnosisQuestion,
   isPlaceQuestion,
   isPolicyHowQuestion,
@@ -51,6 +54,7 @@ import {
   languageReask,
   onRequestSentence,
   supportedList,
+  unsupportedSentence,
   didYouMean,
 } from "./languagePair";
 import { findLanguageByNameOrCode } from "./languages";
@@ -2404,6 +2408,38 @@ export async function runDialog(
       };
     }
 
+    /* Cold-start language offer awaiting yes/no (live transcript, turn 3).
+     * "just do that and i need that very much" is a yes even though it is a
+     * sentence, so the padded form is accepted here — but only here, where an
+     * offer is actually on the table. */
+    if (state.languageOffer) {
+      const offered = state.languageOffer;
+      state.languageOffer = null;
+      if (isAffirmativeCue(clean) || AFFIRM.test(normalize(clean))) {
+        state.flow = "booking";
+        state.fields = { language: offered.join(" and ") };
+        state.fieldAttempts = {};
+        state.awaiting = "none";
+        const next = firstMissingField(state.fields);
+        if (next !== "none") return askField(next);
+        return {
+          kind: "tool",
+          tool: "check_availability",
+          action: "call_tool",
+          args: availabilityArgs(),
+        };
+      }
+      if (isNegativeCue(clean)) {
+        return {
+          kind: "reply",
+          text: "No problem. I can still book an interpreter whenever you want, or answer a question about the service.",
+          action: "reply",
+        };
+      }
+      /* anything else: fall through and treat it as a fresh message */
+      state.fields.language = offered.join(" and ");
+    }
+
     // knowledge offer awaiting yes/no
     if (state.knowledgeOffer) {
       const n = normalize(clean);
@@ -2498,6 +2534,62 @@ export async function runDialog(
       const q = ask("lookup_id");
       state.pendingQuestion = q;
       return { kind: "reply", text: q, action: "ask_for_field:lookup_id" };
+    }
+
+    /* Live transcript, turn 2 — "i need spanish and english" (also "do you have
+     * french"). The answer is in `data/languages.yaml`, so this is a lookup:
+     * which of the named languages are confirmed, which would go out as a
+     * request, and an offer to start the booking with them already filled in.
+     * No content is invented — the sentences are the ones the booking flow
+     * already uses (`onRequestSentence`, `supportedList`). */
+    if (
+      state.flow === "none" &&
+      /* Only when the router has no better idea. "do you have interpreters for
+       * bengali" is a booking request that fills the language slot, and it must
+       * keep starting the booking; "i need spanish and english" is the message
+       * that used to end in "I keep missing this", and it has nowhere else to
+       * go. */
+      intent === "unknown" &&
+      isColdStartLanguageAsk(clean)
+    ) {
+      const mentions = findLanguageMentions(clean);
+      const named = [...new Map(mentions.map((m) => [m.label, m])).values()];
+      if (named.length > 0 && named.length <= 3) {
+        const confirmed = named.filter((m) => m.entry.status === "supported").map((m) => m.label);
+        const onRequest = named.filter((m) => m.entry.status === "on_request").map((m) => m.label);
+        const unsupported = named.filter((m) => m.entry.status === "unsupported").map((m) => m.label);
+        const parts: string[] = [];
+        if (confirmed.length > 0) {
+          parts.push(
+            confirmed.length === 1
+              ? `${confirmed[0]} is confirmed.`
+              : `${confirmed.slice(0, -1).join(", ")} and ${confirmed[confirmed.length - 1]} are confirmed.`,
+          );
+        }
+        if (onRequest.length > 0) parts.push(onRequestSentence(onRequest));
+        if (unsupported.length > 0) parts.push(unsupportedSentence(unsupported.join(" and ")));
+        if (parts.length > 0) {
+          const labels = named
+            .filter((m) => m.entry.status !== "unsupported")
+            .map((m) => m.label);
+          state.fields.language = labels.length > 0 ? labels.join(" and ") : state.fields.language;
+          state.languageOffer = labels.length > 0 ? labels.slice(0, 2) : null;
+          /* One ask, not two. `onRequestSentence` already ends with "Want
+           * that?", so when it is part of the reply the booking offer rides on
+           * it instead of stacking a second question behind it. */
+          const alreadyAsking = onRequest.length > 0;
+          const offer = alreadyAsking
+            ? ""
+            : labels.length > 0
+              ? `Want me to start a booking for ${labels.length > 1 ? `${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]}` : labels[0]}? Just say yes.`
+              : `I have ${supportedList()} confirmed.`;
+          return {
+            kind: "reply",
+            text: `${parts.join(" ")} ${offer}`.trim(),
+            action: "language_availability",
+          };
+        }
+      }
     }
 
     if (intent === "booking_request") {
@@ -2643,6 +2735,45 @@ export async function runDialog(
     const source = srcIdx >= 0 ? t.slice(srcIdx) : "";
     return firstSentence(body) + source;
   };
+
+  /**
+   * A question about the service, asked in the middle of a booking.
+   *
+   * Straight to the approved material, with the open booking question appended
+   * afterwards — NOT through `decideIdle()`, which re-runs the intent ladder and
+   * classifies "is the interpreter certified" as a fresh booking request, so the
+   * answer became the booking lead-in ("Great — I can set that up.") followed by
+   * the question it was already on. If the material has nothing, the honest
+   * abstain comes back and the booking question still returns.
+   */
+  /** Is this message a question about the service, asked mid-flow? */
+  const looksLikeServiceQuestion = (): boolean => {
+    const text = clean.trim();
+    if (!isServiceQuestion(text)) return false;
+    /* a bare definition frame is the R7 A5 slip, not a service question */
+    if (
+      /^(?:what\s+is|what's|whats|what\s+does|what\s+are|explain|define|definition\s+of|tell\s+me\s+about)[\s?.!]*$/i.test(
+        text,
+      )
+    ) {
+      return false;
+    }
+    /* "can i use email" while the contact field is open is an ANSWER about
+     * contact — the no-show paragraph in front of "No problem, email works too."
+     * is exactly the splice this guard must not create */
+    const contactField = state.awaiting === "contact";
+    if (contactField && /\b(?:email|e-mail|phone|number|call|text)\b/i.test(text)) return false;
+    /* two words is not a question about the service */
+    return text.split(/\s+/).filter(Boolean).length >= 3;
+  };
+
+  const serviceQuestionDecision = (): Decision => ({
+    kind: "tool",
+    tool: "search_knowledge",
+    args: { query: clean },
+    action: "retrieve_and_return",
+    backSuffix: followLine(),
+  });
 
   const offTopicDecision = async (): Promise<Decision> => {
     /* R6.4: the escalation must reach a person mid-booking too. The idle path
@@ -3434,6 +3565,15 @@ export async function runDialog(
           clean,
         );
       if (settingQuestion) return offTopicDecision();
+      /* Live transcript, turn 4 — "is the interpreter are certified and
+       * qualified for interpretation" asked in the middle of a booking. It is a
+       * question about the service, not an answer to "on-site, phone or video?",
+       * so it goes to the approved material (which may honestly abstain) and the
+       * open question comes back. It must never become "Great — I can set that
+       * up." */
+      if (looksLikeServiceQuestion() && Object.keys(slots).length === 0) {
+        return serviceQuestionDecision();
+      }
       /* R7 A5: "what is" with no term is a slip, not an answer to the service
        * question — it must not become "I don't know What as an interpreting
        * language". Ask for the term, then put the question back. */
@@ -3740,7 +3880,20 @@ export async function runDialog(
       if (defsF.length) fallback = stripMentions(fallback, defsF) ?? EXCLUDED_FALLBACK;
       return { kind: "reply", text: fallback + suffix, action: "reply" };
     }
-    if (state.flow === "booking") return bookingTurn(consumed);
+    if (state.flow === "booking") {
+      /* A question about the service asked mid-booking is answered, not turned
+       * into a slot. See the transcript test: "is the interpreter are certified
+       * and qualified for interpretation" used to come back as "Great — I can
+       * set that up." with the setting question again. */
+      if (
+        state.pendingQuestion &&
+        looksLikeServiceQuestion() &&
+        Object.keys(extractSlots(clean, now).slots).length === 0
+      ) {
+        return serviceQuestionDecision();
+      }
+      return bookingTurn(consumed);
+    }
     if (state.flow === "cancel_lookup") return cancelTurn(consumed);
     if (state.flow === "lookup") return lookupTurn(consumed);
     // idle tools other than search_knowledge shouldn't happen

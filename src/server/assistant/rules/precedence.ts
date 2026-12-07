@@ -484,3 +484,65 @@ export function definitionMissReply(term: string, offerHuman = true): string {
     : "The team can answer it through Talk to a human.";
   return `${lead} ${tail}`;
 }
+
+/* ------------------------------------------------------------------ */
+/* cold-start language questions (live transcript, turn 2)             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * "i need spanish and english" / "do you have french" is a question about the
+ * language list, and it used to end in "I keep missing this". The list is in
+ * `data/languages.yaml`, so the answer is a lookup, not a guess: say which
+ * languages are confirmed, say which are on request, and offer the booking with
+ * those languages already filled in.
+ *
+ * Deliberately narrow. It fires only when the message names a language AND
+ * either asks about availability or states a need, and never when the message
+ * carries a date, a time or a contact — those are booking slots, and the
+ * booking flow owns them.
+ */
+const LANGUAGE_ASK_SHAPE =
+  /\b(?:do you (?:have|support|offer|cover)|can you (?:do|offer|provide|arrange)|is .{0,30} available|i (?:need|want|would like|speak)|we (?:need|speak))\b/i;
+const SLOT_SHAPE =
+  /\b(?:today|tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d{1,2}(?::\d{2})?\s*(?:am|pm)|\d{4}-\d{2}-\d{2}|@|\+?\d[\d\s-]{7,})\b/i;
+
+export function isColdStartLanguageAsk(text: string): boolean {
+  const t = String(text ?? "").trim();
+  if (!t) return false;
+  if (SLOT_SHAPE.test(t)) return false;
+  if (/\b(?:book|booking|schedule|appointment|cancel|reschedul)\b/i.test(t)) return false;
+  return LANGUAGE_ASK_SHAPE.test(t);
+}
+
+/**
+ * A yes that arrives with padding around it.
+ *
+ * "just do that and i need that very much" is a yes to the offer that was just
+ * made. The strict AFFIRM test is anchored, so it saw a sentence and answered
+ * "Did you mean nothing yet or no?" — the worst possible reply to enthusiasm.
+ * This asks a narrower question: is there nothing in the message except a yes
+ * and filler? Anything that carries new information is not this.
+ */
+/* No /g: a global regex carries `lastIndex` between calls, and `.test()` on it
+ * returns false every second time. That bug made "yes please" read as a no. */
+const AFFIRM_CORE =
+  /\b(?:yes|yeah|yep|yup|sure|ok|okay|please|confirm|definitely|absolutely|go ahead|do that|do it|that one|that's right|sounds good|perfect|great)\b/i;
+const AFFIRM_FILLER =
+  /\b(?:just|and|so|then|now|very|much|really|a lot|i|need|that|this|it|too|also|thanks|thank you|please|go|ahead|do|one|all|right|good|sounds|for|me|the|of|is|fine|ok|okay|yes|yeah|yep|yup|sure|confirm|definitely|absolutely|perfect|great)\b/gi;
+
+export function isAffirmativeCue(text: string): boolean {
+  const t = String(text ?? "").trim();
+  if (!t) return false;
+  if (!AFFIRM_CORE.test(t)) return false;
+  const rest = t
+    .replace(/[^\p{L}\p{N}\s']/gu, " ")
+    .replace(AFFIRM_FILLER, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  /* nothing left but the yes and its padding */
+  return rest.length === 0;
+}
+
+export function isNegativeCue(text: string): boolean {
+  return /^\s*(?:no|nope|nah|not now|not really|no thanks|don't|do not)\b/i.test(String(text ?? ""));
+}

@@ -28,6 +28,8 @@ async function audit(page: import("playwright/test").Page, label: string) {
     impact: v.impact,
     nodes: v.nodes.length,
     help: v.help,
+    /* which element, so a failing run is actionable instead of a mystery */
+    targets: v.nodes.slice(0, 3).map((n) => n.target.join(" ")),
   }));
   // eslint-disable-next-line no-console
   console.log(`[a11y] ${label}: ${JSON.stringify(report)}`);

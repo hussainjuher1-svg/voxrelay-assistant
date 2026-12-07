@@ -29,6 +29,15 @@
 import { getKnowledge, type KbEntry } from "./loader";
 import { loadQuoted, type QuotedIndex } from "./imported";
 import { canonicalize, tokenizeText } from "./tokenize";
+import {
+  cosine,
+  embeddingIndexReason,
+  embeddingSignature,
+  entryText,
+  entryVector,
+  loadEmbeddingIndex,
+  queryVectorFor,
+} from "./embeddings";
 
 export type CorpusLevel = "approved" | "source_quoted";
 
@@ -194,6 +203,52 @@ function fromQuoted(index: QuotedIndex): CorpusEntry[] {
 
 let cache: Corpus | null = null;
 
+/* ------------------------------------------------------------------ */
+/* the semantic side                                                   */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The text an entry is embedded as.
+ *
+ * Headline + first body sentence, not the whole body. The headline says what the
+ * entry is about; the first sentence says it in prose. Embedding the whole body
+ * blurs entries that share vocabulary about sessions in general.
+ */
+export function semanticText(entry: CorpusEntry): string {
+  const first = entry.sentences[0] ?? "";
+  return entryText(
+    [entry.fields.title, entry.fields.keywords, entry.fields.tags, entry.fields.sampleQuestions, first]
+      .filter(Boolean)
+      .join(" "),
+  );
+}
+
+let staleChecked = false;
+let staleLogged = false;
+
+/**
+ * Is `knowledge/embeddings.json` still a description of this corpus?
+ *
+ * If it is not, the semantic score is not used at all. Ranking today's entries
+ * against yesterday's vectors is worse than ranking them lexically: the wrong
+ * entry looks confidently relevant.
+ */
+function semanticAvailable(corpus: Corpus): boolean {
+  if (!loadEmbeddingIndex()) return false;
+  if (!staleChecked) {
+    staleChecked = true;
+    const expected = embeddingSignature(
+      corpus.entries.map((entry) => ({ id: entry.id, text: semanticText(entry) })),
+    );
+    const actual = loadEmbeddingIndex()!.signature;
+    if (expected !== actual) {
+      staleLogged = true;
+      return false;
+    }
+  }
+  return !staleLogged;
+}
+
 export function getCorpus(): Corpus {
   const knowledge = getKnowledge();
   const quoted = loadQuoted();
@@ -353,7 +408,11 @@ export function repairQuery(query: string, corpus: Corpus = getCorpus()): QueryR
     const raw = words[i]!;
     if (!raw || /^\s+$/.test(raw)) continue;
     const word = raw.toLowerCase().replace(/[^a-z0-9-]/g, "");
-    if (word.length < 4) continue;
+    /* Six letters, not four. Four-letter English words are almost all within
+     * one edit of another real word ("role" → "rule", "site" → "sight"), and
+     * rewriting one into the other changes the question. Long words are where
+     * typos actually live: translaton, simultanoeus, interpreating. */
+    if (word.length < 6) continue;
     if (corpus.vocabulary.has(word)) {
       /* A REAL word that is one edit from a domain word ("site" → "sight") is
        * repaired only inside an interpreting phrase, where the corpus has no
@@ -426,17 +485,18 @@ export function repairQuery(query: string, corpus: Corpus = getCorpus()): QueryR
       applied.push({ from: word, to: chosen.spelling });
       continue;
     }
-    /* Two or more equally good spellings. Never guess silently. */
-    if (!ambiguous) {
-      const names = distinct.map((c) => c.spelling).sort();
-      const touchesClinical = distinct.some((c) =>
-        c.entries.some((id) => id.startsWith("glossary#")),
-      );
-      ambiguous = { token: word, candidates: names.slice(0, 2) };
-      if (!touchesClinical && !CONFUSABLE.has(word)) {
-        /* not clinical, not a real word: the question is still honest, so ask
-         * it rather than answering about the wrong thing */
-      }
+    /* Two or more equally good spellings, and the corpus cannot decide. Asking
+     * the user is only worth it when the choice is DANGEROUS or obvious: a
+     * clinical word (dose/does, the LASA hazard) or a real English word that
+     * looks like the thing they meant. For anything else the honest move is to
+     * leave the typo alone and let the normal abstain answer — asking "did you
+     * mean X or Y?" about every ambiguous token turned into one canned question
+     * for thousands of rows. */
+    const touchesClinical = distinct.some((c) =>
+      c.entries.some((id) => id.startsWith("glossary#")),
+    );
+    if (!ambiguous && (touchesClinical || CONFUSABLE.has(word))) {
+      ambiguous = { token: word, candidates: distinct.map((c) => c.spelling).sort().slice(0, 2) };
     }
   }
 
@@ -449,13 +509,17 @@ export function repairQuery(query: string, corpus: Corpus = getCorpus()): QueryR
 
 export type CorpusHit = {
   entry: CorpusEntry;
+  /** combined score used for ordering (lexical/semantic blend) */
   score: number;
-  /** content tokens of the query this entry contains (generic ones excluded) */
+  /** the BM25F score alone */
+  lexical: number;
+  /** cosine similarity to the query, 0 when the semantic layer is off */
+  semantic: number;
   matched: string[];
-  /** the query (repaired, verbatim) appears as a phrase in one of the fields */
   phrase: boolean;
-  /** which field matched best, for the debug panel */
   bestField: keyof CorpusEntry["fields"];
+  /** repairs applied to the query before scoring (echoed in the reply) */
+  repairs?: Array<{ from: string; to: string }>;
 };
 
 function idf(corpus: Corpus, term: string): number {
@@ -479,17 +543,34 @@ function fieldScore(
   return (FIELD_WEIGHTS[field] * tf) / norm;
 }
 
+/** How much of the final score is lexical, and how much is semantic. */
+const LEXICAL_WEIGHT = 0.6;
+const SEMANTIC_WEIGHT = 0.4;
+/** BM25F saturation: a score of this size is "about half" the lexical evidence */
+const LEXICAL_SATURATION = 6;
+/** A cosine this high is evidence on its own, even with no shared word. */
+export const SEMANTIC_STRONG = 0.5;
+/** Below this cosine, a lexically-anchored match is a coincidence, not a subject. */
+export const SEMANTIC_CONFIRM = 0.35;
+
 export function searchCorpus(
   query: string,
   corpus: Corpus = getCorpus(),
-  options: { limit?: number } = {},
+  options: { limit?: number; vector?: Float32Array | null } = {},
 ): CorpusHit[] {
   const tokens = canonicalize(tokenizeText(query));
   const content = [...new Set(tokens)].filter(
     (t) => !isGenericToken(t) && t.length >= 2,
   );
-  if (content.length === 0) return [];
   const phrase = query.trim().toLowerCase().replace(/\s+/g, " ");
+
+  /* The semantic half. `vector` lets an async caller pass the query embedding it
+   * already computed; otherwise the cached one for this exact text is used.
+   * Neither exists on a cold synchronous path, and then the lexical score is
+   * the whole score — which is exactly the behaviour that shipped in R8. */
+  const queryVector = options.vector ?? queryVectorFor(query);
+  const useSemantic = queryVector !== null && semanticAvailable(corpus);
+  if (content.length === 0 && !useSemantic) return [];
 
   const avgLens = {} as Record<keyof CorpusEntry["fields"], number>;
   for (const field of FIELDS) {
@@ -524,20 +605,37 @@ export function searchCorpus(
         }
       }
     }
-    if (score <= 0) continue;
+    const semantic = useSemantic
+      ? Math.max(0, cosine(queryVector!, entryVector(entry.id) ?? ZERO_VECTOR))
+      : 0;
+    if (score <= 0 && semantic < SEMANTIC_STRONG) continue;
     const phraseHit = phrase.length >= 5 && entry.fields.body.toLowerCase().includes(phrase);
-    hits.push({ entry, score, matched, phrase: phraseHit, bestField });
+    const lexicalNorm = score / (score + LEXICAL_SATURATION);
+    const combined =
+      (content.length > 0 ? LEXICAL_WEIGHT * lexicalNorm : 0) + SEMANTIC_WEIGHT * semantic;
+    hits.push({
+      entry,
+      score: Number(combined.toFixed(6)),
+      lexical: Number(score.toFixed(6)),
+      semantic: Number(semantic.toFixed(4)),
+      matched,
+      phrase: phraseHit,
+      bestField,
+    });
   }
 
   hits.sort(
     (a, b) =>
       b.score - a.score ||
+      b.lexical - a.lexical ||
       /* approved beats quoted at equal score — precedence as a tiebreak */
       (a.entry.level === b.entry.level ? 0 : a.entry.level === "approved" ? -1 : 1) ||
       a.entry.id.localeCompare(b.entry.id),
   );
   return hits.slice(0, options.limit ?? 10);
 }
+
+const ZERO_VECTOR = new Float32Array(384);
 
 /* ------------------------------------------------------------------ */
 /* the reader                                                          */
@@ -582,6 +680,7 @@ export type CorpusAnswer = {
   entry: CorpusEntry;
   span: string;
   score: number;
+  semantic?: number;
   matched: string[];
   phrase: boolean;
 };
@@ -596,7 +695,9 @@ export function corpusAnswer(query: string, options: { minTerms?: number } = {})
   const hits = searchCorpus(query, corpus, { limit: 5 });
   if (hits.length === 0) return null;
   const minTerms = options.minTerms ?? 2;
-  const top = hits.find((h) => h.matched.length >= minTerms || h.phrase);
+  const hasSemanticVectors = queryVectorFor(query) !== null;
+  const semanticStrong = (h: CorpusHit) => h.semantic >= SEMANTIC_STRONG;
+  const top = hits.find((h) => h.matched.length >= minTerms || h.phrase || semanticStrong(h));
   if (!top) return null;
   /* Anchoring: at least one matched word must be in the entry's TITLE, keywords
    * or tags — or the query must appear as a phrase in the body. A term that only
@@ -605,8 +706,26 @@ export function corpusAnswer(query: string, options: { minTerms?: number } = {})
    * interpretation-vs-translation because that paragraph mentions consent. */
   const headline = `${top.entry.fields.title} ${top.entry.fields.keywords} ${top.entry.fields.tags}`;
   const headlineTerms = new Set(canonicalize(tokenizeText(headline)));
-  const anchored = top.matched.some((term) => headlineTerms.has(term));
-  if (!anchored && !top.phrase) return null;
+  const anchored = top.matched.filter((term) => headlineTerms.has(term));
+  /* TWO anchored terms, or the exact phrase. One shared word between a question
+   * and an entry's keyword list is the "note-taking answered by history taking"
+   * failure; requiring the phrase or two headline words is what makes the
+   * second chance safe enough to switch on. */
+  /* Evidence stays lexical, and that is a measured decision.
+   *
+   * The first version let a cosine ≥ SEMANTIC_STRONG admit an entry on its own.
+   * On the 8,929-row bank that answered "interpreter introduction", "interpreter
+   * fatigue" and "interpreter error" with the booking steps — every sentence
+   * containing the word "interpreter" sits close to every other one in a 30-entry
+   * corpus, so similarity was high for entries that had nothing to do with the
+   * question. Embeddings now RANK the candidates that passed the lexical gate;
+   * they do not create candidates. */
+  if (anchored.length < 2 && !top.phrase) return null;
+  /* Confirmation, not admission: when the semantic layer is live, the winning
+   * entry must also be *near* the question. This is what separates "the booking
+   * steps mention interpreters" from "the booking steps are what you asked
+   * about" on a small, topically crowded corpus. */
+  if (hasSemanticVectors && top.semantic < SEMANTIC_CONFIRM) return null;
 
   const span = extractSpan(top.entry, top.matched);
   if (!span.trim()) return null;
@@ -615,6 +734,7 @@ export function corpusAnswer(query: string, options: { minTerms?: number } = {})
     entry: top.entry,
     span,
     score: top.score,
+    semantic: top.semantic,
     matched: top.matched,
     phrase: top.phrase,
   };

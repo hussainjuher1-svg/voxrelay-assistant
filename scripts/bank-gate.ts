@@ -152,6 +152,19 @@ async function main() {
     console.log(`  ${k.padEnd(20)} ${String(c).padStart(5)}  ${((c / n) * 100).toFixed(2)}%`);
   }
 
+  /* Optional full dump (reply included) for before/after analysis. It changes
+   * nothing the gate decides — R8's "list the worst failures" needs the text. */
+  if (process.env.BANK_DUMP) {
+    writeFileSync(
+      process.env.BANK_DUMP,
+      toCsv(
+        ["id", "topic", "class", "intent", "entryId", "question", "reply"],
+        results as unknown as Array<Record<string, unknown>>,
+      ),
+    );
+    console.log(`full dump: ${process.env.BANK_DUMP}`);
+  }
+
   const checks = evaluateGate(results, approvedTopics);
   console.log("\nchecks:");
   for (const c of checks) {
