@@ -1,0 +1,27 @@
+{
+ "thinkingShownMs": 378,
+ "thinkingLabel": "Thinking…",
+ "thinkingPhases": 0,
+ "slowReplyMs": 1833,
+ "firstReplyMs": 983,
+ "firstByteMs": 18,
+ "stepsListed": 3,
+ "panelText": "Reading your message\n18 ms\nChecking that for you\n29 ms\nWriting the reply\n<1 ms\nUnderstood as\nnot matched by the intent rules\nConfidence\nlow45%\nAnswer from\nSupported Languages languages#confirmed-languages\nTone\ncasual\n\nThese are the engine's own steps and timings for this reply.",
+ "longAnswer": {
+  "listItems": 8,
+  "sourceChips": 3
+ },
+ "consoleErrors": [],
+ "errorState": {
+  "title": "Something went wrong on our side",
+  "text": "Something went wrong on our side. Retry in a moment — or use Talk to a human and the team will pick it up.",
+  "code": "error code server_error",
+  "humanLink": 2,
+  "retry": 2
+ },
+ "mobileOverflow": 0,
+ "rtl": {
+  "dir": "rtl",
+  "alignRight": true
+ }
+}

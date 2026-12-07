@@ -1,6 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ThinkingTrace } from "./chat/thinking-trace";
+import {
+  confidenceBand,
+  groupSteps,
+  shouldShowThinking,
+  type RawStep,
+} from "./chat/steps";
+import type { Tone } from "./chat/step-labels";
+
+type TurnDebug = {
+  intent: string | null;
+  confidence: number | null;
+  entryId: string | null;
+};
 
 type UiMessage = {
   id?: string;
@@ -8,10 +22,21 @@ type UiMessage = {
   content: string;
   done: boolean;
   failed?: boolean;
+  /** UI-2: the engine's own step log for this turn (see steps.ts) */
+  steps?: RawStep[];
+  tone?: Tone;
+  /** UI-2: "How I answered" details, from the done event */
+  debug?: TurnDebug;
+  /** UI-2: no byte had arrived when the shell first drew this message */
+  pending?: boolean;
   /** R1-FIX: what went wrong, in the user's words */
   failText?: string;
   /** session_expired needs a fresh conversation, not a retry */
   canRetry?: boolean;
+  /** UI-2: the error code the server sent (shown small, for support) */
+  failCode?: string;
+  /** UI-2: a short, specific headline for the failure card */
+  failTitle?: string;
 };
 
 type SseEvent = {
@@ -28,6 +53,9 @@ const SUGGESTIONS = [
   { text: "What is consecutive interpreting?", icon: "quote" },
   { text: "What's your cancellation policy?", icon: "clock" },
 ] as const;
+
+/* UI-2: a turn that answers inside this window shows no thinking state. */
+const TRACE_OPEN_AFTER_MS = 300;
 
 /**
  * R0 (UI honesty): a locale is only offered when a full translation exists.
@@ -62,12 +90,13 @@ function csrfHeaders(): Record<string, string> {
  * R1-FIX: turn a failure into something a person can act on.
  * Every branch says what happened and what to do next — never just "failed".
  */
-type Failure = { text: string; canRetry: boolean; code: string };
+type Failure = { text: string; canRetry: boolean; code: string; title: string };
 
 function describeFailure(status: number, code: string | undefined, fallback?: string): Failure {
   const c = (code ?? "").toLowerCase();
   if (c === "rate_limited" || status === 429) {
     return {
+      title: "That's a lot of messages at once",
       text: "You're sending messages faster than I can answer. Wait about a minute, then send it again.",
       canRetry: true,
       code: "rate_limited",
@@ -75,6 +104,7 @@ function describeFailure(status: number, code: string | undefined, fallback?: st
   }
   if (c === "csrf_token_invalid" || c === "cross_origin") {
     return {
+      title: "A security check blocked that send",
       text: "That message was blocked by a security check. Sending it again should work.",
       canRetry: true,
       code: c,
@@ -82,6 +112,7 @@ function describeFailure(status: number, code: string | undefined, fallback?: st
   }
   if (c === "session_unavailable" || c === "session_expired" || status === 401) {
     return {
+      title: "This chat session has ended",
       text: "This chat session has ended. Start a new chat and your next message will work.",
       canRetry: false,
       code: "session_expired",
@@ -89,6 +120,7 @@ function describeFailure(status: number, code: string | undefined, fallback?: st
   }
   if (c === "message_too_long" || status === 400) {
     return {
+      title: "That message couldn't be sent as typed",
       text: fallback ?? "That message is too long. Shorten it and send again.",
       canRetry: true,
       code: "invalid_request",
@@ -96,12 +128,14 @@ function describeFailure(status: number, code: string | undefined, fallback?: st
   }
   if (status >= 500 || c === "internal") {
     return {
+      title: "Something went wrong on our side",
       text: "Something went wrong on our side. Retry in a moment — or use Talk to a human and the team will pick it up.",
       canRetry: true,
       code: "server_error",
     };
   }
   return {
+    title: "That reply didn't arrive",
     text: fallback ?? "That message didn't go through. Retry, or use Talk to a human.",
     canRetry: true,
     code: c || "unknown",
@@ -432,12 +466,21 @@ export default function Chat() {
   const [ratings, setRatings] = useState<Record<string, 1 | -1>>({});
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [atBottom, setAtBottom] = useState(true);
+  /* UI-2: repeated failures unlock "Talk to a human" next to the retry. */
+  const [failureCount, setFailureCount] = useState(0);
+  /* UI-2: per-message open state of the "How I answered" panel. */
+  const [traceOpen, setTraceOpen] = useState<Record<string, boolean>>({});
+  /* UI-2: the turn is genuinely still waiting after 300 ms (a timer flips it;
+   * no artificial delay is ever added to a reply). */
+  const [slowTurn, setSlowTurn] = useState(false);
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const lastUserTextRef = useRef<string | null>(null);
+  const slowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const turnStartRef = useRef<number>(0);
 
   /* theme: saved choice, otherwise follow the system */
   useEffect(() => {
@@ -485,13 +528,28 @@ export default function Chat() {
         }>;
       };
       setConversationId(data.id);
-      setMessages(
-        data.messages.map((m) => ({
-          id: m.id,
-          role: m.role,
-          content: m.content,
-          done: true,
-        })),
+      /* UI-2: the history endpoint stores text, not the step log. Keep the
+       * trace this session already has for each message instead of dropping it
+       * when the refetch lands a moment after the reply. */
+      setMessages((prev) =>
+        data.messages.map((m, i) => {
+          const before = prev[i];
+          const keep =
+            before && before.role === m.role
+              ? {
+                  ...(before.steps ? { steps: before.steps } : {}),
+                  ...(before.tone ? { tone: before.tone } : {}),
+                  ...(before.debug ? { debug: before.debug } : {}),
+                }
+              : {};
+          return {
+            id: m.id,
+            role: m.role,
+            content: m.content,
+            done: true,
+            ...keep,
+          };
+        }),
       );
     } catch {
       // history is best-effort on first load
@@ -538,10 +596,17 @@ export default function Chat() {
       setHandoffState("idle");
       lastUserTextRef.current = trimmed;
       setInput("");
+      turnStartRef.current = Date.now();
+      setSlowTurn(false);
+      if (slowTimerRef.current) clearTimeout(slowTimerRef.current);
+      /* The ONLY timer in this file: it does not delay the reply, it just
+       * notices that the reply is genuinely slow. Under 300 ms the state never
+       * flips and no thinking line is ever rendered. */
+      slowTimerRef.current = setTimeout(() => setSlowTurn(true), TRACE_OPEN_AFTER_MS);
       setMessages((prev) => [
         ...prev,
         { role: "user", content: trimmed, done: true },
-        { role: "assistant", content: "", done: false },
+        { role: "assistant", content: "", done: false, pending: true },
       ]);
       setStreaming(true);
       setAtBottom(true);
@@ -623,13 +688,36 @@ export default function Chat() {
             const cid = String(ev.conversationId);
             setConversationId(cid);
             window.localStorage.setItem("voxrelay_conversation", cid);
-          } else if (ev.type === "token") {
-            const t = String(ev.text);
+          } else if (ev.type === "steps") {
+            /* UI-2: the engine's real step log for this turn. */
+            const raw = Array.isArray(ev.steps) ? (ev.steps as RawStep[]) : [];
+            const toneRaw = typeof ev.tone === "string" ? ev.tone : "";
+            const tone: Tone =
+              toneRaw === "casual" || toneRaw === "formal" ? toneRaw : "neutral";
             setMessages((prev) => {
               const copy = [...prev];
               const last = copy[copy.length - 1];
               if (last && last.role === "assistant" && !last.done) {
-                copy[copy.length - 1] = { ...last, content: last.content + t };
+                copy[copy.length - 1] = { ...last, steps: raw, tone };
+              }
+              return copy;
+            });
+          } else if (ev.type === "token") {
+            const t = String(ev.text);
+            if (slowTimerRef.current) {
+              clearTimeout(slowTimerRef.current);
+              slowTimerRef.current = null;
+            }
+            setSlowTurn(false);
+            setMessages((prev) => {
+              const copy = [...prev];
+              const last = copy[copy.length - 1];
+              if (last && last.role === "assistant" && !last.done) {
+                copy[copy.length - 1] = {
+                  ...last,
+                  content: last.content + t,
+                  pending: false,
+                };
               }
               return copy;
             });
@@ -645,6 +733,30 @@ export default function Chat() {
             });
           } else if (ev.type === "done") {
             finished = true;
+            const dbg = (ev.debug ?? null) as Record<string, unknown> | null;
+            const retrieval =
+              dbg && typeof dbg["retrieval"] === "object" && dbg["retrieval"]
+                ? (dbg["retrieval"] as Record<string, unknown>)
+                : null;
+            const debug: TurnDebug = {
+              intent: typeof dbg?.["intent"] === "string" ? (dbg["intent"] as string) : null,
+              confidence:
+                typeof dbg?.["confidence"] === "number"
+                  ? (dbg["confidence"] as number)
+                  : null,
+              entryId:
+                retrieval && typeof retrieval["entryId"] === "string"
+                  ? (retrieval["entryId"] as string)
+                  : null,
+            };
+            setMessages((prev) => {
+              const copy = [...prev];
+              const last = copy[copy.length - 1];
+              if (last && last.role === "assistant") {
+                copy[copy.length - 1] = { ...last, debug };
+              }
+              return copy;
+            });
           } else if (ev.type === "error") {
             throw new Error(String(ev.message ?? "Stream failed"));
           }
@@ -673,6 +785,7 @@ export default function Chat() {
           return copy;
         });
 
+        setFailureCount(0);
         const cid = window.localStorage.getItem("voxrelay_conversation");
         // never block the composer on a history refetch
         if (cid) void loadHistory(cid);
@@ -685,6 +798,7 @@ export default function Chat() {
             : describeFailure(0, undefined, e instanceof Error ? e.message : undefined));
         if (failure) {
           setError(failure.text);
+          setFailureCount((n) => n + 1);
           setMessages((prev) => {
             const copy = [...prev];
             const last = copy[copy.length - 1];
@@ -695,12 +809,19 @@ export default function Chat() {
                 failed: true,
                 failText: failure.text,
                 canRetry: failure.canRetry,
+                failCode: failure.code,
+                failTitle: failure.title,
               };
             }
             return copy;
           });
         }
       } finally {
+        if (slowTimerRef.current) {
+          clearTimeout(slowTimerRef.current);
+          slowTimerRef.current = null;
+        }
+        setSlowTurn(false);
         setStreaming(false);
         abortRef.current = null;
       }
@@ -735,6 +856,11 @@ export default function Chat() {
   }, []);
 
   const stop = useCallback(() => {
+    if (slowTimerRef.current) {
+      clearTimeout(slowTimerRef.current);
+      slowTimerRef.current = null;
+    }
+    setSlowTurn(false);
     abortRef.current?.abort();
   }, []);
 
@@ -785,6 +911,10 @@ export default function Chat() {
       /* clipboard unavailable */
     }
   }, []);
+
+  /* UI-2: what a screen reader hears, once, when a reply finishes. */
+  const lastDone = [...messages].reverse().find((m) => m.role === "assistant" && m.done);
+  const announcement = lastDone && !lastDone.failed ? lastDone.content : "";
 
   const dir = locale === "ar" ? "rtl" : "ltr";
   /** Phase 6: retention shown to the user, from the health endpoint. */
@@ -871,7 +1001,7 @@ export default function Chat() {
           className="chat-log"
           dir={dir}
           role="log"
-          aria-live="polite"
+          aria-live="off"
           aria-relevant="additions text"
           aria-label="Conversation"
         >
@@ -934,18 +1064,70 @@ export default function Chat() {
                   </div>
                 ) : (
                   <div className="msg-body" dir={textDirection(m.content)}>
+                    {(() => {
+                      /* UI-2 — the live steps line. It is drawn from the
+                       * engine's own step log and only while this turn is the
+                       * newest one; the elapsed check means a reply that
+                       * arrived in under 300 ms never shows a thinking state. */
+                      const phases = groupSteps(m.steps);
+                      const elapsed =
+                        isLast && streamingThis
+                          ? Math.max(0, Date.now() - turnStartRef.current)
+                          : 0;
+                      const waiting = isLast && streamingThis && m.content.length === 0;
+                      type TraceState = "waiting" | "waiting-hidden" | "streaming" | "done";
+                      const state: TraceState = waiting
+                        ? shouldShowThinking(elapsed, false) && slowTurn
+                          ? "waiting"
+                          : "waiting-hidden"
+                        : streamingThis
+                          ? "streaming"
+                          : "done";
+                      if (state === "waiting-hidden") return null;
+                      const msgKey = m.id ?? `local-${i}`;
+                      return (
+                        <>
+                          <ThinkingTrace
+                            state={state === "waiting" ? "waiting" : state}
+                            tone={m.tone ?? "neutral"}
+                            elapsedMs={elapsed}
+                            phases={phases}
+                            open={Boolean(traceOpen[msgKey])}
+                            onToggle={() =>
+                              setTraceOpen((prev) => ({
+                                ...prev,
+                                [msgKey]: !prev[msgKey],
+                              }))
+                            }
+                            intent={m.debug?.intent ?? null}
+                            confidence={m.debug?.confidence ?? null}
+                            entryId={m.debug?.entryId ?? null}
+                            source={source}
+                          />
+                          {(state === "streaming" || state === "done") && (
+                            <span className="visually-hidden">
+                              {state === "done" && !m.failed
+                                ? "Answer complete."
+                                : ""}
+                            </span>
+                          )}
+                        </>
+                      );
+                    })()}
                     {body.length > 0 && renderBody(body, streamingThis)}
                     {source && (
-                      <span className="source-chip">Source: {source}</span>
-                    )}
-                    {streamingThis && body.length === 0 && (
                       <span
-                        className="thinking"
-                        aria-label="Assistant is typing"
+                        className="source-chip"
+                        dir="auto"
+                        /* UI-2: the chip names the entry it came from; the id
+                           itself is on hover/AT and spelled out in the panel. */
+                        title={
+                          m.debug?.entryId ? `Knowledge entry: ${m.debug.entryId}` : undefined
+                        }
+                        data-entry-id={m.debug?.entryId ?? undefined}
                       >
-                        <i />
-                        <i />
-                        <i />
+                        <span className="source-label">Source:</span>{" "}
+                        <span translate="no">{source}</span>
                       </span>
                     )}
                   </div>
@@ -991,16 +1173,52 @@ export default function Chat() {
                 )}
 
                 {m.failed && (
-                  <div className="msg-failed" role="alert">
-                    <span>{m.failText ?? "That message didn't go through. Retry, or use Talk to a human."}</span>
-                    {m.canRetry === false ? (
-                      <button type="button" className="btn" onClick={startNewChat}>
-                        Start a new chat
-                      </button>
-                    ) : (
-                      <button type="button" className="btn" onClick={retry}>
-                        Retry
-                      </button>
+                  <div className="fail-card" role="alert">
+                    <p className="fail-title">
+                      {m.failTitle ?? "That reply didn't arrive"}
+                    </p>
+                    <p className="fail-text">
+                      {m.failText ??
+                        "That message didn't go through. Retry, or use Talk to a human."}
+                    </p>
+                    <div className="fail-actions">
+                      {m.canRetry === false ? (
+                        <button type="button" className="btn" onClick={startNewChat}>
+                          Start a new chat
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn"
+                          onClick={retry}
+                          disabled={streaming}
+                        >
+                          Retry this message
+                        </button>
+                      )}
+                      {/* UI-2: a second failure is a pattern, so offer a person
+                          without making the user find the header button. */}
+                      {(failureCount >= 2 || m.canRetry === false) &&
+                        handoffState !== "sent" && (
+                          <button
+                            type="button"
+                            className="link-btn"
+                            onClick={() => void sendHandoff()}
+                            disabled={handoffState === "sending"}
+                          >
+                            Talk to a human
+                          </button>
+                        )}
+                      {handoffState === "sent" && (
+                        <span className="fail-ok" role="status">
+                          A person has been asked to pick this up.
+                        </span>
+                      )}
+                    </div>
+                    {m.failCode && (
+                      <p className="fail-code">
+                        error code <code>{m.failCode}</code>
+                      </p>
                     )}
                   </div>
                 )}
@@ -1051,6 +1269,12 @@ export default function Chat() {
         </div>
       </main>
 
+      {/* UI-2: one polite announcement per finished reply, instead of the
+          screen reader re-reading the message on every streamed token. */}
+      <div className="visually-hidden" aria-live="polite" aria-atomic="true">
+        {announcement}
+      </div>
+
       <div className="composer-wrap">
         <div className="chat-composer">
           <textarea
@@ -1063,7 +1287,8 @@ export default function Chat() {
                 void send(input);
               }
             }}
-            placeholder="Type a message… (Enter to send, Shift+Enter for newline)"
+            placeholder="Message the assistant…"
+            aria-describedby="composer-hint"
             dir="auto"
             lang={locale}
             maxLength={1000}
@@ -1093,6 +1318,9 @@ export default function Chat() {
             </button>
           )}
         </div>
+        <p className="visually-hidden" id="composer-hint">
+          Enter sends the message. Shift and Enter adds a new line.
+        </p>
         <p className="footer-notice">
           <strong>Automated assistant</strong> — replies come from a bot, not a
           person. This chat is stored so the team can review quality, and is

@@ -1,0 +1,133 @@
+{
+ "contrast": {
+  "light": {
+   "body text on page": {
+    "ratio": 13.3,
+    "fg": "rgb(43, 38, 34)",
+    "bg": "rgb(246, 241, 231)"
+   },
+   "body text on a card": {
+    "ratio": 14.72,
+    "fg": "rgb(43, 38, 34)",
+    "bg": "rgb(255, 253, 248)"
+   },
+   "secondary text on a card": {
+    "ratio": 8.16,
+    "fg": "rgb(85, 77, 68)",
+    "bg": "rgb(255, 253, 248)"
+   },
+   "muted text on page": {
+    "ratio": 5.37,
+    "fg": "rgb(107, 97, 87)",
+    "bg": "rgb(246, 241, 231)"
+   },
+   "muted text on a chip": {
+    "ratio": 5.05,
+    "fg": "rgb(107, 97, 87)",
+    "bg": "rgb(241, 234, 221)"
+   },
+   "accent on page": {
+    "ratio": 4.93,
+    "fg": "rgb(173, 74, 36)",
+    "bg": "rgb(246, 241, 231)"
+   },
+   "link on a card": {
+    "ratio": 6.83,
+    "fg": "rgb(150, 63, 30)",
+    "bg": "rgb(255, 253, 248)"
+   },
+   "error text on error card": {
+    "ratio": 5.56,
+    "fg": "rgb(166, 50, 41)",
+    "bg": "rgb(248, 229, 226)"
+   },
+   "text on the accent fill": {
+    "ratio": 5.28,
+    "fg": "rgb(255, 248, 243)",
+    "bg": "rgb(173, 74, 36)"
+   }
+  },
+  "dark": {
+   "body text on page": {
+    "ratio": 13.88,
+    "fg": "rgb(240, 233, 223)",
+    "bg": "rgb(33, 29, 26)"
+   },
+   "body text on a card": {
+    "ratio": 12.58,
+    "fg": "rgb(240, 233, 223)",
+    "bg": "rgb(42, 37, 33)"
+   },
+   "secondary text on a card": {
+    "ratio": 9.4,
+    "fg": "rgb(214, 202, 187)",
+    "bg": "rgb(42, 37, 33)"
+   },
+   "muted text on page": {
+    "ratio": 6.22,
+    "fg": "rgb(168, 156, 141)",
+    "bg": "rgb(33, 29, 26)"
+   },
+   "muted text on a chip": {
+    "ratio": 5.05,
+    "fg": "rgb(168, 156, 141)",
+    "bg": "rgb(51, 45, 40)"
+   },
+   "accent on page": {
+    "ratio": 5.63,
+    "fg": "rgb(224, 122, 79)",
+    "bg": "rgb(33, 29, 26)"
+   },
+   "link on a card": {
+    "ratio": 6.25,
+    "fg": "rgb(239, 141, 99)",
+    "bg": "rgb(42, 37, 33)"
+   },
+   "error text on error card": {
+    "ratio": 5.39,
+    "fg": "rgb(224, 138, 128)",
+    "bg": "rgb(64, 37, 35)"
+   },
+   "text on the accent fill": {
+    "ratio": 5.93,
+    "fg": "rgb(36, 21, 18)",
+    "bg": "rgb(224, 122, 79)"
+   }
+  }
+ },
+ "touch": {
+  "total": 9,
+  "under44": [],
+  "minHeight": 44
+ },
+ "mobileOverflow": 0,
+ "mobileTraceInPanel": 1,
+ "focusRing": {
+  "composerOutlineStyle": "none",
+  "composerBoxShadow": "rgba(58, 44, 32, 0.06) 0px 2px 4px 0px, rgba(58, 44, 32, 0.09) 0px 10px 28px 0px, color(srgb 0.678431 0.290196 0.141176 ",
+  "textareaOutline": "none"
+ },
+ "traceKeyboard": {
+  "focusable": true,
+  "tag": "BUTTON",
+  "ariaExpanded": "false",
+  "panelHidden": true
+ },
+ "reducedMotion": {
+  "prefersReduced": true,
+  "msgAnimation": "0.001s",
+  "chipTransition": "0.001s"
+ },
+ "fonts": {
+  "inter": true,
+  "newsreader": true,
+  "notoBengali": true,
+  "bengaliFamily": "\"Noto Sans Bengali\", \"Noto Sans Bengali Fallback\", \"Hind Siliguri\", \"Noto Sans\", sans-serif",
+  "serifOnTitle": "Newsreader, \"Newsreader Fallback\", \"Noto Serif Bengali\", Georgia, \"Times New Rom"
+ },
+ "rtlAt360": {
+  "direction": "rtl",
+  "alignRight": true,
+  "overflow": 0
+ }
+}

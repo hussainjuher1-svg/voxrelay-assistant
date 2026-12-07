@@ -33,6 +33,7 @@
   --r-sm: 10px;
   --r-md: 16px;
   --r-lg: 22px;
+  --r-xl: 24px;
   --r-pill: 999px;
 
   /* --- shadows (layered soft, no hard borders) --- */
@@ -51,6 +52,10 @@
   --sp-4: 16px;
   --sp-5: 24px;
   --sp-6: 32px;
+  --sp-7: 48px;
+  --sp-8: 64px;
+  /* minimum comfortable target (WCAG 2.5.8 is 24px; 44 is the touch spec) */
+  --tap: 44px;
 
   /* --- type scale --- */
   --fs-xs: 12.5px;
@@ -70,11 +75,20 @@
   --ease: cubic-bezier(0.25, 0.7, 0.3, 1);
   --ease-spring: cubic-bezier(0.34, 1.35, 0.5, 1);
 
-  /* --- fonts (populated by next/font via variable) --- */
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-    "Noto Sans", "Noto Sans Bengali", "Noto Sans Arabic", Helvetica, Arial,
-    sans-serif;
-  --font-serif: Georgia, "Times New Roman", serif;
+  /* --- fonts ---
+   next/font injects --font-sans, --font-serif and --font-bengali on <html>.
+   Those names must NOT be redeclared here: :root and the generated font class
+   have the same specificity, so a later declaration silently wins and the
+   self-hosted faces never get used (that is exactly what was happening before
+   UI-2 — the page rendered in the system stack). Compose the final stacks under
+   our own names instead, with the injected family first and a script-capable
+   fallback after it. */
+  --ui-sans: var(--font-sans, -apple-system), var(--font-bengali, "Noto Sans Bengali"),
+    "Segoe UI", Roboto, "Noto Sans", "Noto Sans Arabic", Helvetica, Arial, sans-serif;
+  --ui-serif: var(--font-serif, Georgia), "Noto Serif Bengali", Georgia,
+    "Times New Roman", serif;
+  --ui-bengali: var(--font-bengali, "Noto Sans Bengali"), "Hind Siliguri",
+    "Noto Sans", sans-serif;
 }
 
 [data-theme="dark"] {
@@ -118,7 +132,7 @@ body {
   padding: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: var(--font-sans);
+  font-family: var(--ui-sans);
   font-size: var(--fs-body);
   line-height: var(--lh-body);
   transition: background-color var(--dur) var(--ease),
@@ -151,6 +165,20 @@ select {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
   border-radius: 6px;
+}
+
+:lang(bn),
+[lang="bn"] {
+  font-family: var(--ui-bengali);
+  line-height: 1.75;
+}
+
+/* Arabic/Urdu: Inter has no Arabic glyphs either. */
+:lang(ar),
+[lang="ar"],
+:lang(ur),
+[lang="ur"] {
+  font-family: "Noto Sans Arabic", "Geeza Pro", "Segoe UI", var(--ui-sans);
 }
 
 ::selection {
@@ -200,7 +228,7 @@ select {
 }
 
 .chat-title {
-  font-family: var(--font-serif);
+  font-family: var(--ui-serif);
   font-weight: 550;
   font-size: 1.18rem;
   margin: 0;
@@ -312,7 +340,7 @@ select {
 }
 
 .welcome-title {
-  font-family: var(--font-serif);
+  font-family: var(--ui-serif);
   font-weight: 500;
   font-size: var(--fs-display);
   line-height: 1.25;
@@ -459,7 +487,7 @@ select {
 
 /* answer headings: a line that is entirely **bold** becomes a serif heading */
 .msg-body .answer-heading {
-  font-family: var(--font-serif);
+  font-family: var(--ui-serif);
   font-weight: 550;
   font-size: 1.15em;
   letter-spacing: -0.01em;
@@ -708,11 +736,12 @@ select {
 }
 
 /* jump to latest */
+/* UI-2: the pill floats over the last message, just above the composer */
 .jump-latest {
   position: sticky;
-  bottom: 12px;
+  bottom: var(--sp-2);
   align-self: center;
-  z-index: 4;
+  z-index: 6;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--ink-soft);
@@ -758,15 +787,15 @@ select {
   transition: box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
 
-/* R0: focus must be obvious with keyboard only (WCAG 2.4.7). The previous
-   ring was 22% accent and got lost against the composer shadow. */
+/* UI-2: ONE ring. R0 had an outline *and* a box-shadow ring (the "double
+   outline"); the shadow alone is 3px of accent at 45%, which clears 3:1 against
+   both the composer surface and the page behind it (WCAG 2.4.11 / 1.4.11). */
 .chat-composer:focus-within {
-  border-color: color-mix(in srgb, var(--accent) 75%, var(--border));
+  border-color: color-mix(in srgb, var(--accent) 70%, var(--border));
   box-shadow:
     var(--shadow-2),
-    0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+    0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent);
+  outline: none;
 }
 
 .chat-composer textarea {
@@ -893,11 +922,11 @@ select {
 @keyframes msg-in {
   from {
     opacity: 0;
-    transform: translateY(14px) scale(0.98);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
@@ -1062,7 +1091,7 @@ select {
 }
 
 .admin-page h1 {
-  font-family: var(--font-serif);
+  font-family: var(--ui-serif);
   font-size: 1.4rem;
   margin: 0 0 0.25rem;
 }
@@ -1221,4 +1250,543 @@ select {
 .user-bubble[dir="rtl"] {
   border-start-end-radius: var(--r-sm);
   border-start-start-radius: var(--r-lg);
+}
+
+/* ============================================================
+   UI-2 — live steps, "How I answered", one-ring focus, texture
+   ============================================================ */
+
+/* ---------- the trace: one collapsed line, one panel ---------- */
+
+.trace {
+  margin: 0 0 var(--sp-3);
+  max-width: var(--measure);
+}
+
+.trace-line {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 32px;
+  padding: 4px 10px 4px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--surface-2) 72%, transparent);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-family: var(--ui-sans);
+  letter-spacing: 0.01em;
+}
+
+.trace-toggle {
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+  /* 44px target without making the line look like a button */
+  position: relative;
+}
+
+.trace-toggle::after {
+  content: "";
+  position: absolute;
+  inset: -6px -4px;
+}
+
+.trace-toggle:hover {
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--ink-soft);
+}
+
+.trace-toggle:active {
+  transform: scale(0.98);
+}
+
+.trace-toggle[aria-expanded="true"] {
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--ink-soft);
+}
+
+.trace-label {
+  font-weight: 550;
+}
+
+.trace-count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.trace-chevron {
+  transition: transform var(--dur) var(--ease);
+  opacity: 0.7;
+}
+
+.trace-chevron[data-open="1"] {
+  transform: rotate(180deg);
+}
+
+.tick {
+  color: var(--ok);
+  flex-shrink: 0;
+}
+
+.tick[data-ok="0"] {
+  color: var(--muted);
+}
+
+/* the live dots (only shown when the wait really is > 300 ms) */
+.trace-dots {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+}
+
+.trace-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.5;
+  animation: trace-pulse 1.1s var(--ease) infinite;
+}
+
+.trace-dots i:nth-child(2) {
+  animation-delay: 0.14s;
+}
+
+.trace-dots i:nth-child(3) {
+  animation-delay: 0.28s;
+}
+
+@keyframes trace-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(-1px);
+  }
+}
+
+.trace-panel {
+  margin: var(--sp-2) 0 0;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-1), var(--shadow-inset);
+  animation: panel-in var(--dur) var(--ease) both;
+}
+
+.trace-panel[hidden] {
+  display: none;
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* inside .msg-body the generic `ol { padding-left: 1.5em }` would indent the
+   tick list by an inch; reset it here with the specificity to win */
+.msg-body .trace-phases,
+.trace-phases {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  color: var(--ink-soft);
+}
+
+.trace-phases li {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.trace-phases-live {
+  margin-top: var(--sp-2);
+  padding-left: var(--sp-1);
+}
+
+.trace-ms {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.msg-body .trace-meta,
+.trace-meta {
+  margin: var(--sp-3) 0 0;
+  padding-top: var(--sp-3);
+  border-top: 1px dashed var(--border);
+  display: grid;
+  gap: 6px;
+  font-size: var(--fs-xs);
+}
+
+.trace-meta > div {
+  display: grid;
+  grid-template-columns: minmax(96px, 34%) 1fr;
+  gap: var(--sp-2);
+}
+
+.trace-meta dt {
+  color: var(--muted);
+}
+
+.trace-meta dd {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.trace-raw {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  margin-left: 6px;
+}
+
+.trace-meta .mono {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  font-size: 11.5px;
+  word-break: break-all;
+}
+
+.trace-note {
+  margin: var(--sp-3) 0 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-style: italic;
+}
+
+.band {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  font-size: 11px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.band[data-band="high"] {
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 40%, var(--border));
+}
+
+.band[data-band="medium"] {
+  color: var(--ink-soft);
+}
+
+.band[data-band="low"] {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--border));
+}
+
+/* ---------- source chip: tabular, quiet, never breaks the measure ---------- */
+
+.source-chip .source-label {
+  color: var(--muted);
+}
+
+.source-chip {
+  font-variant-numeric: tabular-nums;
+  max-width: 100%;
+}
+
+/* ---------- failure card ---------- */
+
+.fail-card {
+  margin-top: var(--sp-2);
+  max-width: var(--measure);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--r-md);
+  background: var(--danger-soft);
+  box-shadow: var(--shadow-1);
+  animation: msg-in var(--dur) var(--ease) both;
+}
+
+.fail-title {
+  margin: 0 0 4px;
+  font-weight: 650;
+  font-size: var(--fs-sm);
+  color: var(--ink);
+}
+
+.fail-text {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.fail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+
+.fail-actions .btn {
+  min-height: var(--tap);
+}
+
+.fail-ok {
+  font-size: var(--fs-xs);
+  color: var(--ok);
+}
+
+.fail-code {
+  margin: var(--sp-2) 0 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.fail-code code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+  padding: 1px 5px;
+  border-radius: 6px;
+}
+
+.link-btn {
+  border: none;
+  background: none;
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  min-height: var(--tap);
+  padding: 0 var(--sp-1);
+}
+
+.link-btn:hover:not(:disabled) {
+  color: var(--accent);
+}
+
+[data-theme="dark"] .link-btn {
+  color: var(--accent);
+}
+
+/* ---------- theme cross-fade (200ms, colour only) ---------- */
+
+html {
+  transition: background-color var(--dur) var(--ease);
+}
+
+body,
+.chat-composer,
+.msg-body,
+.user-bubble,
+.trace-panel,
+.source-chip,
+.chip,
+.quiet-btn,
+.fail-card,
+.suggestion-card {
+  transition-property: background-color, border-color, color, box-shadow;
+  transition-duration: var(--dur);
+  transition-timing-function: var(--ease);
+}
+
+/* ---------- touch + focus hygiene ---------- */
+
+.chip,
+.btn,
+.btn-icon,
+.quiet-btn,
+.trace-toggle {
+  min-height: var(--tap);
+}
+
+.btn-icon,
+.quiet-btn {
+  min-width: var(--tap);
+}
+
+.msg-body a:focus-visible,
+.link-btn:focus-visible,
+.trace-toggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+/* the composer rests on the page like a card, not a bar */
+.chat-composer {
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-2), var(--shadow-inset);
+}
+
+/* ---------- RTL ---------- */
+
+[dir="rtl"] .trace-phases li {
+  grid-template-columns: 16px 1fr auto;
+}
+
+[dir="rtl"] .trace-meta > div {
+  grid-template-columns: minmax(96px, 34%) 1fr;
+}
+
+[dir="rtl"] .trace-chevron {
+  transform: rotate(180deg);
+}
+
+[dir="rtl"] .trace-chevron[data-open="1"] {
+  transform: rotate(0deg);
+}
+
+[dir="rtl"] .fail-actions {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+}
+
+/* ---------- small screens ---------- */
+
+@media (max-width: 480px) {
+  .chat-shell {
+    max-width: 100%;
+  }
+
+  .msg-body {
+    font-size: 16px;
+  }
+
+  .trace-line {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .trace-meta > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+
+/* ---------- reduced motion: keep meaning, drop movement ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  /* every decorative animation collapses to a near-instant opacity change */
+  .msg-user,
+  .msg-assistant,
+  .welcome,
+  .quick-replies,
+  .w-in,
+  .fail-card,
+  .trace-panel,
+  .jump-latest,
+  .error-banner,
+  .suggestion-card {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+  }
+
+  .trace-dots i,
+  .trace-panel,
+  .fail-card,
+  .trace-chevron {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .trace-toggle:active,
+  .chip:active:not(:disabled),
+  .btn:active:not(:disabled) {
+    transform: none;
+  }
+
+  html,
+  body,
+  .chat-composer,
+  .msg-body,
+  .user-bubble,
+  .trace-panel,
+  .source-chip,
+  .chip,
+  .quiet-btn,
+  .fail-card,
+  .suggestion-card {
+    transition-duration: 1ms !important;
+  }
+}
+
+/* ---------- UI-2: phone layout (360px is the test width) ---------- */
+
+@media (max-width: 560px) {
+  /* Wrap rather than shrink: at 360px the brand + two 44px controls do not
+     fit on one line, and squeezing them made the controls cover the title. */
+  .chat-header {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2);
+    padding: var(--sp-2) var(--sp-3);
+  }
+
+  .brand {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .chat-title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .header-actions {
+    margin-left: auto;
+  }
+
+  .chat-sub {
+    display: none;
+  }
+
+  .chat-title {
+    font-size: 1.05rem;
+  }
+
+  .header-actions {
+    flex-wrap: nowrap;
+    gap: var(--sp-1);
+    margin-left: auto;
+  }
+
+  /* the header keeps both controls inside 44px targets without a second row */
+  .quiet-btn {
+    padding: 0 var(--sp-2);
+    font-size: var(--fs-xs);
+    white-space: nowrap;
+  }
+
+  .quiet-btn.icon-only {
+    padding: 0;
+  }
+
+  .footer-notice {
+    font-size: 11px;
+    line-height: 1.45;
+  }
+
+  .composer-wrap {
+    padding: var(--sp-1) var(--sp-2) 0;
+  }
+
+  .chat-composer textarea {
+    font-size: 16px; /* no iOS zoom-on-focus */
+  }
 }

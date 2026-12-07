@@ -18,8 +18,27 @@ import { log } from "@/server/lib/logger";
  * M3 adds retrieval; M5 adds router + safety; M6 adds verification.
  */
 
+/**
+ * UI-2 — the steps event.
+ *
+ * One of these is sent before the first token, carrying the dialog steps that
+ * ALREADY RAN for this turn: the engine's own step log, its own measured
+ * durations, nothing synthesised. The client groups them into the few phases
+ * a person recognises and never shows a phase the engine did not run.
+ *
+ *   steps: [{ step: "detect_intent", ms: 0, ok: true }, …]
+ *   tone:  "casual" | "formal" | null   (the tone the reply was written in)
+ */
+export type AssistantStep = {
+  step: string;
+  action: string | null;
+  ms: number;
+  ok: boolean;
+};
+
 export type AssistantEvent =
   | { type: "meta"; conversationId: string; mode: string; language: string }
+  | { type: "steps"; tone: string | null; totalMs: number; steps: AssistantStep[] }
   | { type: "token"; text: string }
   | {
       type: "citations";
@@ -41,6 +60,38 @@ export type AssistantEvent =
       debug: Record<string, unknown> | null;
     }
   | { type: "error"; code: string; message: string; retryable: boolean };
+
+/**
+ * The step log of the turn that just ran, or null when the provider does not
+ * expose one (a real model has no deterministic step log — it gets no panel
+ * rather than an invented one).
+ */
+function stepsFromProvider(provider: {
+  getDebugInfo?: () => Record<string, unknown> | null;
+}): AssistantEvent | null {
+  const info = provider.getDebugInfo?.() ?? null;
+  if (!info || typeof info !== "object") return null;
+  const dialog = info["dialog"] as { steps?: unknown } | undefined;
+  type RawStep = { step?: unknown; action?: unknown; durationMs?: unknown; success?: unknown };
+  const raw: RawStep[] = Array.isArray(dialog?.steps) ? (dialog!.steps as RawStep[]) : [];
+  if (raw.length === 0) return null;
+  const steps: AssistantStep[] = raw.map((s) => ({
+    step: String(s.step ?? ""),
+    action: s.action == null ? null : String(s.action),
+    ms:
+      typeof s.durationMs === "number" && Number.isFinite(s.durationMs)
+        ? Math.max(0, Math.round(s.durationMs))
+        : 0,
+    ok: s.success !== false,
+  }));
+  if (steps.length === 0) return null;
+  return {
+    type: "steps",
+    tone: typeof info["tone"] === "string" ? (info["tone"] as string) : null,
+    totalMs: steps.reduce((n, s) => n + s.ms, 0),
+    steps,
+  };
+}
 
 export type RunAssistantInput = {
   message: string;
@@ -250,6 +301,7 @@ export async function* runAssistant(
         userTextRaw: input.message,
       },
     });
+    let stepsEmitted = false;
     while (true) {
       if (Date.now() > deadline) {
         throw new AssistantError(
@@ -275,6 +327,11 @@ export async function* runAssistant(
       }
       if (next.done) break;
       const chunk = next.value;
+      if (!stepsEmitted) {
+        stepsEmitted = true;
+        const stepsEvent = stepsFromProvider(provider);
+        if (stepsEvent) yield stepsEvent;
+      }
       completion += chunk;
       yield { type: "token", text: chunk };
     }

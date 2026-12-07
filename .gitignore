@@ -43,3 +43,6 @@ data/*.json
 
 # local backups of this repo (never commit)
 .backups/
+
+# local TLS material for scripts/dev/https-proxy.mjs (screenshots only)
+scripts/dev/.certs/

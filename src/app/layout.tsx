@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { Inter, Newsreader } from "next/font/google";
+import { Inter, Newsreader, Noto_Sans_Bengali } from "next/font/google";
 import "./globals.css";
 
 /* Free open fonts (OFL): Newsreader for title/welcome/answer headings,
@@ -14,6 +14,17 @@ const sans = Inter({
 const serif = Newsreader({
   subsets: ["latin"],
   variable: "--font-serif",
+  display: "swap",
+});
+
+/* Bengali text needs a font that actually has the script: Inter and Newsreader
+ * do not, and the system fallback on Linux/Android renders Bengali with the
+ * wrong conjunct forms. Noto Sans Bengali (OFL) ships with the app, so a
+ * Bengali sentence never depends on what the device happens to have. */
+const bengali = Noto_Sans_Bengali({
+  subsets: ["bengali"],
+  weight: ["400", "500", "600"],
+  variable: "--font-bengali",
   display: "swap",
 });
 
@@ -41,7 +52,11 @@ export default async function RootLayout({
    * that src/middleware.ts minted for this request. */
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <html lang="en" className={`${sans.variable} ${serif.variable}`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${sans.variable} ${serif.variable} ${bengali.variable}`}
+      suppressHydrationWarning
+    >
       <body>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeScript }} />
         {children}

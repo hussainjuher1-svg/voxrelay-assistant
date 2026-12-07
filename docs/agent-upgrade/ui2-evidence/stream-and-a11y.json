@@ -1,0 +1,34 @@
+{
+ "sse": {
+  "totalBlocks": 67,
+  "tokenEvents": 64,
+  "nonToken": "event: meta\ndata: {\"type\":\"meta\",\"conversationId\":\"aa4ffb3f-53d0-4a9a-bb77-a160e593eabb\",\"mode\":\"general\",\"language\":\"en\"}\n\nevent: steps\ndata: {\"type\":\"steps\",\"tone\":\"casual\",\"totalMs\":8,\"steps\":[{\"step\":\"normalize\",\"action\":null,\"ms\":0,\"ok\":true},{\"step\":\"detect_intent\",\"action\":null,\"ms\":6,\"ok\":true},{\"step\":\"route_precedence\",\"action\":null,\"ms\":0,\"ok\":true},{\"step\":\"update_session_state\",\"action\":null,\"ms\":0,\"ok\":true},{\"step\":\"build_reply\",\"action\":\"definition_lookup\",\"ms\":0,\"ok\":true},{\"step\":\"choose_action\",\"action\":\"definition_lookup\",\"ms\":0,\"ok\":true},{\"step\":\"execute\",\"action\":\"definition_lookup\",\"ms\":1,\"ok\":true},{\"step\":\"check_result\",\"action\":null,\"ms\":0,\"ok\":true},{\"step\":\"choose_action\",\"action\":\"retrieve\",\"ms\":1,\"ok\":true},{\"step\":\"build_reply\",\"action\":\"final\",\"ms\":0,\"ok\":true}]}\n\nevent: done\ndata: {\"type\":\"done\",\"usage\":{\"promptTokens\":423,\"completionTokens\":103},\"latencyMs\":806,\"provider\":\"rules\",\"debug\":{\"provider\":\"rules\",\"intent\":\"unknown\",\"confidence\":0.9,\"tone\":\"casual\",\"escalated\":false,\"matchedPattern\":\"precedence:definition-frame\",\"retrieval\":{\"entryId\":\"services#modes-of-interpreting\",\"fileTitle\":\"Services\",\"tier\":\"high\",\"score\":0.793,\"alternatives\":[\"services#what-interpretation-is\",\"services#the-interpreting-profession\",\"services#what-a-session-covers\"]},\"dialog\":{\"flow\":\"none\",\"awaiting\":\"none\",\"iterations\":2,\"rateLimited\":false,\"steps\":[{\"durationMs\":0,\"step\":\"normalize\",\"success\":true,\"note\":\"chars=33\"},{\"durationMs\":6,\"step\":\"detect_intent\",\"intent\":\"unknown\",\"success\":true,\"note\":\"conf=0.450\"},{\"durationMs\":0,\"step\":\"route_precedence\",\"intent\":\"definition\",\"success\":true,\"note\":\"definition:definition-frame\"},{\"durationMs\":0,\"step\":\"update_session_state\",\"success\":true,\"intent\":\"definition\"},{\"durationMs\":0,\"step\":\"build_reply\",\"action\":\"definition_lookup\",\"success\":true,\"note\":\"consecutive interpreting\"},{\"durationMs\":0,\"step\":\"choose_action\",\"action\":\"definition_lookup\",\"tool\":\"search_knowledge\",\"intent\":\"definition\",\"success\":true},{\"durationMs\":1,\"step\":\"execute\",\"tool\":\"search_knowledge\",\"action\":\"definition_lookup\",\"success\":true,\"note\":\"attempt=1\"},{\"durationMs\":0,\"step\":\"check_result\",\"tool\":\"search_knowledge\",\"success\":true},{\"durationMs\":1,\"step\":\"choose_action\",\"action\":\"retrieve\",\"intent\":\"definition\",\"success\":true},{\"durationMs\":0,\"step\":\"build_reply\",\"action\":\"final\",\"success\":true,\"note\":\"lang=en len=409 route=definition\"}]},\"dialogState\":{\"version\":1,\"flow\":\"none\",\"fields\":{},\"lastIntent\":\"unknown\",\"frustrationCount\":0,\"unknownCount\":0,\"lastReply\":\"There are three main modes: consecutive, where the speaker pauses and then the interpreter renders the message; simultaneous, where the interpreter renders while the speaker continues, usually with audio equipment; and sight translation, where a written document is rendered aloud in one pass. Sessions run by video link or by phone — the mode stays the same and only the connection changes.\\n\\nSource: Services\",\"repeatLeads\":0,\"correctionApplied\":false,\"awaiting\":\"none\",\"pendingConfirm\":null,\"lastBookingId\":null,\"fieldAttempts\":{},\"askedIndex\":0,\"pendingQuestion\":null,\"knowledgeOffer\":false,\"offeredAlternatives\":[],\"cancelTarget\":null,\"lastSteps\":[{\"durationMs\":0,\"step\":\"normalize\",\"success\":true,\"note\":\"chars=33\"},{\"durationMs\":6,\"step\":\"detect_intent\",\"intent\":\"unknown\",\"success\":true,\"note\":\"conf=0.450\"},{\"durationMs\":0,\"step\":\"route_precedence\",\"intent\":\"definition\",\"success\":true,\"note\":\"definition:definition-frame\"},{\"durationMs\":0,\"step\":\"update_session_state\",\"success\":true,\"intent\":\"definition\"},{\"durationMs\":0,\"step\":\"build_reply\",\"action\":\"definition_lookup\",\"success\":true,\"note\":\"consecutive interpreting\"},{\"durationMs\":0,\"step\":\"choose_action\",\"action\":\"definition_lookup\",\"tool\":\"search_knowledge\",\"intent\":\"definition\",\"success\":true},{\"durationMs\":1,\"step\":\"execute\",\"tool\":\"search_knowledge\",\"action\":\"definition_lookup\",\"success\":true,\"note\":\"attempt=1\"},{\"durationMs\":0,\"step\":\"check_result\",\"tool\":\"search_knowledge\",\"success\":true},{\"durationMs\":1,\"step\":\"choose_action\",\"action\":\"retrieve\",\"intent\":\"definition\",\"success\":true},{\"durationMs\":0,\"step\":\"build_reply\",\"action\":\"final\",\"success\":true,\"note\":\"lang=en len=409 route=definition\"}],\"excluded\":[],\"turn\":1,\"lastOffers\":null,\"lastKnowledge\":{\"query\":\"What is consecutive interpreting?\",\"text\":\"There are three main modes: consecutive, where the speaker pauses and then the interpreter renders the message; simultaneous, where the interpreter renders while the speaker continues, usually with audio equipment; and sight translation, where a written document is rendered aloud in one pass. Sessions run by video link or by phone — the mode stays the same and only the connection changes.\\n\\nSource: Services\",\"turn\":1},\"continuation\":{\"fileId\":\"services\",\"index\":1},\"style\":null,\"awaitingTerm\":false,\"recentAnswers\":[{\"kind\":\"entry\",\"id\":\"services#modes-of-interpreting\",\"turn\":1}],\"unansweredUnknowns\":0,\"handoffState\":null,\"handoffTicket\":null,\"lastGibberishCountedTurn\":null,\"lastActiveAt\":\"2026-12-07T07:45:01.897Z\",\"emergency\":false,\"timezone\":null,\"lookup\":null},\"assistantMessageId\":\"853e3829-1998-43bb-b13f-e4e6b46b8b49\",\"conversationId\":\"aa4ffb3f-53d0-4a9a-bb77-a160e593eabb\"}}"
+ },
+ "a11y": {
+  "logRole": "log",
+  "logLive": "off",
+  "liveRegions": [
+   {
+    "tag": "DIV",
+    "cls": "chat-log",
+    "live": "off",
+    "atomic": null,
+    "text": "What is consecutive interpreting?How I answered3 steps · 30 "
+   },
+   {
+    "tag": "DIV",
+    "cls": "visually-hidden",
+    "live": "polite",
+    "atomic": "true",
+    "text": "I have English, Bengali and Arabic interpreters confirmed, p"
+   }
+  ],
+  "traceToggle": {
+   "tag": "BUTTON",
+   "expanded": "false",
+   "controls": "_r_1_"
+  },
+  "htmlLang": "en",
+  "sourceChipTitle": "Knowledge entry: languages#confirmed-languages"
+ }
+}
