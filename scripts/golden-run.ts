@@ -116,8 +116,16 @@ async function main() {
         }
       }
 
-      /* 2. the transcript's own assertions (log-003 style) */
-      const expect = raw[i]?.expect;
+      /* 2. the transcript's own assertions (log-003 style).
+       * A row marked `pending` is reported with its actual reply but not
+       * asserted: it is a target that a later step of the phase lands (R7
+       * turns 10-11 need the source import, which is blocked on data the
+       * user has to place in data/sources/). */
+      const pendingRow = (raw[i] as { pending?: boolean } | undefined)?.pending === true;
+      if (pendingRow) {
+        console.log(`PENDING ${file} turn ${i + 1} (not asserted)\n  you: ${user}\n  now: ${JSON.stringify(out.text)}`);
+      }
+      const expect = pendingRow ? undefined : raw[i]?.expect;
       if (check && expect) {
         const match = expect.match;
         if (typeof match === "string" && !new RegExp(match, "i").test(out.text)) {
