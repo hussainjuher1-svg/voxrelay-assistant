@@ -37,7 +37,16 @@
     "knowledge:status": "tsx scripts/knowledge-status.ts",
     "i18n:review-sheet": "tsx scripts/i18n-review-sheet.ts",
     "eval:romanized": "tsx scripts/eval-romanized.ts",
-    "shots:i18n": "node scripts/dev/i18n-shots.mjs"
+    "shots:i18n": "node scripts/dev/i18n-shots.mjs",
+    "test:e2e": "vitest run tests/r5-e2e-http.test.ts",
+    "eval:http": "tsx scripts/eval-http.ts",
+    "goldens:check": "tsx scripts/golden-run.ts --check",
+    "goldens:update": "tsx scripts/golden-run.ts --write",
+    "heldout:score": "tsx scripts/heldout-score.ts",
+    "heldout:freeze": "tsx scripts/freeze-heldout.ts",
+    "heldout:verify": "tsx scripts/freeze-heldout.ts",
+    "check:golden-commit": "tsx scripts/check-golden-commit.ts",
+    "audit": "npm audit --audit-level=high"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

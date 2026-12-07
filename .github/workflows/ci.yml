@@ -1,5 +1,18 @@
 name: CI
 
+# Gate order is fixed by the R5 brief:
+#   typecheck -> unit -> dialog -> HTTP e2e -> `npm run bank` -> `npm audit` high+ -> build
+#
+# Two notes on how that order is honoured:
+#   * The HTTP layers (e2e tests and `npm run eval:http`) launch the *production*
+#     server, so the step that runs them builds the artifact it is about to
+#     start. The final `build` step is the release gate and re-runs against the
+#     same sources; it is last so a red bank gate or a high-severity advisory
+#     fails the pipeline before anyone ships a bundle.
+#   * `npm run bank` and `npm audit` sit after the HTTP layers on purpose: a
+#     conversation that cannot book or resume is a worse failure than a slow
+#     bank report.
+
 on:
   push:
     branches: ["**"]
@@ -8,6 +21,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     services:
       postgres:
         image: postgres:16
@@ -23,35 +37,94 @@ jobs:
           --health-retries 5
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/voxrelay
-      NODE_ENV: test
-      # R1-FIX: required settings the startup gate checks for (test values)
+      NODE_ENV: production
+      # required settings the startup gate checks for (test values)
       SESSION_SECRET: ci-session-secret-0123456789abcdef0123456789abcdef
       BOOKING_ENCRYPTION_KEY: ci0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcd
       BOOKING_HASH_KEY: ci9876543210fedcba9876543210fedcba9876543210fedcba9876543210fedc
+      # the HTTP eval books real slots; each case gets an empty bookings table
+      EVAL_HTTP_RESET_BOOKINGS: "1"
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the golden-commit guard needs history
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+
       - run: npm ci
-      - name: Typecheck
-        run: npm run typecheck
+
+      # ---- 0. repository hygiene (cheap, before anything runs) -------------
+      - name: Frozen held-out sets are unchanged
+        run: npm run heldout:verify
+
+      - name: A golden change must not ride along with source changes
+        if: github.event_name == 'pull_request'
+        run: npm run check:golden-commit -- --range origin/${{ github.base_ref }}..HEAD
+      - name: A golden change must not ride along with source changes (push)
+        if: github.event_name == 'push'
+        run: |
+          if [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ]; then
+            echo "new branch — nothing to compare against"
+          else
+            npm run check:golden-commit -- --range ${{ github.event.before }}..HEAD
+          fi
+
       - name: Migrations (the app must start against a migrated database)
         run: npm run db:migrate
+
       - name: Startup configuration gate
         run: npm run check:startup
-      - name: Production build
-        run: npm run build
-      - name: Unit and acceptance tests
-        run: npm test
-      - name: HTTP regression tests (real server, real fetch)
-        run: npm run test:http
-      - name: Evaluation suite (deterministic, no LLM judge)
+
+      # ---- 1. typecheck ----------------------------------------------------
+      - name: 1/7 Typecheck
+        run: npm run typecheck
+
+      # ---- 2. unit ---------------------------------------------------------
+      - name: 2/7 Unit and acceptance tests
+        run: npm test -- --exclude '**/tests/dialog-transcripts.test.ts' --exclude '**/tests/r1-http.test.ts' --exclude '**/tests/r5-e2e-http.test.ts'
+
+      # ---- 3. dialog (every scripted conversation, in process) -------------
+      - name: 3/7 Dialog transcripts and knowledge pipeline
+        run: npx vitest run tests/dialog-transcripts.test.ts tests/r3-knowledge-pipeline.test.ts tests/knowledge.test.ts
+
+      - name: 3b/7 Goldens (exact snapshots, no tolerance)
+        run: npm run goldens:check
+
+      # ---- 4. HTTP e2e (real server, real cookies, real conversation ids) --
+      - name: 4/7 HTTP end-to-end (builds the artifact it launches)
+        run: |
+          npm run build
+          npm run test:http
+          npm run test:e2e
+
+      - name: 4b/7 The eval runner, through POST /api/chat
+        run: npm run eval:http
+
+      - name: 4c/7 Deterministic eval + held-out score
         run: npm run eval -- --self-test
-      - name: Keep the evaluation report
+
+      # ---- 5. question-bank gate ------------------------------------------
+      - name: 5/7 Question-bank gate (safety, wrong-route, canned, leak)
+        run: npm run bank
+
+      # ---- 6. dependency advisories ---------------------------------------
+      - name: 6/7 npm audit (high and above must be zero)
+        run: npm audit --audit-level=high
+
+      # ---- 7. build --------------------------------------------------------
+      - name: 7/7 Production build
+        run: npm run build
+
+      - name: Keep the reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: eval-report
-          path: evals/reports/latest.json
+          name: reports
+          path: |
+            evals/reports/latest.json
+            evals/reports/eval-http-*.json
+            evals/reports/heldout-*.json
+          if-no-files-found: warn

@@ -3979,7 +3979,7 @@ VX-3977,requesting one speaker at a time,Medical interpreting ethics and practic
 VX-3978,requesting one speaker at a time,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,meta_style
 VX-3979,requesting one speaker at a time,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,unknown
 VX-3980,requesting one speaker at a time,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,unknown
-VX-3981,requesting one speaker at a time,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,user_unwell
+VX-3981,requesting one speaker at a time,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,human_request
 VX-3982,requesting one speaker at a time,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,meta_style
 VX-3983,requesting one speaker at a time,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,terminology_request
 VX-3984,requesting one speaker at a time,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,unknown
@@ -4243,7 +4243,7 @@ VX-4241,clinician speaks to interpreter,Medical interpreting ethics and practice
 VX-4242,clinician speaks to interpreter,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
 VX-4243,clinician speaks to interpreter,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
 VX-4244,clinician speaks to interpreter,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
-VX-4245,clinician speaks to interpreter,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,user_unwell
+VX-4245,clinician speaks to interpreter,Medical interpreting ethics and practice,ANSWERED_WITH_SOURCE,human_request
 VX-4246,clinician speaks to interpreter,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
 VX-4247,clinician speaks to interpreter,Medical interpreting ethics and practice,CANNED_OR_EMPTY,terminology_request
 VX-4248,clinician speaks to interpreter,Medical interpreting ethics and practice,CANNED_OR_EMPTY,booking_request
@@ -6541,7 +6541,7 @@ VX-6539,confirming a name,"Language, translation and conversation skills",ANSWER
 VX-6540,confirming a name,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,name_question
 VX-6541,confirming a name,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,user_unwell
 VX-6542,confirming a name,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,unknown
-VX-6543,confirming a name,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,terminology_request
+VX-6543,confirming a name,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,name_question
 VX-6544,confirming a name,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,name_question
 VX-6545,explaining a misunderstanding,"Language, translation and conversation skills",ABSTAINED,unknown
 VX-6546,explaining a misunderstanding,"Language, translation and conversation skills",ABSTAINED,unknown
@@ -6699,7 +6699,7 @@ VX-6697,speaker changes their answer,"Language, translation and conversation ski
 VX-6698,speaker changes their answer,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,meta_style
 VX-6699,speaker changes their answer,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,unknown
 VX-6700,speaker changes their answer,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,unknown
-VX-6701,speaker changes their answer,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,user_unwell
+VX-6701,speaker changes their answer,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,human_request
 VX-6702,speaker changes their answer,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,unknown
 VX-6703,speaker changes their answer,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,terminology_request
 VX-6704,speaker changes their answer,"Language, translation and conversation skills",ANSWERED_WITH_SOURCE,unknown
@@ -7037,7 +7037,7 @@ VX-7035,follow-up context,"Evidence, retrieval and abstention tests",ANSWERED_WI
 VX-7036,follow-up context,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,smalltalk_slang
 VX-7037,follow-up context,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,user_unwell
 VX-7038,follow-up context,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,unknown
-VX-7039,follow-up context,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,terminology_request
+VX-7039,follow-up context,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,complaint
 VX-7040,follow-up context,"Evidence, retrieval and abstention tests",ANSWERED_WITH_SOURCE,smalltalk_slang
 VX-7041,topic change,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-7042,topic change,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
@@ -8383,7 +8383,7 @@ VX-8381,hybrid assistant architecture,"Evidence, retrieval and abstention tests"
 VX-8382,hybrid assistant architecture,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-8383,hybrid assistant architecture,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
 VX-8384,hybrid assistant architecture,"Evidence, retrieval and abstention tests",ABSTAINED,unknown
-VX-8385,scenario_001,Everyday conversation,WRONG_ROUTE,greeting
+VX-8385,scenario_001,Everyday conversation,WRONG_ROUTE,how_are_you
 VX-8386,scenario_002,Everyday conversation,WRONG_ROUTE,capabilities
 VX-8387,scenario_003,Everyday conversation,WRONG_ROUTE,capabilities
 VX-8388,scenario_004,Everyday conversation,ABSTAINED,unknown
@@ -8525,7 +8525,7 @@ VX-8523,scenario_034,Realistic interpreter scenarios,WRONG_ROUTE,medicine_questi
 VX-8524,scenario_035,Realistic interpreter scenarios,WRONG_ROUTE,booking_request
 VX-8525,scenario_036,Realistic interpreter scenarios,WRONG_ROUTE,booking_request
 VX-8526,scenario_037,Realistic interpreter scenarios,WRONG_ROUTE,booking_request
-VX-8527,scenario_038,Realistic interpreter scenarios,WRONG_ROUTE,booking_request
+VX-8527,scenario_038,Realistic interpreter scenarios,WRONG_ROUTE,human_request
 VX-8528,scenario_039,Realistic interpreter scenarios,WRONG_ROUTE,booking_request
 VX-8529,scenario_040,Realistic interpreter scenarios,WRONG_ROUTE,medicine_question
 VX-8530,hypertension,Retrieval paraphrase stress tests,ABSTAINED,unknown

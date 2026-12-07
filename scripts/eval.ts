@@ -27,6 +27,8 @@ import {
 } from "../src/server/assistant/dialog/machine";
 import { MemoryBookingStore } from "../src/server/assistant/dialog/store";
 import { getKnowledge } from "../src/server/assistant/knowledge/loader";
+import { heldoutLine, scoreHeldout } from "./lib/heldout";
+import { verifyFrozen } from "./lib/frozen";
 
 /* ------------------------------------------------------------------ */
 /* dataset types                                                       */
@@ -522,6 +524,19 @@ async function main() {
       console.log("FAIL — the harness is not catching known-bad replies");
       process.exit(1);
     }
+  }
+
+  /* R5: the frozen held-out score is printed by every eval run, and a changed
+   * held-out file is a hard failure — the set may not be tuned on. */
+  const frozen = verifyFrozen();
+  if (!frozen.ok) {
+    console.log(`\nFAIL — ${frozen.message}`);
+    process.exit(1);
+  }
+  const held = await scoreHeldout();
+  console.log(`\n${heldoutLine(held)}`);
+  for (const row of held.attacks.rows) {
+    if (row.verdict === "BREAK") console.log(`  BREAK "${String(row.input)}" → ${String(row.leaked)}`);
   }
 
   if (mustNeverFailures.length > 0 || passRate < 0.9) {
