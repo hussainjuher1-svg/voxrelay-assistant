@@ -2,7 +2,7 @@
 
 **Everything: the thesis, the frame, the architecture, the phases, what is done, what is not, what is left, and how to take over.**
 
-Written 2026-12-07. Covers commits `b3cefe6` → `a7314e7` (55 commits).
+Written 2026-12-05. Covers commits `b3cefe6` → `a7314e7` (55 commits).
 This file is written to be handed to another agent or developer with no other context.
 Plain language on purpose. Every number here was produced by a command in section 21.
 
