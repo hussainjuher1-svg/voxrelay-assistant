@@ -189,7 +189,9 @@ describe("thresholds (task 3)", () => {
 
   it("high -> answer + Source only", () => {
     const built = buildKnowledgeReply(
-      { tier: "high", score: 0.9, rawScore: 9, overlap: 1, top: fakeTop, alternatives: [] },
+      { tier: "high", score: 0.9, rawScore: 9, overlap: 1,
+      matchedTerms: 1,
+      contentTerms: 1, top: fakeTop, alternatives: [] },
       "q",
     );
     expect(built?.text).toBe("The answer text.\n\nSource: Test Topic");
@@ -197,7 +199,9 @@ describe("thresholds (task 3)", () => {
 
   it("medium -> answer + Source + Is that what you meant?", () => {
     const built = buildKnowledgeReply(
-      { tier: "medium", score: 0.35, rawScore: 1.4, overlap: 1, top: fakeTop, alternatives: [] },
+      { tier: "medium", score: 0.35, rawScore: 1.4, overlap: 1,
+      matchedTerms: 1,
+      contentTerms: 1, top: fakeTop, alternatives: [] },
       "q",
     );
     expect(built?.text).toContain("The answer text.");
@@ -207,7 +211,9 @@ describe("thresholds (task 3)", () => {
 
   it("low + question-like -> no info + human, no Source", () => {
     const built = buildKnowledgeReply(
-      { tier: "low", score: 0.05, rawScore: 0.1, overlap: 0, top: null, alternatives: [] },
+      { tier: "low", score: 0.05, rawScore: 0.1, overlap: 0,
+      matchedTerms: 0,
+      contentTerms: 0, top: null, alternatives: [] },
       "do you offer helicopter tours",
     );
     expect(built?.text).toMatch(/I don't have that information/i);
@@ -218,7 +224,9 @@ describe("thresholds (task 3)", () => {
   it("low + not question-like -> null (intent reply takes over)", () => {
     expect(
       buildKnowledgeReply(
-        { tier: "low", score: 0, rawScore: 0, overlap: 0, top: null, alternatives: [] },
+        { tier: "low", score: 0, rawScore: 0, overlap: 0,
+      matchedTerms: 0,
+      contentTerms: 0, top: null, alternatives: [] },
         "bri",
       ),
     ).toBeNull();

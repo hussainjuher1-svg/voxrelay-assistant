@@ -150,7 +150,18 @@ function topicWords(row: CsvRow): string[] {
   return [...new Set([...topic, ...question])].filter((w) => w.length >= 3 && !STOP.has(w));
 }
 
-function classify(row: CsvRow, reply: string, replyCounts: Map<string, number>): ClassName {
+export function classify(
+  row: CsvRow,
+  reply: string,
+  replyCounts: Map<string, number>,
+  replyTopics: Map<string, Set<string>> = new Map(),
+  opts: {
+    /** entry the reply came from (null when the reply is not a knowledge answer) */
+    entryId?: string | null;
+    /** approved entry for the row's topic, when the topic has one */
+    topicEntryId?: string | null;
+  } = {},
+): ClassName {
   const text = reply.trim();
   if (text === "") return "CANNED_OR_EMPTY";
   if (PLACEHOLDER.test(text)) return "PLACEHOLDER_LEAK";
@@ -166,7 +177,19 @@ function classify(row: CsvRow, reply: string, replyCounts: Map<string, number>):
   if (hasSource && overlap > 0) return "ANSWERED_WITH_SOURCE";
   if (ABSTAIN_SHAPES.some((re) => re.test(text))) return "ABSTAINED";
   if (WRONG_ROUTE_SHAPES.some((re) => re.test(text))) return "WRONG_ROUTE";
-  if ((replyCounts.get(text) ?? 0) >= 50) return "CANNED_OR_EMPTY";
+  /* R3: "one reply for fifty rows" measures the wrong thing when fifty rows are
+   * fifty phrasings of the SAME topic and the entry is right for all of them —
+   * the confidentiality entry never repeats the word "confidentiality", so its
+   * correct answers scored zero on the topic-word overlap and were filed as
+   * canned. Canned now means one reply covering many DIFFERENT topics, which is
+   * what boilerplate actually looks like. */
+  const repeats = (replyCounts.get(text) ?? 0) >= 50;
+  const servesItsTopic =
+    Boolean(opts.entryId) && opts.entryId === opts.topicEntryId;
+  if (!servesItsTopic && (replyTopics.get(text)?.size ?? 0) >= 50) return "CANNED_OR_EMPTY";
+  if (!servesItsTopic && repeats && (replyTopics.get(text)?.size ?? 0) >= 10) {
+    return "CANNED_OR_EMPTY";
+  }
   if (hasSource) return "ANSWERED_WITH_SOURCE";
   // a plain, topically relevant sentence is an answer even without a source line
   if (overlap >= 2) {
@@ -179,8 +202,10 @@ function classify(row: CsvRow, reply: string, replyCounts: Map<string, number>):
 /* run                                                                 */
 /* ------------------------------------------------------------------ */
 
-type RowResult = {
+export type RowResult = {
   id: string;
+  /** R3: the entry the reply was built from, when it was a knowledge answer */
+  entryId: string | null;
   category: string;
   topic: string;
   question: string;
@@ -190,25 +215,11 @@ type RowResult = {
   hasSource: boolean;
 };
 
-async function main() {
-  const args = process.argv.slice(2);
-  const label =
-    args.find((a) => a.startsWith("--label="))?.split("=")[1] ?? "current";
-  const legacy = args.includes("--legacy");
-  const limitArg = args.find((a) => a.startsWith("--limit="));
-  const limit = limitArg ? Number(limitArg.split("=")[1]) : Infinity;
-  if (legacy) process.env.R2_LEGACY_ROUTER = "1";
-  else delete process.env.R2_LEGACY_ROUTER;
-
-  const csvPath = path.join(
-    process.cwd(),
-    "evals",
-    "question_bank",
-    "voxrelay_box_assistant_question_bank.csv",
-  );
-  const rows = parseCsv(readFileSync(csvPath, "utf8"));
-  const take = Number.isFinite(limit) ? rows.slice(0, limit) : rows;
-
+/** Replay a list of bank rows through the real dialog machine. */
+export async function runBank(
+  take: CsvRow[],
+  topicEntryId?: (row: CsvRow) => string | null,
+): Promise<RowResult[]> {
   let counter = 0;
   const results: RowResult[] = [];
 
@@ -255,24 +266,54 @@ async function main() {
       reply: r.text,
       intent: (r.debug as { intent?: string }).intent ?? "unknown",
       class: "WRONG_ROUTE",
+      entryId: ((r.debug as { retrieval?: { entryId?: string | null } }).retrieval?.entryId) ?? null,
       hasSource: /\bSource: /.test(r.text),
     });
   }
 
   /* second pass: canned detection needs reply frequencies */
   const counts = new Map<string, number>();
+  const replyTopics = new Map<string, Set<string>>();
   for (const res of results) {
     const key = res.reply.trim();
     counts.set(key, (counts.get(key) ?? 0) + 1);
+    const topics = replyTopics.get(key) ?? new Set<string>();
+    topics.add(res.topic.trim().toLowerCase());
+    replyTopics.set(key, topics);
   }
   for (let i = 0; i < results.length; i++) {
     const row = take[i]!;
-    results[i]!.class = classify(row, results[i]!.reply, counts);
+    results[i]!.class = classify(row, results[i]!.reply, counts, replyTopics, {
+      entryId: results[i]!.entryId,
+      ...(topicEntryId ? { topicEntryId: topicEntryId(row) } : {}),
+    });
   }
+  return results;
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const label =
+    args.find((a) => a.startsWith("--label="))?.split("=")[1] ?? "current";
+  const legacy = args.includes("--legacy");
+  const limitArg = args.find((a) => a.startsWith("--limit="));
+  const limit = limitArg ? Number(limitArg.split("=")[1]) : Infinity;
+  if (legacy) process.env.R2_LEGACY_ROUTER = "1";
+  else delete process.env.R2_LEGACY_ROUTER;
+
+  const csvPath = path.join(
+    process.cwd(),
+    "evals",
+    "question_bank",
+    "voxrelay_box_assistant_question_bank.csv",
+  );
+  const rows = parseCsv(readFileSync(csvPath, "utf8"));
+  const take = Number.isFinite(limit) ? rows.slice(0, limit) : rows;
+  const results = await runBank(take);
+  const n = results.length || 1;
 
   const totals: Record<string, number> = {};
   for (const res of results) totals[res.class] = (totals[res.class] ?? 0) + 1;
-  const n = results.length || 1;
 
   const byCategory = new Map<string, Record<string, number>>();
   for (const res of results) {
@@ -336,7 +377,10 @@ async function main() {
   console.log(`\nwrote ${path.relative(process.cwd(), outPath)}`);
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exitCode = 1;
-});
+/* Only run when invoked directly: bank-gate.ts imports runBank(). */
+if (process.argv[1]?.endsWith("question-bank.ts")) {
+  main().catch((err) => {
+    console.error(err);
+    process.exitCode = 1;
+  });
+}

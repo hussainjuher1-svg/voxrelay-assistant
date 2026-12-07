@@ -28,7 +28,13 @@
     "bookings:rotate-key": "tsx scripts/rotate-contact-key.ts",
     "test:http": "vitest run tests/r1-http.test.ts",
     "check:startup:prod": "tsx scripts/assert-startup.ts --production",
-    "check:health": "tsx scripts/health-check.ts"
+    "check:health": "tsx scripts/health-check.ts",
+    "topics:build": "tsx scripts/topics-build.ts",
+    "topics:draft": "tsx scripts/topics-draft.ts",
+    "review:sheets": "tsx scripts/review-sheets.ts",
+    "review:import": "tsx scripts/review-import.ts",
+    "bank": "tsx scripts/bank-gate.ts",
+    "knowledge:status": "tsx scripts/knowledge-status.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

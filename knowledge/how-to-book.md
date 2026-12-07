@@ -17,6 +17,10 @@ available if it is urgent.
 
 - keywords: booking form, how to book, steps, request an interpreter, language pair, lead time, submit, confirmation
 - sample questions: how to book, how do I book an interpreter, book an interpreter, what are the steps to request an interpreter, how far in advance do I need to book
+- status: approved
+- reviewer: bootstrap:pre-r3-baseline
+- reviewed_at: 2026-12-05
+- source_note: Carried over unchanged from the pre-R3 knowledge base; expert re-review is outstanding (see knowledge/review-sheets/).
 
 ## Booking by phone
 
@@ -27,6 +31,10 @@ confirmed.
 
 - keywords: phone, telephone, call, remote, connection, phone number, phone interpreting, phone session
 - sample questions: can I book by phone, how does phone booking work, phone session booking, phone interpreting, do you offer phone interpreting
+- status: approved
+- reviewer: bootstrap:pre-r3-baseline
+- reviewed_at: 2026-12-05
+- source_note: Carried over unchanged from the pre-R3 knowledge base; expert re-review is outstanding (see knowledge/review-sheets/).
 
 ## Information the booking needs
 
@@ -36,3 +44,7 @@ identifying details in the free-text fields.
 
 - keywords: information needed, language pair, date, duration, specialty, visit reason, privacy, no patient names
 - sample questions: what information do I need to book, what do I need for a booking, can I include patient details, what is the specialty field
+- status: approved
+- reviewer: bootstrap:pre-r3-baseline
+- reviewed_at: 2026-12-05
+- source_note: Carried over unchanged from the pre-R3 knowledge base; expert re-review is outstanding (see knowledge/review-sheets/).

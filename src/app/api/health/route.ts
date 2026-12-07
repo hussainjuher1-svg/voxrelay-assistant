@@ -3,7 +3,7 @@ import { runSelfTest } from "@/server/health";
 import { notificationStatus } from "@/server/notifications";
 import { outboxDepth } from "@/server/outbox/worker";
 import { providerStatus } from "@/server/assistant/providers";
-import { sampleReview } from "@/server/assistant/knowledge/loader";
+import { reviewStatus } from "@/server/assistant/knowledge/loader";
 import { assistantConfig } from "@/server/assistant/config";
 import { adminMode } from "@/server/admin/auth";
 import { sessionSigningStatus } from "@/server/session";
@@ -34,8 +34,9 @@ export async function GET() {
   /* R1-FIX: real self-test — DB, migrations, schema, keys, a dummy dialog turn. */
   const selfTest = await runSelfTest();
   const providers = providerStatus();
-  // Phase 3B: (SAMPLE) review status is shown HERE and in the debug panel only.
-  const sample = sampleReview();
+  /* R3: review state is counted HERE and in the debug panel only. Drafts are
+   * never served, so this is the one visible trace of them. */
+  const sample = reviewStatus();
   const knowledge = knowledgeIndexVersion();
 
   let database: {
@@ -137,8 +138,15 @@ export async function GET() {
   if (queue && queue.failed > 0) {
     warnings.push(`${queue.failed} outbox notification(s) failed permanently`);
   }
-  if (sample.count > 0) {
-    warnings.push(`${sample.count} knowledge entries are still marked sample (owner review pending)`);
+  if (sample.approvedByBootstrap > 0) {
+    warnings.push(
+      `${sample.approvedByBootstrap} approved entries are pre-R3 content approved by a bootstrap marker, not by a named reviewer — see docs/agent-upgrade/r3-report.md`,
+    );
+  }
+  if (sample.draft + sample.reviewed > 0) {
+    warnings.push(
+      `${sample.draft + sample.reviewed} knowledge entries are not approved (${sample.draft} draft, ${sample.reviewed} reviewed) and are not being served`,
+    );
   }
   for (const f of dataFileVersions()) {
     if (f.sha256 === null) warnings.push(`${f.file} is missing`);
@@ -162,6 +170,8 @@ export async function GET() {
     warnings,
     database,
     providers,
+    knowledgeReview: sample,
+    /* kept for older monitors; same numbers under the old name */
     sampleReview: sample,
     timestamp,
   };

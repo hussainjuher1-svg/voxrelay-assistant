@@ -15,6 +15,10 @@ to Bengali and Bengali to English.
 
 - keywords: what is interpretation, meaning of interpreting, definition, bilingual, faithful rendering, language conversion
 - sample questions: what is interpretation, what does interpretation mean, what is interpreting, define interpretation, why do i need an interpreter
+- status: approved
+- reviewer: bootstrap:pre-r3-baseline
+- reviewed_at: 2026-12-05
+- source_note: Carried over unchanged from the pre-R3 knowledge base; expert re-review is outstanding (see knowledge/review-sheets/).
 
 ## Modes of interpreting
 
@@ -26,6 +30,10 @@ and only the connection changes.
 
 - keywords: modes, consecutive, simultaneous, sight translation, remote, video, phone, audio equipment
 - sample questions: what modes of interpreting are there, what is consecutive interpreting, what is simultaneous interpreting, what is sight translation, can i get phone interpreting
+- status: approved
+- reviewer: bootstrap:pre-r3-baseline
+- reviewed_at: 2026-12-05
+- source_note: Carried over unchanged from the pre-R3 knowledge base; expert re-review is outstanding (see knowledge/review-sheets/).
 
 ## What a session covers
 
@@ -36,8 +44,16 @@ clinical questions — those belong to the professional speaking.
 
 - keywords: session, hospital workflow, consent, discharge, clinical, responsibilities, visit
 - sample questions: what happens during a session, what does the interpreter do, do interpreters give medical advice, what is covered in a session
+- status: approved
+- reviewer: bootstrap:pre-r3-baseline
+- reviewed_at: 2026-12-05
+- source_note: Carried over unchanged from the pre-R3 knowledge base; expert re-review is outstanding (see knowledge/review-sheets/).
 
 ## The interpreting profession
 Interpreting is a profession built on accuracy, impartiality, and confidentiality: the interpreter renders meaning between languages without adding, omitting, or shaping the message. Interpreters work across medical, legal, and community settings, consecutively or simultaneously, in person or remotely, preparing specialised vocabulary for each field and usually engaged through an agency.
 - keywords: interpreting profession, interpreter career, becoming an interpreter, interpreter job
 - sample questions: tell me about the interpreting profession, what does an interpreter do, how do I become an interpreter
+- status: approved
+- reviewer: bootstrap:pre-r3-baseline
+- reviewed_at: 2026-12-05
+- source_note: Carried over unchanged from the pre-R3 knowledge base; expert re-review is outstanding (see knowledge/review-sheets/).

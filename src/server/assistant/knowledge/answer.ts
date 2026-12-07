@@ -22,6 +22,11 @@ export type KnowledgeAnswer = {
     fileTitle: string | null;
     tier: RetrievalHit["tier"];
     score: number;
+    /** R3: share of the question's content words the served entry covers */
+    overlap: number;
+    /** R3: matched and total content words behind `overlap` */
+    matchedTerms: number;
+    contentTerms: number;
     alternatives: string[];
     /** Phase 3E (F.2): which two entries a contrast came from */
     distinction?: string;
@@ -62,6 +67,26 @@ function abstainText(query: string, words: number): string {
 
 /** Below this share of the query's content words, an answer is a guess. */
 export const MIN_OVERLAP = 0.5;
+
+/**
+ * R3: is this hit covered well enough to be served?
+ *
+ * Half the question, as the brief says — plus one rule that came out of
+ * measurement: a two-word question ("heart attack", "informed consent",
+ * "sign vs symptom") is not half-answered by one shared word. Exactly 0.5 with
+ * a single match out of several produced 900 rows of boilerplate on topics the
+ * knowledge base knows nothing about, because "attack" alone matched nothing
+ * and "heart" fuzzy-matched "heard". One word is enough only when the question
+ * is one word.
+ */
+export function coverageSufficient(hit: {
+  overlap: number;
+  matchedTerms: number;
+  contentTerms: number;
+}): boolean {
+  if (hit.contentTerms <= 1) return hit.overlap >= MIN_OVERLAP;
+  return hit.overlap >= MIN_OVERLAP && hit.matchedTerms >= 2;
+}
 /** …unless the score is very high (a near-exact phrase match). */
 export const VERY_HIGH_SCORE = 0.9;
 
@@ -85,6 +110,9 @@ export function buildKnowledgeReply(
     fileTitle: hit.top?.fileTitle ?? null,
     tier: hit.tier,
     score: hit.score,
+    overlap: hit.overlap,
+    matchedTerms: hit.matchedTerms,
+    contentTerms: hit.contentTerms,
     alternatives: hit.alternatives.map((a) => a.entryId),
   };
 
@@ -93,10 +121,13 @@ export function buildKnowledgeReply(
     return { text: abstainText(query, tokenizeText(query).length), debug };
   }
 
-  /* Phase 3E (F.1): an entry that covers less than half of what was asked is
-   * not an answer, unless the score is very high. "what is illness" must
-   * abstain rather than return whatever shared one word. */
-  if (hit.overlap < MIN_OVERLAP && hit.score < VERY_HIGH_SCORE) {
+  /* Phase 3E (F.1) / R3: an entry that covers less than half of what was asked
+   * is not an answer. There is no "very high score" escape any more: a high
+   * BM25 score with no coverage is exactly the boilerplate trap — "give me a
+   * short, patient-friendly explanation of hypertension" scored 0.93 against
+   * the Services entry that shares only the word "session". The brief is
+   * explicit: abstain unless the entry covers at least half the question. */
+  if (!coverageSufficient(hit)) {
     if (!isQuestionLike(query)) return null;
     return { text: abstainText(query, tokenizeText(query).length), debug };
   }
@@ -243,6 +274,9 @@ export function distinctionReply(
           fileTitle: authored.fileTitle,
           tier: "high",
           score: 1,
+          overlap: 1,
+          matchedTerms: 1,
+          contentTerms: 1,
           alternatives: [],
           distinction: authored.title,
         },
@@ -279,6 +313,9 @@ export function distinctionReply(
       fileTitle: a.top.fileTitle,
       tier: "high",
       score: Math.max(a.score, b.score),
+      overlap: Math.max(a.overlap, b.overlap),
+      matchedTerms: Math.max(a.matchedTerms, b.matchedTerms),
+      contentTerms: Math.max(a.contentTerms, b.contentTerms),
       alternatives: [b.top.entryId],
       distinction: `${a.top.title} vs ${b.top.title}`,
     },
@@ -289,7 +326,7 @@ export function distinctionReply(
 export function knowledgeReply(
   query: string,
   previousUserText?: string | null,
-  opts?: { excludeFileIds?: Set<string> },
+  opts?: { excludeFileIds?: Set<string>; coverageText?: string },
 ): KnowledgeAnswer | null {
   // Phase 3E (F.2): a difference question is answered from both entries
   const contrast = distinctionReply(query, opts);

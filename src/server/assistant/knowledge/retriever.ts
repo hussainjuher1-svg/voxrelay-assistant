@@ -5,7 +5,7 @@
  */
 import { assistantConfig } from "../config";
 import { getKnowledge, type KbEntry } from "./loader";
-import { tokenizeQuery } from "./tokenize";
+import { coverageTerms, tokenizeQuery } from "./tokenize";
 
 const cfg = assistantConfig.knowledge;
 
@@ -23,6 +23,9 @@ export type RetrievalHit = {
    * actually contains (0..1). Used to abstain instead of answering sideways.
    */
   overlap: number;
+  /** R3: matched / total content words behind `overlap` (see coverageSufficient) */
+  matchedTerms: number;
+  contentTerms: number;
   /** normalized confidence 0..1 (raw / (raw + saturationK)) */
   score: number;
   rawScore: number;
@@ -43,6 +46,8 @@ function emptyHit(): RetrievalHit {
     score: 0,
     rawScore: 0,
     overlap: 0,
+    matchedTerms: 0,
+    contentTerms: 0,
     top: null,
     alternatives: [],
   };
@@ -88,7 +93,12 @@ export function tierForConfidence(
 export function retrieve(
   query: string,
   previousUserText?: string | null,
-  opts?: { excludeFileIds?: Set<string>; excludeEntryIds?: Set<string> },
+  opts?: {
+    excludeEntryIds?: Set<string>;
+    excludeFileIds?: Set<string>;
+    /* R3: the user's own words, when `query` was rewritten for ranking */
+    coverageText?: string;
+  },
 ): RetrievalHit {
   const data = getKnowledge();
   if (data.entries.length === 0) return emptyHit();
@@ -123,7 +133,7 @@ export function retrieve(
     }
   }
 
-  const scored = entries.map((entry) => {
+  const scored: Array<{ entry: KbEntry; raw: number; overlap?: number }> = entries.map((entry) => {
     let raw = bm25(qTerms, entry, data);
     if (prevTerms.length > 0 && raw > 0) {
       let overlap = 0;
@@ -139,7 +149,30 @@ export function retrieve(
     return { entry, raw };
   });
 
-  scored.sort((a, b) => b.raw - a.raw || a.entry.id.localeCompare(b.entry.id));
+  /* R3: coverage first, then relevance.
+   *
+   * BM25 answers the question whose words the entry shares; it does not check
+   * that those words are the question's subject. "What are the key facts about
+   * nausea" scored highest against About This Assistant because "facts" and
+   * "know" live there, while the glossary entry that actually defines nausea
+   * came second. Ranking by how much of the question an entry covers, and only
+   * then by score, answers the question that was asked. */
+  const contentTerms = coverageTerms(opts?.coverageText ?? query, data.rawVocab);
+  const coverageOf = (entry: KbEntry): number => {
+    const denom = contentTerms.length > 0 ? contentTerms.map((t) => t.canonical) : qTerms.map((t) => t.canonical);
+    if (denom.length === 0) return 0;
+    let hits = 0;
+    for (const t of denom) if (entry.terms.has(t)) hits += 1;
+    return hits / denom.length;
+  };
+  for (const s of scored) s.overlap = coverageOf(s.entry);
+
+  scored.sort(
+    (a, b) =>
+      (b.overlap ?? 0) - (a.overlap ?? 0) ||
+      b.raw - a.raw ||
+      a.entry.id.localeCompare(b.entry.id),
+  );
   const best = scored[0]!;
   if (best.raw <= 0) return emptyHit();
 
@@ -162,18 +195,26 @@ export function retrieve(
       score: Number((s.raw / (s.raw + cfg.saturationK)).toFixed(3)),
     }));
 
-  // Phase 3E (F.1): how much of the question the winning entry covers
-  let matchedTerms = 0;
-  for (const t of qTerms) {
-    if (best.entry.terms.has(t.canonical)) matchedTerms += 1;
-  }
-  const overlap = qTerms.length === 0 ? 0 : matchedTerms / qTerms.length;
+  /* Phase 3E (F.1) / R3: how much of the question the winning entry covers.
+   * Measured over EVERY content word the user typed — a word the knowledge base
+   * cannot resolve counts as uncovered, because it is still part of the
+   * question. This is the "at least half" abstention rule from the brief. */
+  /* A question made only of scaffolding ("what does an interpreter do") leaves
+   * nothing to measure against, so fall back to the resolvable terms — never to
+   * "coverage 1", which would answer anything. */
+  const overlap = best.overlap ?? 0;
+  const denomTerms =
+    contentTerms.length > 0 ? contentTerms.map((t) => t.canonical) : qTerms.map((t) => t.canonical);
+  let matchedCount = 0;
+  for (const t of denomTerms) if (best.entry.terms.has(t)) matchedCount += 1;
 
   return {
     tier: tierForConfidence(confidence),
     score: Number(confidence.toFixed(3)),
     rawScore: Number(best.raw.toFixed(3)),
     overlap: Number(overlap.toFixed(3)),
+    matchedTerms: matchedCount,
+    contentTerms: denomTerms.length,
     top,
     alternatives,
   };

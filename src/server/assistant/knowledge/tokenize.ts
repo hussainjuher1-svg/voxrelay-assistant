@@ -7,7 +7,7 @@
 import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { parse } from "yaml";
-import { bestVocabMatch } from "../rules/fuzzy";
+import { bestVocabMatch, editDistance } from "../rules/fuzzy";
 import { assistantConfig } from "../config";
 
 const STOPWORDS = new Set([
@@ -150,6 +150,92 @@ export type QueryTerm = {
  * then canonicalized. The fuzzy hit must share its first letter (blocks
  * "tour" -> "hour"). Unknown tokens are dropped.
  */
+/**
+ * R3: scaffolding that appears in the same shape in thousands of questions
+ * ("what are the key facts about X that a beginner should know", "explain X in
+ * simple English", "what terminology should an interpreter know about X").
+ *
+ * These words carry no information about WHICH entry answers the question, so
+ * they must not count when deciding whether an entry covers the question —
+ * otherwise a correct one-word glossary entry fails the half-coverage rule
+ * because the bank wrapped it in eight words of template.
+ *
+ * Used ONLY by coverage; ranking still uses every resolvable word, so a
+ * question about "interpreter" still retrieves the interpreter entries.
+ */
+const COVERAGE_FILLER = new Set([
+  "simple", "simply", "english", "everyday", "word", "words", "used", "use",
+  "someone", "anyone", "never", "heard", "short", "patient", "friendly",
+  "explanation", "describe", "description", "terminology", "context",
+  "interpreter", "interpreters", "know", "key", "facts", "fact", "beginner",
+  "basic", "basics", "overview", "summary", "healthcare", "health", "care",
+  "quick", "brief", "few", "example", "examples", "help", "understand",
+  "give", "need", "want", "looking", "ask", "asking", "questions", "question",
+  "using", "ways", "way", "manner", "somebody",
+  /* provenance words: the question asks where the answer comes from, not what
+   * the term means */
+  "approved", "source", "sources", "library", "evidence", "cite", "citation",
+  "quote", "passage", "concise", "plain", "language",
+  /* modals: pure grammar, never the subject of a question */
+  "should", "would", "could", "may", "might", "must", "shall",
+]);
+
+/**
+ * R3: every content word of a query, in canonical form — INCLUDING words the
+ * knowledge base has never seen.
+ *
+ * `tokenizeQuery` deliberately drops unknown tokens (they cannot be scored),
+ * which made the coverage gate lie: "what are the key facts about hypertension"
+ * lost "hypertension" on the way in, so an entry that shared only filler words
+ * still looked like it covered the question. Coverage has to be measured
+ * against what was actually asked.
+ *
+ * Typos are treated as the word they resolve to (the same fuzzy match ranking
+ * uses) — "interpertation" counts as "interpretation". A word that resolves to
+ * nothing is kept as itself, so an entry can never appear to cover it.
+ */
+/** Short tokens one keystroke away from a stopword ("wat", "whst") are the
+ * user's typo for that stopword, not a subject. */
+function nearStopword(token: string): boolean {
+  if (token.length > 5) return false;
+  for (const sw of STOPWORDS) {
+    if (Math.abs(sw.length - token.length) <= 1 && editDistance(token, sw) <= 1) return true;
+  }
+  return false;
+}
+
+export function coverageTerms(
+  text: string,
+  rawVocab: ReadonlySet<string>,
+): Array<{ raw: string; canonical: string }> {
+  const words = tokenizeText(text).filter(
+    (t) =>
+      !QUERY_FILLER.has(t) &&
+      !COVERAGE_FILLER.has(t) &&
+      /* chat-speak ("u", "r", "ur", "2") is not a subject; a real two-letter
+       * term ("bp", "iv") simply falls back to the resolvable terms instead. */
+      t.length >= 3 &&
+      !nearStopword(t),
+  );
+  const syn = getSynonymMap();
+  const out: Array<{ raw: string; canonical: string }> = [];
+  const seen = new Set<string>();
+  for (const t of words) {
+    let resolved: string | null = null;
+    if (rawVocab.has(t)) resolved = t;
+    else {
+      const fuzzy = bestVocabMatch(t, rawVocab as Set<string>, assistantConfig.rules.fuzzy);
+      if (fuzzy && fuzzy.term[0] === t[0]) resolved = fuzzy.term;
+    }
+    const base = stem(resolved ?? t);
+    const canonical = syn.get(base) ?? base;
+    if (seen.has(canonical)) continue;
+    seen.add(canonical);
+    out.push({ raw: t, canonical });
+  }
+  return out;
+}
+
 export function tokenizeQuery(
   text: string,
   rawVocab: ReadonlySet<string>,

@@ -16,6 +16,10 @@ ticket.
 
 - keywords: support, help, report an issue, ticket, contact, talk to a human, escalate, button
 - sample questions: how do I contact support, how do I report a problem, how do I escalate, who do I contact, how do I reach a human
+- status: approved
+- reviewer: bootstrap:pre-r3-baseline
+- reviewed_at: 2026-12-05
+- source_note: Carried over unchanged from the pre-R3 knowledge base; expert re-review is outstanding (see knowledge/review-sheets/).
 
 ## When to escalate
 
@@ -27,3 +31,7 @@ record numbers.
 
 - keywords: escalate, late interpreter, connection drops, ethics, invoice correction, complaint, when to report
 - sample questions: what should I escalate, the interpreter is late, my connection keeps dropping, my invoice is wrong, when do I report an issue
+- status: approved
+- reviewer: bootstrap:pre-r3-baseline
+- reviewed_at: 2026-12-05
+- source_note: Carried over unchanged from the pre-R3 knowledge base; expert re-review is outstanding (see knowledge/review-sheets/).

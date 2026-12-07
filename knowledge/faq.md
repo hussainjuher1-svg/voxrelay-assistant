@@ -16,6 +16,10 @@ USD 15. Not confirmed yet — to be confirmed by the team.
 
 - keywords: cancel, cancellation, reschedule, change booking, 24 hours, late fee, free cancellation
 - sample questions: how do I cancel, can I cancel for free, how do I reschedule, what is the cancellation policy, is late cancellation free
+- status: approved
+- reviewer: bootstrap:pre-r3-baseline
+- reviewed_at: 2026-12-05
+- source_note: Carried over unchanged from the pre-R3 knowledge base; expert re-review is outstanding (see knowledge/review-sheets/).
 
 ## No-shows
 
@@ -26,6 +30,10 @@ booking or reply to the confirmation email with the booking reference.
 
 - keywords: no-show, nobody joined, missed session, fee, cancel button, confirmation email
 - sample questions: what is a no-show, what happens if I miss my session, how do I cancel a booking, how long until it is a no-show
+- status: approved
+- reviewer: bootstrap:pre-r3-baseline
+- reviewed_at: 2026-12-05
+- source_note: Carried over unchanged from the pre-R3 knowledge base; expert re-review is outstanding (see knowledge/review-sheets/).
 
 ## Lead times
 
@@ -36,6 +44,10 @@ confirmed yet, to be confirmed by the team.
 
 - keywords: lead time, advance, notice, how much notice, how far ahead, 24 hours, urgent, same day, recurring, series, last minute
 - sample questions: how much notice do you need, how far in advance do I book, can I get a same-day interpreter, can I book a series of appointments, do you take urgent bookings
+- status: approved
+- reviewer: bootstrap:pre-r3-baseline
+- reviewed_at: 2026-12-05
+- source_note: Carried over unchanged from the pre-R3 knowledge base; expert re-review is outstanding (see knowledge/review-sheets/).
 
 ## Business hours
 
@@ -46,6 +58,10 @@ the team. Use the Talk to a human button to save a request for opening hours.
 
 - keywords: hours, opening hours, business hours, service hours, when are you open, time zone
 - sample questions: what are your hours, when are you open, what are your business hours, do you work weekends
+- status: approved
+- reviewer: bootstrap:pre-r3-baseline
+- reviewed_at: 2026-12-05
+- source_note: Carried over unchanged from the pre-R3 knowledge base; expert re-review is outstanding (see knowledge/review-sheets/).
 
 ## Confidentiality
 
@@ -56,6 +72,10 @@ fields.
 
 - keywords: confidentiality, privacy, data, patient names, record numbers, secure, code of ethics
 - sample questions: is it confidential, who can hear the session, can you share my data, do you keep records of what is said, is my information private
+- status: approved
+- reviewer: bootstrap:pre-r3-baseline
+- reviewed_at: 2026-12-05
+- source_note: Carried over unchanged from the pre-R3 knowledge base; expert re-review is outstanding (see knowledge/review-sheets/).
 
 ## Who runs VoxRelay
 
@@ -66,3 +86,7 @@ VoxRelay, so I can answer that properly.
 
 - keywords: owner, owns, runs, company, who made you, who are you, team, behind voxrelay, founded
 - sample questions: who is your owner, who owns voxrelay, who runs voxrelay, who made you, who is behind voxrelay, is voxrelay a company
+- status: approved
+- reviewer: bootstrap:pre-r3-baseline
+- reviewed_at: 2026-12-05
+- source_note: Carried over unchanged from the pre-R3 knowledge base; expert re-review is outstanding (see knowledge/review-sheets/).

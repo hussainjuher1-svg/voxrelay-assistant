@@ -16,10 +16,13 @@ export type ToolContext = {
   injectResults?: Record<string, ToolResult>;
   /** called by handoff_to_human (db insert in production, fake in tests) */
   handoff?: (args: { reason: string; summary: string }) => Promise<string | null>;
+  /** the message the user actually typed (coverage is measured against it) */
+  currentUserText?: string;
   /** knowledge lookup used by search_knowledge */
   knowledge?: (
     query: string,
     previous: string | null,
+    currentUserText?: string,
   ) => { text: string; debug: Record<string, unknown> } | null;
   previousUserText?: string | null;
 };
@@ -131,7 +134,7 @@ export const tools: Tool[] = [
       return run(ctx, "search_knowledge", async () => {
         const query = String(args.query);
         const answer = ctx.knowledge
-          ? ctx.knowledge(query, ctx.previousUserText ?? null)
+          ? ctx.knowledge(query, ctx.previousUserText ?? null, ctx.currentUserText)
           : null;
         return {
           ok: true,

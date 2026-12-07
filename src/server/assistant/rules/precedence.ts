@@ -321,7 +321,10 @@ export function knowledgeMissReply(question: string): string {
 /** The one sentence a definition question gets when the glossary has no entry. */
 export function definitionMissReply(term: string, offerHuman = true): string {
   const quoted = term.trim().slice(0, 60);
-  const lead = `${DEFINITION_MISS_REPLY_PREFIX} — "${quoted}" isn't in the approved glossary, and I won't guess at a medical term.`;
+  /* R3: the copy used to claim "I won't guess at a medical term" for every
+   * miss, including "what is the refund policy for 2019". Say what is true of
+   * any topic: it is not in the approved material, and guessing is not on. */
+  const lead = `${DEFINITION_MISS_REPLY_PREFIX} — "${quoted}" isn't in the approved material, and I won't guess.`;
   const tail = offerHuman
     ? "If you meant something else, which term do you mean? The team can also answer it through Talk to a human."
     : "The team can answer it through Talk to a human.";

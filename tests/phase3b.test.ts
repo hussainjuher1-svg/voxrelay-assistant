@@ -67,15 +67,18 @@ describe("fix 1: (SAMPLE) moved to front-matter flag", () => {
       expect(e.answer).not.toContain("(SAMPLE)");
     }
   });
-  it("sampleReview counts sample entries with the owner message", () => {
+  /* R3 replaced the sample flag with the three-state review model; the old
+   * assertion "every entry is sample" is now "every entry has a status, and
+   * only approved entries are served". */
+  it("reviewStatus counts the three states", () => {
     const r = sampleReview();
-    expect(r.count).toBeGreaterThanOrEqual(20);
-    expect(r.message).toBe(`${r.count} sample entries need owner review`);
+    expect(r.entries).toBeGreaterThanOrEqual(20);
+    expect(r.draft + r.reviewed + r.approved).toBe(r.entries);
     expect(r.files.length).toBe(8);
   });
-  it("all entries carry status: sample (owner review pending)", () => {
-    const { entries } = getKnowledge();
-    expect(entries.every((e) => e.status === "sample")).toBe(true);
+  it("every entry carries a valid R3 status", () => {
+    const { all } = getKnowledge();
+    expect(all.every((e) => ["draft", "reviewed", "approved"].includes(e.status))).toBe(true);
   });
 });
 

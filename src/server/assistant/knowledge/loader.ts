@@ -24,14 +24,27 @@ import { parse } from "yaml";
 import { onRequestCount, supportedLanguageNames } from "../dialog/languages";
 import { canonicalize, tokenizeText } from "./tokenize";
 
+/** R3: the only three states an entry may be in. */
+export type EntryStatus = "draft" | "reviewed" | "approved";
+
+export const ENTRY_STATUSES: readonly EntryStatus[] = ["draft", "reviewed", "approved"];
+
 export type KbEntry = {
   id: string;
   fileId: string;
   fileTitle: string;
   title: string;
   answer: string;
-  /** front-matter flag: "sample" = placeholder content awaiting owner review */
-  status?: string;
+  /** R3: draft and reviewed entries are never served — only approved ones are. */
+  status: EntryStatus;
+  /** R3: who signed the entry off (person or, for the pre-R3 baseline, a marker). */
+  reviewer: string | null;
+  /** R3: ISO date of that sign-off. */
+  reviewedAt: string | null;
+  /** R3: where the content came from — cited on the review sheet, never in a reply. */
+  sourceNote: string | null;
+  /** R3: reviewer-supplied translations. Stored, never served (R4 owns delivery). */
+  translations: { bn: string | null; ar: string | null };
   keywords: string[];
   sampleQuestions: string[];
   tags: string[];
@@ -44,7 +57,11 @@ export type KbEntry = {
 };
 
 export type KnowledgeData = {
+  /** entries the runtime may serve: status === "approved" */
   entries: KbEntry[];
+  /** every parsed entry, whatever its status (debug + /api/health only) */
+  all: KbEntry[];
+  counts: Record<EntryStatus, number>;
   /** raw (pre-synonym) stems — typo resolution target */
   rawVocab: Set<string>;
   /** raw stem -> number of entries literally containing it (idf basis) */
@@ -68,12 +85,25 @@ function slug(title: string): string {
 type FrontMatter = {
   id?: string;
   title?: string;
-  /** "sample" marks placeholder content that needs owner review (Phase 3B) */
+  /**
+   * File-level default. R3 introduced per-entry meta lines; a file may still
+   * set `status: sample` (the pre-R3 marker), which is read as `draft` — an
+   * unreviewed entry is a draft, never an approved one.
+   */
   status?: string;
   tags?: string[];
   keywords?: string[];
   last_reviewed?: string;
 };
+
+/** Map the pre-R3 vocabulary onto the R3 states (never the other way round). */
+function normalizeStatus(raw: string | undefined, where: string): EntryStatus {
+  if (!raw) return "draft";
+  const v = raw.trim().toLowerCase();
+  if (v === "sample") return "draft";
+  if ((ENTRY_STATUSES as readonly string[]).includes(v)) return v as EntryStatus;
+  throw new Error(`knowledge: unknown status "${raw}" in ${where}`);
+}
 
 type ParsedFile = {
   fileId: string;
@@ -83,7 +113,11 @@ type ParsedFile = {
     answer: string;
     keywords: string[];
     sampleQuestions: string[];
-    status?: string;
+    status: EntryStatus;
+    reviewer: string | null;
+    reviewedAt: string | null;
+    sourceNote: string | null;
+    translations: { bn: string | null; ar: string | null };
   }>;
 };
 
@@ -121,14 +155,56 @@ export function parseKnowledgeFile(filePath: string): ParsedFile {
   const entries = sections.map((section) => {
     const lines = section.split("\n");
     const title = lines[0]!.trim();
-    const status = front.status;
     let answerLines: string[] = [];
     let keywords: string[] = [];
     let sampleQuestions: string[] = [];
-    let mode: "answer" | "keywords" | "questions" = "answer";
+    let statusRaw: string | undefined;
+    let reviewer: string | null = null;
+    let reviewedAt: string | null = null;
+    let sourceNote: string | null = null;
+    let translationBn: string | null = null;
+    let translationAr: string | null = null;
+    let mode: "answer" | "keywords" | "questions" | "meta" = "answer";
     for (const line of lines.slice(1)) {
       const kw = line.match(/^-\s*keywords:\s*(.*)$/i);
       const sq = line.match(/^-\s*sample questions:\s*(.*)$/i);
+      /* R3 meta lines: one per line so a diff is readable by a reviewer. */
+      const st = line.match(/^-\s*status:\s*(.*)$/i);
+      const rv = line.match(/^-\s*reviewer:\s*(.*)$/i);
+      const ra = line.match(/^-\s*reviewed_at:\s*(.*)$/i);
+      const sn = line.match(/^-\s*source_note:\s*(.*)$/i);
+      const tb = line.match(/^-\s*translation_bn:\s*(.*)$/i);
+      const ta = line.match(/^-\s*translation_ar:\s*(.*)$/i);
+      if (st) {
+        mode = "meta";
+        statusRaw = st[1]!.trim();
+        continue;
+      }
+      if (rv) {
+        mode = "meta";
+        reviewer = rv[1]!.trim() || null;
+        continue;
+      }
+      if (ra) {
+        mode = "meta";
+        reviewedAt = ra[1]!.trim() || null;
+        continue;
+      }
+      if (sn) {
+        mode = "meta";
+        sourceNote = sn[1]!.trim() || null;
+        continue;
+      }
+      if (tb) {
+        mode = "meta";
+        translationBn = tb[1]!.trim() || null;
+        continue;
+      }
+      if (ta) {
+        mode = "meta";
+        translationAr = ta[1]!.trim() || null;
+        continue;
+      }
       if (kw) {
         mode = "keywords";
         keywords = kw[1]!.split(",").map((s) => s.trim()).filter(Boolean);
@@ -158,7 +234,35 @@ export function parseKnowledgeFile(filePath: string): ParsedFile {
     if (keywords.length === 0 || sampleQuestions.length === 0) {
       throw new Error(`knowledge: entry "${title}" needs keywords and sample questions in ${filePath}`);
     }
-    return { title, answer, keywords, sampleQuestions, status };
+    /* R3: an entry's own status wins over the file default. */
+    const status = normalizeStatus(statusRaw ?? front.status, `${filePath} :: ${title}`);
+    /* R3 rule: nothing reaches a user without a named reviewer, a date and a
+     * source note. A half-filled approval is a configuration error, not a
+     * warning — it fails the build instead of leaking unreviewed content. */
+    if (status === "approved") {
+      const missing = [
+        reviewer ? null : "reviewer",
+        reviewedAt ? null : "reviewed_at",
+        sourceNote ? null : "source_note",
+      ].filter(Boolean);
+      if (missing.length > 0) {
+        throw new Error(
+          `knowledge: approved entry "${title}" in ${filePath} is missing ${missing.join(", ")}`,
+        );
+      }
+    }
+    if (reviewer === "[NEEDS EXPERT]") reviewer = null;
+    return {
+      title,
+      answer,
+      keywords,
+      sampleQuestions,
+      status,
+      reviewer,
+      reviewedAt,
+      sourceNote,
+      translations: { bn: translationBn, ar: translationAr },
+    };
   });
   return { fileId: front.id, front, entries };
 }
@@ -191,7 +295,7 @@ export function resetKnowledgeCache(): void {
 function buildIndex(): KnowledgeData {
   const dir = knowledgeDir();
   const { signature, files } = directorySignature(dir);
-  const entries: KbEntry[] = [];
+  const all: KbEntry[] = [];
   const rawVocab = new Set<string>();
   const rawDf = new Map<string, number>();
 
@@ -224,13 +328,17 @@ function buildIndex(): KnowledgeData {
       const titleTerms = new Set(
         canonicalize(tokenizeText(e.title)),
       );
-      entries.push({
+      all.push({
         id,
         fileId: parsed.fileId,
         fileTitle,
         title: e.title,
         answer: e.answer,
-        ...(e.status ? { status: e.status } : {}),
+        status: e.status,
+        reviewer: e.reviewer,
+        reviewedAt: e.reviewedAt,
+        sourceNote: e.sourceNote,
+        translations: e.translations,
         keywords: e.keywords,
         sampleQuestions: e.sampleQuestions,
         tags,
@@ -241,11 +349,17 @@ function buildIndex(): KnowledgeData {
     }
   }
 
+  /* R3: the retriever only ever sees approved entries; everything else is
+   * reachable through `all` (debug + /api/health counts), never through a reply. */
+  const entries = all.filter((e) => e.status === "approved");
+  const counts: Record<EntryStatus, number> = { draft: 0, reviewed: 0, approved: 0 };
+  for (const e of all) counts[e.status] += 1;
+
   const avgdl = entries.length
     ? entries.reduce((sum, e) => sum + e.dl, 0) / entries.length
     : 1;
 
-  return { entries, rawVocab, rawDf, avgdl, signature, files };
+  return { entries, all, counts, rawVocab, rawDf, avgdl, signature, files };
 }
 
 function repeat(tokens: string[], times: number): string[] {
@@ -265,24 +379,40 @@ export function getKnowledge(): KnowledgeData {
 }
 
 /**
- * Entries whose file carries `status: sample` in front matter (Phase 3B).
- * The (SAMPLE) marker lives ONLY here + the health endpoint — never in
- * user-visible replies.
+ * R3 review state. Counts, never content: this is what /api/health and the
+ * debug panel report, and it is the only place a draft is visible at all.
  */
-export function sampleReview(): {
-  count: number;
+export const sampleReview = reviewStatus;
+
+export function reviewStatus(): {
+  entries: number;
+  draft: number;
+  reviewed: number;
+  approved: number;
+  /** approved entries whose reviewer is the pre-R3 bootstrap marker */
+  approvedByBootstrap: number;
+  /** drafting / review folders that exist on disk */
+  pendingReviewSheets: number;
   files: string[];
   message: string;
 } {
-  const { entries } = getKnowledge();
-  const sampleEntries = entries.filter((e) => e.status === "sample");
-  const files = [...new Set(sampleEntries.map((e) => e.fileId))].sort();
+  const { all, counts, files } = getKnowledge();
+  const bootstrap = all.filter(
+    (e) => e.status === "approved" && (e.reviewer ?? "").startsWith("bootstrap:"),
+  ).length;
+  const draftFiles = [...new Set(all.filter((e) => e.status !== "approved").map((e) => e.fileId))].sort();
+  const pending = counts.draft + counts.reviewed;
   return {
-    count: sampleEntries.length,
-    files,
+    entries: all.length,
+    draft: counts.draft,
+    reviewed: counts.reviewed,
+    approved: counts.approved,
+    approvedByBootstrap: bootstrap,
+    pendingReviewSheets: pending,
+    files: [...new Set(files)].sort().map((f) => f.replace(/\.md$/, "")),
     message:
-      sampleEntries.length > 0
-        ? `${sampleEntries.length} sample entries need owner review`
-        : "no sample entries pending review",
+      pending > 0
+        ? `${pending} entries await review (${counts.draft} draft, ${counts.reviewed} reviewed)`
+        : `${counts.approved} approved entries, nothing pending review`,
   };
 }

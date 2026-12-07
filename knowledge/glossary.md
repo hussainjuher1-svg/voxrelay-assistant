@@ -17,6 +17,10 @@ referral is a request to see another specialist.
 
 - keywords: intake, triage, consent, discharge, follow-up, referral, definitions, visit terms, history
 - sample questions: what does intake mean, what is triage, what does consent mean, what is a referral, what does discharge mean
+- status: approved
+- reviewer: bootstrap:pre-r3-baseline
+- reviewed_at: 2026-12-05
+- source_note: Carried over unchanged from the pre-R3 knowledge base; expert re-review is outstanding (see knowledge/review-sheets/).
 
 ## Interpretation compared with translation
 
@@ -27,6 +31,10 @@ works from a document and produces a written version.
 
 - keywords: interpretation, translation, interpreter, translator, difference, distinction, spoken, written, compared, real time
 - sample questions: what is the difference between interpretation and translation, interpretation vs translation, how is interpreting different from translating, is translation the same as interpretation
+- status: approved
+- reviewer: bootstrap:pre-r3-baseline
+- reviewed_at: 2026-12-05
+- source_note: Carried over unchanged from the pre-R3 knowledge base; expert re-review is outstanding (see knowledge/review-sheets/).
 
 ## Symptom words
 
@@ -37,6 +45,10 @@ normally.
 
 - keywords: pain, fever, nausea, dizziness, shortness of breath, symptoms, vocabulary, unease
 - sample questions: what does nausea mean, what is dizziness, what does shortness of breath mean, what are symptom words, what does fever mean
+- status: approved
+- reviewer: bootstrap:pre-r3-baseline
+- reviewed_at: 2026-12-05
+- source_note: Carried over unchanged from the pre-R3 knowledge base; expert re-review is outstanding (see knowledge/review-sheets/).
 
 ## How to use glossary terms
 
@@ -46,3 +58,7 @@ guess.
 
 - keywords: terminology, how to interpret terms, lay words, clinical terms, repetition, usage
 - sample questions: how should I use these terms, what if I do not know a term, should I simplify medical words, when do I ask for repetition
+- status: approved
+- reviewer: bootstrap:pre-r3-baseline
+- reviewed_at: 2026-12-05
+- source_note: Carried over unchanged from the pre-R3 knowledge base; expert re-review is outstanding (see knowledge/review-sheets/).

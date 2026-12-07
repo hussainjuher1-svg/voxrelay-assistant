@@ -12,7 +12,7 @@
  */
 import { assistantConfig } from "../config";
 import { classify } from "../rules/classify";
-import { isQuestionLike } from "../knowledge/answer";
+import { MIN_OVERLAP, coverageSufficient, isQuestionLike } from "../knowledge/answer";
 import {
   findDrug,
   medicineReply,
@@ -777,15 +777,19 @@ export async function runDialog(
     failTools: deps.toolFailures,
     injectResults: deps.injectResults,
     previousUserText: prevUserText,
-    knowledge: (q, prev) => {
+    currentUserText: clean,
+    knowledge: (q, prev, own) => {
       const excludes = excludedFileIds();
-      const fn =
-        deps.knowledge ??
-        ((query: string, p: string | null) => {
-          const a = knowledgeReply(query, p, { excludeFileIds: excludes });
-          return a ? { text: a.text, debug: a.debug as Record<string, unknown> } : null;
-        });
-      return fn(q, prev, { excludeFileIds: excludes });
+      if (deps.knowledge) {
+        return deps.knowledge(q, prev, { excludeFileIds: excludes }) ?? null;
+      }
+      const a = knowledgeReply(q, prev, {
+        excludeFileIds: excludes,
+        /* coverage is measured against what the user typed, not against the
+         * query the machine composed from it */
+        ...(own ? { coverageText: own } : {}),
+      });
+      return a ? { text: a.text, debug: a.debug as Record<string, unknown> } : null;
     },
     handoff: async (args) =>
       deps.handoff
@@ -2923,71 +2927,52 @@ export async function runDialog(
          * exist to answer a question (definition, knowledge_question), an entry
          * that shares no content word with the question is not an answer — it is
          * the same canned paragraph for every row. Say we do not have it. */
-        const relevanceActions = new Set(["definition_lookup", "knowledge_question"]);
+        /* R3: one coverage gate, measured by the retriever, replaces the
+         * hand-rolled "does the answer text contain a 5-character stem of some
+         * word in the question" test that used to live here.
+         *
+         * That test answered "what does confidentiality mean?" with "I don't
+         * have that term" because the entry is TITLED Confidentiality but never
+         * repeats the word in its answer, and it passed boilerplate paragraphs
+         * that happened to share a stem. The retriever now reports `overlap`:
+         * the share of the question's own content words the served entry
+         * covers, unresolved words included. Half is the bar (the brief's
+         * wording). Below it, say we do not have it. */
+        /* Every route that lands a knowledge entry on the user goes through
+         * this gate — not just the two that were listed before. "Give me a
+         * short, patient-friendly explanation of hypertension" came in through
+         * the generic `retrieve` action and served the Services boilerplate
+         * 604 times; the gate only knew about definition_lookup and
+         * knowledge_question. Only an explicit continuation of the previous
+         * answer skips it: there the subject is the previous turn, not this
+         * sentence. */
+        const gateExempt = new Set(["continue_answer", "ellipsis"]);
         if (
           consumed.decision.kind === "tool" &&
-          relevanceActions.has(consumed.decision.action ?? "")
+          !gateExempt.has(consumed.decision.action ?? "") &&
+          dbg &&
+          !coverageSufficient({
+            overlap: dbg.overlap,
+            matchedTerms: dbg.matchedTerms ?? dbg.overlap,
+            contentTerms: dbg.contentTerms ?? 1,
+          })
         ) {
-          const stop = new Set([
-            "what","which","that","this","with","from","have","does","mean","means","explain",
-            "define","about","into","they","them","their","there","when","where","your","you",
-            "should","would","could","whats","which","know","context","terminology","used",
-            "using","simple","english","please","more","also","than","then","some","such",
-            "support","contact","help","info","information",
-          ]);
-          const relevanceSource =
-            intent === "definition" && definitionQuery ? definitionQuery : clean;
-          const words = relevanceSource
-            .toLowerCase()
-            .split(/[^a-z0-9]+/)
-            .filter((w) => w.length >= 4 && !stop.has(w));
-          const body = text.toLowerCase();
-          /* Morphology: "interpretation" and "interpreting" are the same topic,
-           * so compare on a 5-character stem rather than the whole word —
-           * otherwise a correct answer is thrown away for a suffix. */
-          /* Only true equivalents belong here. An over-wide map (session,
-           * share, support, booking) lets a generic entry pass for any
-           * question, which is how a boilerplate paragraph ends up served to
-           * a thousand different rows (measured: CANNED 8.9% -> 21.0%). */
-          const SYNONYMS: Record<string, string[]> = {
-            cost: ["price", "pricing", "fee", "usd", "rate"],
-            price: ["pricing", "cost", "fee", "usd", "rate"],
-            pricing: ["price", "cost", "fee", "usd"],
-            fees: ["price", "cost", "pricing", "usd"],
-            fee: ["price", "cost", "pricing", "usd"],
-            rate: ["price", "cost", "pricing", "hourly"],
-            charge: ["price", "cost", "fee", "usd"],
-            cancellation: ["cancel", "cancelled", "canceled"],
-            cancel: ["cancellation", "cancelled", "canceled"],
-            refund: ["refunded", "cancellation"],
-            confidential: ["confidentiality", "confide", "privacy", "session"],
-            confidentiality: ["confidential", "confide"],
-            private: ["confidential", "privacy"],
-            interpreter: ["interpreting"],
-          };
-          const hit = words.some((w) => {
-            const stem = w.slice(0, Math.min(5, w.length));
-            if (body.includes(stem)) return true;
-            return (SYNONYMS[w] ?? []).some((alias) => body.includes(alias));
+          definitionMiss = true;
+          push({
+            step: "build_reply",
+            action: "knowledge_relevance_miss",
+            durationMs: 0,
+            success: true,
+            note: `overlap ${dbg.overlap} (${dbg.matchedTerms ?? "?"}/${dbg.contentTerms ?? "?"})`,
           });
-          if (words.length > 0 && !hit) {
-            definitionMiss = true;
-            push({
-              step: "build_reply",
-              action: "knowledge_relevance_miss",
-              durationMs: 0,
-              success: true,
-              note: words.slice(0, 4).join(","),
-            });
-            return {
-              kind: "reply",
-              text:
-                intent === "definition" && definitionQuery
-                  ? definitionMissReply(definitionQuery)
-                  : knowledgeMissReply(clean),
-              action: "knowledge_miss",
-            };
-          }
+          return {
+            kind: "reply",
+            text:
+              intent === "definition" && definitionQuery
+                ? definitionMissReply(definitionQuery)
+                : knowledgeMissReply(clean),
+            action: "knowledge_miss",
+          };
         }
 
         /* Phase 3B (fix 9): terminology must land on the glossary — but a
