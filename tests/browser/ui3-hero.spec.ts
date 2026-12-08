@@ -430,7 +430,13 @@ test.describe("UI-3 — the first impression", () => {
     expect(dark).not.toBe(light);
 
     await pickRadio(sheet, /high contrast/i);
-    await expect.poll(bg).not.toBe(dark);
+    /* Wait for the ATTRIBUTE, not for the colour to change. The dark -> high
+       contrast transition goes through the same light paper twice (an empty
+       frame mid-apply), so a poll on "not dark" can be satisfied by a repaint
+       that has not happened yet — and then read dark's colour back, which is
+       exactly how this reported "high contrast is rgb(28, 26, 23)". The
+       attribute is the state; the colour is the consequence. */
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "high-contrast");
     const hc = await bg();
     /* high contrast is white paper, not merely "different" */
     expect(hc).toMatch(/rgb\(255,\s*255,\s*255\)/);
@@ -538,7 +544,9 @@ test.describe("settings sheet reflects its own setting", () => {
   test("the header's theme control follows a change made in the sheet", async ({ page }) => {
     await openSettings(page);
     await pickRadio(page.locator(".settings-sheet"), "Dark");
-    await page.getByRole("button", { name: /close/i }).click();
+    /* the sheet's only close control is labelled "Done" — there is no button
+       called "close", which is what this waited 90s for */
+    await page.getByRole("button", { name: /done/i }).click();
 
     // With the sheet driving the theme, the header toggle must not be left
     // showing the old value: click it once and the page must go light, not dark.
