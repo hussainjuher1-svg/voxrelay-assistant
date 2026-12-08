@@ -8,6 +8,7 @@ import {
 } from "../types";
 import { assistantConfig } from "../../config";
 import { estimateTokens } from "@/server/lib/tokens";
+import { mergeWithDeterministic } from "../rag/synthesizer";
 
 /**
  * OpenAI-compatible chat completions adapter (§11).
@@ -19,6 +20,26 @@ import { estimateTokens } from "@/server/lib/tokens";
  * Never logs or embeds the key. Retries 429/5xx with exponential backoff;
  * 401/403 surface immediately as a visible, non-retryable error.
  */
+
+/**
+ * Is bounded RAG synthesis switched on for this process?
+ *
+ * `LLM_RAG=1` AND an explicit `openai-compatible` provider. The second half is
+ * not redundant: `auto` resolves to the offline rules engine, so a stray
+ * LLM_RAG in a .env must not silently turn a deterministic deployment into one
+ * that calls out to the network.
+ */
+function groundedMode(): boolean {
+  if ((process.env.LLM_RAG ?? "0") !== "1") return false;
+  return (process.env.LLM_PROVIDER ?? "").toLowerCase() === "openai-compatible";
+}
+
+/** Stream a finished string a few words at a time, so the UI paints as it would
+ *  from a real model. The text itself is already decided — this is presentation. */
+async function* streamWords(text: string): AsyncGenerator<string> {
+  const words = text.match(/\S+\s*/g) ?? [text];
+  for (const w of words) yield w;
+}
 
 function safeRetryBaseMs(): number {
   const env = process.env.LLM_RETRY_BASE_MS;
@@ -77,6 +98,12 @@ export class OpenAICompatibleProvider implements LLMProvider {
   private readonly apiKey: string;
   private readonly baseUrl: string;
   private lastUsage: TokenUsage | null = null;
+  /** §3: did the last turn synthesize, and if not, why — for the debug log */
+  private lastSynthesis: { synthesized: boolean; reason?: string } | null = null;
+
+  getLastSynthesis(): { synthesized: boolean; reason?: string } | null {
+    return this.lastSynthesis;
+  }
 
   constructor() {
     this.apiKey = process.env.LLM_API_KEY ?? "";
@@ -161,11 +188,55 @@ export class OpenAICompatibleProvider implements LLMProvider {
     throw lastErr ?? new ProviderError("Model request failed", "provider_unavailable", true);
   }
 
+  /**
+   * §3 — BOUNDED RAG SYNTHESIS, opt-in per deployment.
+   *
+   * When `LLM_RAG=1` this adapter stops being a general chat model and becomes
+   * a grounded synthesizer: the question is answered ONLY from retrieved chunks,
+   * with a citation per claim, and any failure falls back to the deterministic
+   * reply the rules engine already produced. When the flag is off, nothing
+   * changes — this is the same adapter it was yesterday.
+   *
+   * Where the safety ordering lives: NOT here. `dialog/safety.ts` and
+   * `emergency.ts` run inside the rules engine, which the orchestrator calls
+   * first; `mergeWithDeterministic` then refuses to consult the model at all for
+   * a turn that came back settled. This method is downstream of that decision by
+   * construction, not by convention.
+   *
+   * Returns null when the caller should fall through to the plain stream — i.e.
+   * never in grounded mode, because a failed synthesis still has to produce
+   * words. The deterministic text is emitted verbatim in that case.
+   */
+  private async *streamGrounded(
+    request: LLMRequest,
+    signal?: AbortSignal,
+  ): AsyncGenerator<string> {
+    const meta = (request.meta ?? {}) as {
+      userTextRaw?: string;
+      deterministicReply?: string;
+      deterministicSettled?: boolean;
+    };
+    const question = meta.userTextRaw ?? "";
+    const deterministic = meta.deterministicReply ?? "";
+    const out = await mergeWithDeterministic(this, question, {
+      deterministic,
+      deterministicSettled: meta.deterministicSettled === true,
+      signal,
+    });
+    this.lastSynthesis = { synthesized: out.synthesized, reason: out.reason };
+    yield* streamWords(out.text);
+  }
+
   async *stream(
     request: LLMRequest,
     signal?: AbortSignal,
   ): AsyncGenerator<string> {
     this.lastUsage = null;
+    /* §3: grounded mode replaces the open-ended completion entirely. */
+    if (groundedMode()) {
+      yield* this.streamGrounded(request, signal);
+      return;
+    }
     const res = await this.post(
       "/chat/completions",
       {

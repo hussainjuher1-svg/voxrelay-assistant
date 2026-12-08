@@ -31,6 +31,23 @@ export const assistantConfig = {
     historyTurns: 4,
     summaryEveryTurns: 4,
   },
+  /**
+   * §3 — bounded RAG synthesis.
+   *
+   * Only used when an LLM provider is explicitly enabled. The bound is the
+   * safety property: a model handed thirty chunks uses thirty and stops citing
+   * them accurately, so the call is capped at five and floored at three. With
+   * fewer than `minChunks` grounded chunks the synthesizer abstains rather than
+   * answering from the model's own memory.
+   */
+  rag: {
+    /** hard ceiling on chunks sent to the model */
+    maxChunks: 5,
+    /** below this many chunks, abstain instead of synthesizing */
+    minChunks: 1,
+    /** characters of a chunk's span kept for the prompt */
+    maxChunkChars: 700,
+  },
   retrieval: {
     /** §6.3: Reciprocal Rank Fusion constant. */
     rrfK: 60,
