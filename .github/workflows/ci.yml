@@ -54,7 +54,15 @@ jobs:
           node-version: 22
           cache: npm
 
-      - run: npm ci
+      # NODE_ENV=production is set for the whole job (the app must behave as it
+      # does in production while the gates run), but npm reads that same
+      # variable and skips devDependencies — which is tsx, vitest, playwright and
+      # next itself. That made the very next step exit 127, "command not found",
+      # which reads like a broken runner. Install with dev dependencies on
+      # purpose, then everything after this runs in production mode.
+      - run: npm ci --include=dev
+        env:
+          NODE_ENV: development
 
       # ---- 0. repository hygiene (cheap, before anything runs) -------------
       - name: Frozen held-out sets are unchanged
