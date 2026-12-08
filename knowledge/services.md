@@ -87,9 +87,16 @@ and only the connection changes.
 
 ## What a session covers
 
-Sessions cover intake, history taking, examination, consent, orders and
-instructions, and discharge in a hospital communication flow. The
-interpreter renders everything completely and accurately and never answers
+Sessions cover these, in a hospital communication flow:
+
+- intake
+- history taking
+- examination
+- consent
+- orders and instructions
+- discharge
+
+The interpreter renders everything completely and accurately and never answers
 clinical questions — those belong to the professional speaking.
 
 - keywords: session, hospital workflow, consent, discharge, clinical, responsibilities, visit

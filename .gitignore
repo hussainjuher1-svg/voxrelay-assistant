@@ -21,6 +21,11 @@ data/*
 !data/languages.yaml
 !data/topics.yaml
 !data/drug_names.yaml
+# the licence record for an imported source is part of the repo; the source
+# FILE itself is not (it is a large build input — see data/sources/README.md)
+!data/sources/
+!data/sources/**
+data/sources/**/*.xml
 !src/server/assistant/rules/data/
 
 # --- Phase R0: never track machine state or generated output ---

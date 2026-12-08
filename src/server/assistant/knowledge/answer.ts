@@ -12,7 +12,7 @@
  */
 import { retrieve, type RetrievalHit } from "./retriever";
 import { canonicalize, tokenizeText } from "./tokenize";
-import { getKnowledge } from "./loader";
+import { getKnowledge, type KbEntry } from "./loader";
 import { editDistance } from "../rules/fuzzy";
 import {
   corpusAnswer,
@@ -178,6 +178,13 @@ export function buildKnowledgeReply(
     return { text: NO_INFO, debug };
   }
 
+  /* Phase 2/3: the entry has more than one point AND the question asked for
+   * depth — serve the entry's own layout instead of squeezing it into a
+   * paragraph. Checked before the paragraph is built so the two forms can never
+   * both be produced for one turn. */
+  const depthWanted = wantsStructured(query);
+  const fullEntry = getKnowledge().entries.find((e) => e.id === hit.top!.entryId);
+
   const source = `Source: ${hit.top.fileTitle}`;
   /* R8: when the query was repaired to find the answer, say so. A person who
    * typed "sight translaton" should see what was actually searched — silently
@@ -200,6 +207,9 @@ export function buildKnowledgeReply(
     return "";
   })();
   if (hit.tier === "high") {
+    if (depthWanted && fullEntry && hasStructure(fullEntry)) {
+      return { text: structuredReply(fullEntry, echo), debug };
+    }
     return { text: `${echo}${answer}\n\n${source}`, debug };
   }
   return {
@@ -382,6 +392,58 @@ export function distinctionReply(
       distinction: `${a.top.title} vs ${b.top.title}`,
     },
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* Phase 2/3 — when to serve the entry's structure, not its paragraph  */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Questions that ask for an explanation, a procedure or a comparison.
+ *
+ * These are the three shapes where a reader wants the points on separate lines:
+ * a definition to think about, a sequence to follow, and two things set beside
+ * each other. A conversational question ("can I cancel?") is not in this list
+ * and keeps the single-paragraph reply, which is the right shape for a direct
+ * answer and is what the goldens pin.
+ */
+const DEPTH_CUE =
+  /\b(?:explain|walk me through|step[- ]by[- ]step|steps|how do i|how does|how to|procedure|process|what happens|what does .{0,40} involve|in detail|full|detailed|tell me more|more about|guide|checklist|what do i need|what information|everything|list)\b/i;
+
+/** A comparison that the authored contrast entry does not already answer. */
+const COMPARE_CUE = /\b(?:compare|comparison|versus|vs\.?|difference)\b/i;
+
+/**
+ * Does this question want the entry's multi-point form?
+ *
+ * Deliberately conservative, because the failure mode of the opposite mistake is
+ * worse: serving a nine-line checklist to somebody who asked "can I cancel?" is
+ * a wall of text in reply to a yes/no question. So this fires only on an explicit
+ * depth or comparison cue, and only when the entry actually HAS more than one
+ * point to make.
+ */
+export function wantsStructured(query: string): boolean {
+  const text = String(query ?? "");
+  if (!text.trim()) return false;
+  return DEPTH_CUE.test(text) || COMPARE_CUE.test(text);
+}
+
+/** More than one block, or a block that is already a list. */
+export function hasStructure(entry: { structured?: string }): boolean {
+  const block = entry.structured ?? "";
+  return block.includes("\n");
+}
+
+/**
+ * The reply for an entry that has structure and a question that asked for it.
+ *
+ * The source is served as written — headings, numbered steps and bullets are the
+ * reviewer's own layout. Nothing is composed here: this function chooses between
+ * two forms of the SAME text, which is why it cannot introduce a claim the
+ * approved entry does not already make.
+ */
+function structuredReply(entry: KbEntry, echo: string): string {
+  return `${echo}${entry.structured}\n\nSource: ${entry.fileTitle}`;
 }
 
 /** Convenience: retrieve + build in one step (used by the provider). */

@@ -54,7 +54,129 @@ export type KbEntry = {
   titleTerms: Set<string>;
   /** weighted document length */
   dl: number;
+  /**
+   * Phase 2/3 — the entry's own multi-point formatting, preserved.
+   *
+   * `answer` is one flowing paragraph, and that is deliberate: it is what the
+   * reply path serves for a conversational question, what the goldens pin, and
+   * what the reply lint scans. It is the WRONG shape for a question that asks
+   * for an explanation, a procedure or a comparison, where a reader wants the
+   * points on separate lines.
+   *
+   * So the block is kept as typed, with its headings and bullets, and served
+   * only when the question asks for depth (see `wantsStructured` in answer.ts).
+   * Nothing is invented here — the lines are the entry's own source lines, and
+   * the flattened `answer` is derived from them, so the two can never disagree.
+   */
+  structured: string;
 };
+
+/** An answer line that is a list item rather than prose. */
+const LIST_LINE = /^\s*(?:\d+[.)]|[-*•])\s+\S/;
+
+/**
+ * Keep the block's structure, drop its markup.
+ *
+ * The source files already carry the shape a reader wants (a `##` heading per
+ * subject, numbered steps, bullets). Joining every line with a space throws that
+ * away at load time, which is unrecoverable later: the renderer can draw a list,
+ * but it cannot know that "1." used to be a list marker once it is mid-sentence.
+ *
+ * Rules, in order:
+ *   - markdown emphasis is removed, because the reply is plain text and a stray
+ *     "**" reaching a user is a placeholder leak by any other name;
+ *   - a list marker is normalised to "1." / "-" so the renderer's parser and this
+ *     text agree about what a list is;
+ *   - inside a paragraph, source-wrapped lines are rejoined with a space (the
+ *     markdown convention: a single newline is not a break);
+ *   - a blank line stays a blank line: it is the only separator a plain-text
+ *     reply has between points.
+ */
+export function structureBlock(lines: string[]): string {
+  const out: string[] = [];
+  let para: string[] = [];
+  const flush = () => {
+    if (para.length > 0) out.push(para.join(" ").replace(/\s+/g, " ").trim());
+    para = [];
+  };
+  for (const raw of lines) {
+    const line = raw.replace(/\*\*([^*]+)\*\*/g, "$1").trimEnd();
+    if (!line.trim()) {
+      flush();
+      /* one blank line, never two: "\n\n\n" is a formatting bug that reaches
+       * the user as a gappy reply */
+      if (out.length > 0 && out[out.length - 1] !== "") out.push("");
+      continue;
+    }
+    const ol = line.match(/^\s*(\d+)[.)]\s+(.*)$/);
+    if (ol) {
+      flush();
+      out.push(`${ol[1]}. ${ol[2]!.trim()}`);
+      continue;
+    }
+    const ul = line.match(/^\s*[-*•]\s+(.*)$/);
+    if (ul) {
+      flush();
+      out.push(`- ${ul[1]!.trim()}`);
+      continue;
+    }
+    para.push(line.trim());
+  }
+  flush();
+  while (out.length > 0 && out[out.length - 1] === "") out.pop();
+  return out.join("\n");
+}
+
+/**
+ * The paragraph form of a structured block.
+ *
+ * List markers are removed rather than kept: "1. Open the form. 2. Give the
+ * date." is not a paragraph, it is a numbered list wearing a paragraph's
+ * clothes. It also matters for retrieval, measured: keeping the numbers put
+ * "1"–"6" into the index, grew the entry's `dl` by 25%, and made "how to book"
+ * lose its own entry to the phone subsection on a BM25 length tiebreak.
+ */
+export function flattenBlock(structured: string): string {
+  const lines = structured.split("\n");
+  const out: string[] = [];
+  /* Consecutive list items are joined as PROSE, with commas — not with spaces.
+   * Joining with a space produced "Sessions cover these: intake history taking
+   * examination consent orders and instructions discharge", which is not a
+   * sentence and reads as a fault. The list keeps its commas in the paragraph
+   * form, so the flattened reply is readable even where the structured one is
+   * not being served. */
+  let run: string[] = [];
+  const flushRun = () => {
+    if (run.length === 0) return;
+    const joined =
+      run.length === 1
+        ? run[0]!
+        : `${run.slice(0, -1).join(", ")}, and ${run[run.length - 1]!}`;
+    /* the sentence needs its full stop back: the list carried punctuation as
+     * layout, and a paragraph that ends "…and discharge The interpreter…" is
+     * two sentences glued together */
+    out.push(/[.!?]$/.test(joined) ? joined : `${joined}.`);
+    run = [];
+  };
+  for (const raw of lines) {
+    /* A list marker and exactly one space are dropped, so "1. Open the form"
+     * becomes "Open the form" and not "pen the form": the marker regex eats the
+     * separator, which silently bit the first letter off every step. */
+    const isItem = /^\s*(?:\d+[.)]|[-*•])\s/.test(raw);
+    const text = raw.replace(/^\s*(?:\d+[.)]|[-*•])\s/, "").trim();
+    if (!text) {
+      flushRun();
+      continue;
+    }
+    if (isItem) run.push(text);
+    else {
+      flushRun();
+      out.push(text);
+    }
+  }
+  flushRun();
+  return out.join(" ").replace(/\s+/g, " ").trim();
+}
 
 export type KnowledgeData = {
   /** entries the runtime may serve: status === "approved" */
@@ -111,6 +233,8 @@ type ParsedFile = {
   entries: Array<{
     title: string;
     answer: string;
+    /** the block with its own headings, steps and bullets intact */
+    structured: string;
     keywords: string[];
     sampleQuestions: string[];
     status: EntryStatus;
@@ -222,11 +346,16 @@ export function parseKnowledgeFile(filePath: string): ParsedFile {
     // Phase 3E (F.4): [TODO …] editorial notes are stripped from answers —
     // a placeholder must never reach a user. They stay in the file so the
     // owner can find them.
+    /* Phase 2/3: keep the block's structure, then derive the paragraph from it.
+     * One source of truth — `answer` is `flattenBlock(structured)`, so the reply
+     * that is served conversationally and the answer that is served for a
+     * "explain how…" question can never say different things. */
+    const cleanedLines = answerLines.map((line) =>
+      line.replace(/\[TODO[^\]]*\][^.]*\.?/g, " "),
+    );
+    const structured = fillRegistryTokens(structureBlock(cleanedLines));
     const answer = fillRegistryTokens(
-      answerLines
-        .join(" ")
-        .replace(/\s+/g, " ")
-        .replace(/\[TODO[^\]]*\][^.]*\.?/g, " ")
+      flattenBlock(structureBlock(cleanedLines))
         .replace(/\s+/g, " ")
         .trim(),
     );
@@ -255,6 +384,7 @@ export function parseKnowledgeFile(filePath: string): ParsedFile {
     return {
       title,
       answer,
+      structured,
       keywords,
       sampleQuestions,
       status,
@@ -314,6 +444,18 @@ function buildIndex(): KnowledgeData {
         ...repeat(fileKeywords.flatMap((t) => tokenizeText(t)), 2),
         ...repeat(e.keywords.flatMap((t) => tokenizeText(t)), 2),
         ...repeat(e.sampleQuestions.flatMap((t) => tokenizeText(t)), 2),
+        /* Only the paragraph is indexed, never the numbered siblings.
+         *
+         * Measured: numbering a five-step block (1. … 5.) added 240 characters
+         * of answer text, `dl` went 88 → 142, and BM25's length normalisation
+         * handed "how to book" to the phone subsection — the exact entry the
+         * question names lost to a sub-topic that shares the word. Indexing the
+         * flat form keeps the ranking of the original prose while the served
+         * reply keeps the reviewer's layout.
+         *
+         * A numbered list also carries no evidence a flat paragraph does not:
+         * the order is layout, not a claim, so nothing is lost from retrieval by
+         * leaving the markers out. */
         ...tokenizeText(e.answer),
       ];
       const rawSeen = new Set<string>();
@@ -334,6 +476,7 @@ function buildIndex(): KnowledgeData {
         fileTitle,
         title: e.title,
         answer: e.answer,
+        structured: e.structured,
         status: e.status,
         reviewer: e.reviewer,
         reviewedAt: e.reviewedAt,

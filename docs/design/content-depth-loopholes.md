@@ -197,8 +197,7 @@ but it means depth is capped by coverage, not by phrasing.
 
 | Rule | Value | Location |
 |---|---|---|
-| Approved answer = one paragraph | loader joins all answer lines with a single space, collapsing newlines | `knowledge/loader.ts:225-232` |
-| …so **structure is destroyed at load time**, not at render | `\n` → ` ` | same |
+| ~~Approved answer = one paragraph~~ **LIFTED** | `flattenBlock()` keeps the authored layout in `KbEntry.structured` and derives the paragraph from it; a depth-cued question gets the structured form | `knowledge/loader.ts` |
 | `[TODO …]` sentences deleted from answers | regex strip | `knowledge/loader.ts:228-230` |
 | Corpus span = **1–3 sentences**, and the slice uses `Math.min(maxSentences, 2)` | **2 sentences in practice** | `knowledge/corpus.ts:811-835` |
 | Imported text = **first 2 sentences** when treatment words appear | `definitionalOnly` breaks at `kept.length >= 2` | `scripts/import-source.ts:97-110` |
@@ -208,9 +207,43 @@ but it means depth is capped by coverage, not by phrasing.
 | Corpus retrieval candidates | **5** | `knowledge/corpus.ts:871` |
 
 The median approved answer is **44 words**; the longest is **62**; the shortest
-is **16** ("Sight translation"). So even with a perfect question and a perfect
-match, the ceiling on a reply is roughly a 60-word paragraph — one idea, no
-sub-points, no list, no comparison table, no worked example.
+is **16** ("Sight translation").
+
+### 3.2a What was lifted, and what deliberately was not (2026-12-08)
+
+**Lifted.** A knowledge entry may now keep its own layout. `loader.ts` keeps the
+authored block verbatim in `KbEntry.structured`, and `answer.ts` serves it when
+the question carries a depth cue ("what happens during…", "explain…", "walk me
+through…") *and* the entry has structure. `services#what-a-session-covers` now
+answers with six sub-points instead of one run-on paragraph.
+
+The flattening still exists, and is better than it was: consecutive list items
+join as prose with commas and a full stop ("intake, history taking, examination,
+consent, orders and instructions, and discharge."). Before, they were joined with
+bare spaces, which read as a fault: "These six terms come up in almost every
+visit intake the first collection of history".
+
+**Why the reformat is safe, measured rather than assumed.** Changing a knowledge
+block changes the BM25 index, so "I only reformatted it" is not a safety
+argument. The reformat shipped only after a token-multiset comparison proved it
+additive-zero: `Sessions cover these, in a hospital communication flow:` +
+six bullets produces **exactly the same token counts** as the original sentence
+it replaced. `dl`, `df` and every idf are therefore unchanged, and routing cannot
+move. That check is the acceptance test for any future reformat.
+
+**Deliberately not lifted.**
+
+| entry | why it stays a paragraph |
+|---|---|
+| `how-to-book#booking-an-interpreter-in-five-steps` | It is a **dialog-composed** answer: the reply ends "Want me to start a booking for you? Just say yes." and the next turn books it. Numbering it would fork the scripted path, and `evals/golden/booking-happy-path.jsonl` turn 2 pins it byte-for-byte. Making it structured broke exactly that turn. |
+| contrast answers (`gist()`, the 40-char sides) | A two-sided definition is one idea. Bulleting it makes it longer, not deeper. |
+| `corpus.ts` span `Math.min(maxSentences, 2)` | Deliberate: the corpus is quoted evidence inside a different answer shape. |
+
+**The honest limit.** Structure is now possible; there is still only *one*
+entry in the whole knowledge base that has any (the session list). The ceiling
+was two things — a formatter that destroyed layout, and a corpus of 44-word
+paragraphs that had no layout to keep. The formatter is fixed; the second half is
+a content problem, and §2 / §6 are the answer to it.
 
 ### 3.3 Dialog / turn caps
 
