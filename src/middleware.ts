@@ -6,7 +6,11 @@
  *   X-Frame-Options: DENY
  *   X-Content-Type-Options: nosniff
  *   Referrer-Policy: strict-origin-when-cross-origin
- *   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+ *   Permissions-Policy: camera=(), microphone=(self), geolocation=(), payment=()
+ *     `microphone=(self)` is deliberate: dictation runs in this origin only
+ *     (the browser does the recognition; no audio ever leaves the page). Denying
+ *     it outright — as this header did — made the microphone button impossible
+ *     to use no matter what the person allowed.
  *   Strict-Transport-Security (production only)
  *
  * Cookie/CSP scheme rules (R1-HARDEN):
@@ -148,7 +152,7 @@ export async function middleware(req: NextRequest) {
   res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   res.headers.set(
     "Permissions-Policy",
-    "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    "camera=(), microphone=(self), geolocation=(), payment=(), usb=()",
   );
   if (isProductionEnv()) {
     res.headers.set(

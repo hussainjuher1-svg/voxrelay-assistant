@@ -76,7 +76,12 @@
   --ease-spring: cubic-bezier(0.34, 1.35, 0.5, 1);
 
   /* --- fonts ---
-   next/font injects --font-sans, --font-serif and --font-bengali on <html>.
+   R12: the three faces are no longer downloaded at build time (a build box
+   without outbound access must still build). To self-host, drop the OFL woff2
+   files in `public/fonts/` and uncomment the block at the end of this file;
+   until then the stacks below resolve by family name and then fall back.
+   The layout sets --font-sans, --font-serif and --font-bengali inline on
+   <html>.
    Those names must NOT be redeclared here: :root and the generated font class
    have the same specificity, so a later declaration silently wins and the
    self-hosted faces never get used (that is exactly what was happening before
@@ -326,7 +331,10 @@ select {
 .chat-main {
   flex: 1;
   overflow-y: auto;
-  padding: var(--sp-5) var(--sp-4) var(--sp-4);
+  overscroll-behavior: contain;
+  /* R12: the jump pill sits above the composer; this gutter is the space it
+     uses, so it can never land on the last line of a message. */
+  padding: var(--sp-5) var(--sp-4) calc(var(--sp-6) + 16px);
   display: flex;
   flex-direction: column;
   gap: var(--sp-5);
@@ -741,11 +749,16 @@ select {
 
 /* jump to latest */
 /* UI-2: the pill floats over the last message, just above the composer */
+/* R12: an overlay on the shell, not a child of the transcript. `sticky` inside
+   the scroller made it share the flow with the messages, so it could cover the
+   sentence that was still being written. Pinned above the composer it is never
+   in the text's way — `bottom` clears the composer block (textarea + notice). */
 .jump-latest {
-  position: sticky;
-  bottom: var(--sp-2);
-  align-self: center;
-  z-index: 6;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--composer-h, 120px) + var(--sp-3));
+  z-index: 8;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--ink-soft);
@@ -760,7 +773,7 @@ select {
 }
 
 .jump-latest:hover {
-  transform: translateY(-2px);
+  transform: translateX(-50%) translateY(-2px);
   box-shadow: var(--shadow-lift);
   color: var(--ink);
 }
@@ -771,6 +784,11 @@ select {
   position: sticky;
   bottom: 0;
   z-index: 5;
+  /* R12: the wrap is a sticky block that spans the shell; `overflow: clip`
+     keeps the composer's rounded shadow from being clipped by the parent while
+     making sure no descendant can paint a scroll track on the left edge. */
+  overflow: clip;
+  overflow-clip-margin: 12px;
   padding: var(--sp-2) var(--sp-4) 0;
   background: linear-gradient(
     to top,
@@ -812,6 +830,16 @@ select {
   max-height: 160px;
   line-height: 1.5;
   transition: height var(--dur) var(--ease);
+  /* R12: the auto-grow sets an explicit height, and on a long unbroken line the
+     textarea keeps a horizontal scroll track — which the left-aligned textarea
+     paints as a grey strip at the composer's LEFT edge (the artifact reported
+     in QA). There is nothing to scroll horizontally: wrapping is on, and the
+     overflow is clipped instead of scrolled. */
+  overflow-x: hidden;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
 }
 
 .chat-composer textarea:focus {
@@ -1825,5 +1853,590 @@ body,
 
   .chat-composer textarea {
     font-size: 16px; /* no iOS zoom-on-focus */
+  }
+}
+
+/* --- self-hosted fonts (R12, optional) ---------------------------------------
+ * The app builds without any network access, so the font files are not
+ * downloaded. To serve Inter / Newsreader / Noto Sans Bengali from this origin
+ * instead of the visitor's system, place the OFL woff2 files in `public/fonts/`
+ * and uncomment this block. The families are already first in --ui-sans,
+ * --ui-serif and --ui-bengali, so nothing else has to change.
+ *
+ * @font-face {
+ *   font-family: "Inter";
+ *   src: url("/fonts/inter-latin.woff2") format("woff2");
+ *   font-weight: 400 700;
+ *   font-display: swap;
+ * }
+ * @font-face {
+ *   font-family: "Newsreader";
+ *   src: url("/fonts/newsreader-latin.woff2") format("woff2");
+ *   font-weight: 400 700;
+ *   font-display: swap;
+ * }
+ * @font-face {
+ *   font-family: "Noto Sans Bengali";
+ *   src: url("/fonts/noto-sans-bengali.woff2") format("woff2");
+ *   font-weight: 400 600;
+ *   font-display: swap;
+ * }
+ */
+
+/* ---------- mic input (R12) ------------------------------------------------
+ * Zero-footprint dictation: the browser does the recognition, so there is
+ * nothing to load and nothing to hide. The button carries its own state
+ * (idle / listening / denied) and never covers the composer's text.
+ */
+
+.mic-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  position: relative;
+}
+
+/* unsupported browsers render an empty slot: no button, no layout shift */
+.mic-slot[data-mic-support="unsupported"] {
+  display: none;
+}
+
+.btn-mic {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  line-height: 1;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-mic:hover:not(:disabled) {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.btn-mic:disabled {
+  opacity: 0.55;
+}
+
+.mic-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+}
+
+.mic-label {
+  white-space: nowrap;
+}
+
+/* listening: the button itself is the indicator (never a floating overlay) */
+.btn-mic.listening {
+  background: color-mix(in srgb, var(--danger) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--danger) 55%, var(--border));
+  color: color-mix(in srgb, var(--danger) 80%, var(--ink));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn-mic.listening .mic-glyph {
+    animation: mic-pulse 1.4s var(--ease) infinite;
+  }
+}
+
+@keyframes mic-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+/* the VAD meter: a 6px strip under the glyph, scaled by input level */
+.mic-level {
+  position: absolute;
+  inset: auto 8px 3px 8px;
+  height: 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--danger) 22%, transparent);
+  overflow: hidden;
+}
+
+.mic-level > span {
+  display: block;
+  height: 100%;
+  transform-origin: left center;
+  background: var(--danger);
+  transition: transform 90ms linear;
+}
+
+/* interim transcript and the denied/failed note sit above the composer, not
+   over the conversation: they are part of the composer block */
+.mic-interim,
+.mic-note {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  max-width: min(46ch, 78vw);
+  padding: 6px 10px;
+  border-radius: var(--r-md);
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-2);
+  color: var(--ink-soft);
+}
+
+.mic-note {
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--border));
+  color: var(--ink);
+}
+
+/* On a narrow screen the words are the first thing to go — the glyph says it. */
+@media (max-width: 520px) {
+  .mic-label {
+    display: none;
+  }
+  .btn-mic {
+    padding: 8px 10px;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Workspace pages: /sight-translation and /live-notes                 */
+/*                                                                     */
+/* Both pages are deliberately plain: a document to read, a list to    */
+/* check, and one obvious action. They are used at a desk, often in a  */
+/* hurry, sometimes printed — so the type is large, the risk marks are */
+/* loud, and the export is a real print stylesheet rather than a       */
+/* screenshot.                                                         */
+/* ------------------------------------------------------------------ */
+
+.ws-page {
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: clamp(20px, 4vw, 48px) clamp(16px, 4vw, 32px) 96px;
+}
+
+.ws-head h1 {
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin: 0 0 10px;
+}
+
+.ws-head p {
+  max-width: 70ch;
+  margin: 0 0 28px;
+  color: var(--ink-soft);
+  line-height: 1.55;
+}
+
+.ws-page code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.92em;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.ws-label {
+  display: block;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--ink-soft);
+}
+
+.ws-textarea {
+  width: 100%;
+  min-height: 180px;
+  resize: vertical;
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-md, 1rem);
+  line-height: 1.6;
+}
+
+.ws-textarea:focus-visible {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+
+.ws-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.ws-or {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.ws-input-inline {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  min-width: 16rem;
+}
+
+.ws-file {
+  font-size: var(--fs-sm);
+  color: var(--ink-soft);
+  max-width: 100%;
+}
+
+.ws-hint {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  margin: 10px 0 0;
+  line-height: 1.5;
+}
+
+.ws-error {
+  font-size: var(--fs-sm);
+  color: var(--ink);
+  margin: 10px 0 0;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--border));
+  background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+}
+
+.ws-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 14px 16px;
+  margin-bottom: 20px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.ws-toolbar .ws-row:first-child {
+  margin-top: 0;
+}
+
+.ws-locked-list {
+  margin: 0 0 24px;
+  padding: 16px 18px;
+  border-radius: var(--r-md);
+  border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+
+.ws-locked-list h2 {
+  font-size: var(--fs-md, 1rem);
+  margin: 0 0 6px;
+}
+
+.ws-locked-list p {
+  margin: 0 0 10px;
+  font-size: var(--fs-sm);
+  color: var(--ink-soft);
+}
+
+.ws-locked-list ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+}
+
+.ws-doc {
+  display: grid;
+  gap: 10px;
+}
+
+.ws-clause {
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.ws-clause.is-risky {
+  border-color: color-mix(in srgb, var(--danger) 42%, var(--border));
+  background: color-mix(in srgb, var(--danger) 4%, var(--surface));
+}
+
+.ws-clause.is-signed {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+}
+
+.ws-clause-heading {
+  font-size: var(--fs-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin: 0 0 6px;
+}
+
+.ws-clause-text {
+  margin: 0;
+  font-size: var(--fs-md, 1rem);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.ws-locked {
+  margin: 8px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--ink-soft);
+}
+
+.ws-risk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.ws-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-soft);
+}
+
+.ws-tag-high {
+  border-color: color-mix(in srgb, var(--danger) 55%, var(--border));
+  background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.ws-tag-lock {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  color: var(--ink);
+}
+
+.ws-signed {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.ws-sign-btn {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: var(--fs-sm);
+}
+
+.ws-disclaimer {
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+/* ---- live notes ---- */
+
+.ws-notes-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.ws-notes-col {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ws-notes-actions {
+  margin-top: 0;
+}
+
+.ws-transcript {
+  height: clamp(200px, 42vh, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  line-height: 1.55;
+}
+
+.ws-line {
+  margin: 0 0 8px;
+  font-size: var(--fs-md, 1rem);
+  overflow-wrap: anywhere;
+}
+
+.ws-line-at {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  margin-right: 6px;
+}
+
+.ws-notes-add {
+  margin-top: 0;
+}
+
+.ws-notes-input {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.ws-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.ws-note-card {
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  padding: 12px 14px;
+}
+
+.ws-note-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.ws-note-card-head h2 {
+  font-size: var(--fs-sm);
+  margin: 0;
+  letter-spacing: 0.01em;
+}
+
+.ws-count {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  text-align: center;
+}
+
+.ws-copy-btn {
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: var(--fs-xs);
+}
+
+.ws-note-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  display: grid;
+  gap: 4px;
+}
+
+.ws-kind {
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.ws-kind-negation {
+  color: color-mix(in srgb, var(--danger) 80%, var(--ink));
+}
+
+.ws-norm {
+  color: var(--ink-soft);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--fs-xs);
+}
+
+.ws-why {
+  color: var(--muted);
+}
+
+.ws-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 900px) {
+  .ws-notes-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ws-transcript {
+    height: 32vh;
+  }
+}
+
+/* The sight-translation export is the document itself: clauses, risk tags and
+ * signatures, with the page chrome stripped. */
+@media print {
+  body {
+    background: #fff;
+    color: #000;
+  }
+  .ws-head,
+  .ws-toolbar,
+  .ws-locked-list,
+  .ws-input,
+  .mic-slot,
+  .btn {
+    display: none !important;
+  }
+  .ws-page {
+    max-width: none;
+    padding: 0;
+  }
+  .ws-clause {
+    break-inside: avoid;
+    border: 1px solid #999;
+    background: #fff;
+    margin-bottom: 8px;
+  }
+  .ws-tag-high {
+    border-color: #000;
+    background: #fff;
+    font-weight: 700;
+  }
+  .ws-disclaimer {
+    color: #000;
   }
 }

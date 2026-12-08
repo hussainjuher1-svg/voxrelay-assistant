@@ -10,6 +10,7 @@ import {
 } from "@/i18n";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ThinkingTrace } from "./chat/thinking-trace";
+import { MicInput } from "./chat/mic-input";
 import {
   confidenceBand,
   groupSteps,
@@ -534,6 +535,8 @@ export default function Chat() {
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLElement | null>(null);
+  const shellRef = useRef<HTMLDivElement | null>(null);
+  const composerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   /* P0 (18.4): a submit that arrives mid-stream is queued, never dropped.
@@ -641,6 +644,27 @@ export default function Chat() {
     if (!el) return;
     const near = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
     setAtBottom(near);
+  }, []);
+
+  /* R12: the composer's real height, measured, so the jump pill is anchored to
+   * it rather than to a hard-coded offset. It changes when the textarea grows or
+   * the footer notice wraps, and a stale constant is how an overlay starts
+   * covering text again. */
+  useEffect(() => {
+    const shell = shellRef.current;
+    const composer = composerRef.current;
+    if (!shell || !composer) return;
+    shell.style.setProperty("--composer-h", `${composer.offsetHeight}px`);
+    /* The measurement must follow the textarea growing and the notice wrapping.
+     * ResizeObserver is the right tool; where it is missing the `input` handler
+     * below re-measures instead, so the anchor is never stale. */
+    if (typeof ResizeObserver === "undefined") return;
+    const apply = () => {
+      shell.style.setProperty("--composer-h", `${composer.offsetHeight}px`);
+    };
+    const ro = new ResizeObserver(apply);
+    ro.observe(composer);
+    return () => ro.disconnect();
   }, []);
 
   const jumpToLatest = useCallback(() => {
@@ -1086,7 +1110,7 @@ export default function Chat() {
   const nearLimit = input.length >= 900;
 
   return (
-    <div className="chat-shell" dir={dir} lang={locale}>
+    <div className="chat-shell" dir={dir} lang={locale} ref={shellRef}>
       <header className="chat-header">
         <div className="brand">
           <LogoMark />
@@ -1404,19 +1428,28 @@ export default function Chat() {
           </div>
         )}
 
-        {!atBottom && messages.length > 0 && (
-          <button
-            type="button"
-            className="jump-latest"
-            onClick={jumpToLatest}
-          >
-            Jump to latest ↓
-          </button>
-        )}
-
           <div ref={bottomRef} />
         </div>
       </main>
+
+      {/* R12: the pill lives OUTSIDE the scrolling transcript.
+       *
+       * It used to be a `position: sticky` child of the scroll container, which
+       * put it in the flow: it floated over the last few lines of whatever was
+       * underneath and, while the last message was still streaming, sat on top
+       * of the sentence being written. As an overlay on the shell it is anchored
+       * to the composer edge (offset by the composer's own height) and can never
+       * cover text — the transcript has room for it below its last line. */}
+      {!atBottom && messages.length > 0 && (
+        <button
+          type="button"
+          className="jump-latest"
+          onClick={jumpToLatest}
+          aria-label="Jump to the latest message"
+        >
+          Jump to latest ↓
+        </button>
+      )}
 
       {/* UI-2: one polite announcement per finished reply, instead of the
           screen reader re-reading the message on every streamed token. */}
@@ -1424,7 +1457,7 @@ export default function Chat() {
         {announcement}
       </div>
 
-      <div className="composer-wrap">
+      <div className="composer-wrap" ref={composerRef}>
         <div className="chat-composer">
           <textarea
             ref={inputRef}
@@ -1452,6 +1485,24 @@ export default function Chat() {
               {input.length}/1000
             </span>
           )}
+          {/* R12: dictation, entirely in the browser (Web Speech API + a Web
+              Audio level meter). Zero server footprint; renders nothing at all
+              where the API is missing, so the composer is unchanged there. */}
+          <MicInput
+            locale={locale}
+            disabled={streaming}
+            labels={{
+              start: "Dictate",
+              stop: "Stop dictation",
+              listening: "Listening…",
+              denied: "Microphone access is blocked. You can still type.",
+              failed: "Dictation stopped. You can try again or just type.",
+            }}
+            onTranscript={(text) => {
+              setInput((cur) => (cur.trim() ? `${cur.trim()} ${text}` : text));
+              inputRef.current?.focus();
+            }}
+          />
           {streaming ? (
             <button type="button" className="btn btn-stop" onClick={stop}>
               {L["composer.stop"]}

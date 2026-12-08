@@ -258,4 +258,81 @@ describe("R9 — the live transcript", () => {
     expect(turns[0]!.reply).not.toMatch(/^English is confirmed/i);
     expect(turns[0]!.reply).toMatch(/Spanish/i);
   });
+  /* ---------------------------------------------------------------- R12 ---
+   * The reviewer's list, turn by turn. Each entry is a live-chat defect that
+   * was reproduced on the real machine before it was fixed. */
+  it("R12: every service word answers the service question and advances the booking", async () => {
+    for (const word of ["Video", "video", "clinic", "phone", "on-site", "onsite", "video call"]) {
+      const turns = await play(["i need to book", word]);
+      const last = turns[turns.length - 1]!;
+      expect({ word, flow: last.state.flow }).toEqual({ word, flow: "booking" });
+      expect({ word, service: last.state.fields.service }).toMatchObject({
+        word,
+        service: expect.stringMatching(/video|phone|on-site/),
+      });
+      expect({ word, reply: last.reply }).toMatchObject({
+        word,
+        reply: expect.stringMatching(/languages/i),
+      });
+      expect(last.reply).not.toMatch(/How to book/i);
+    }
+  });
+
+  it("R12: one language in a booking asks for its partner, never assumes one", async () => {
+    const turns = await play(["i need to book", "french"]);
+    const ask = turns[turns.length - 1]!;
+    expect(ask.state.flow).toBe("booking");
+    expect(ask.state.fields.language).toBe("French");
+    expect(ask.reply).toMatch(/Which other language should I pair with French/i);
+    expect(ask.reply).not.toMatch(/French and Bengali/i);
+    /* and a second "french" is not a partner either — the question stays */
+    const twice = await play(["i need to book", "french", "french"]);
+    const stillAsking = twice[twice.length - 1]!;
+    expect(stillAsking.state.fields.language).toBe("French");
+    expect(stillAsking.reply).toMatch(/Which other language should I pair with French/i);
+    expect(stillAsking.reply).not.toMatch(/Bengali/);
+  });
+
+  it("R12: a hinged language turn is a language, inside a booking and out", async () => {
+    /* cold start */
+    const cold = await play(["what about spanish"]);
+    expect(cold[0]!.state.fields.language).toBe("Spanish");
+    expect(cold[0]!.reply).not.toMatch(/isn't in the approved material|missing term/i);
+
+    /* "i mean i need french" — a correction frame around a REQUEST frame. It
+     * used to reach the knowledge miss ("I don't have an entry for “i need
+     * french” yet") and repeat the service question. */
+    const inFlow = await play(["i need to book", "i mean i need french"]);
+    const fixed = inFlow[inFlow.length - 1]!;
+    expect(fixed.state.flow).toBe("booking");
+    expect(fixed.state.fields.language).toBe("French");
+    expect(fixed.reply).toMatch(/Which other language should I pair with French/i);
+    expect(fixed.reply).not.toMatch(/isn't in the approved material|missing term/i);
+
+    /* "i mean japanese" replaces the language; it does not pair with it */
+    const replaced = await play(["i need french", "i mean japanese"]);
+    const last = replaced[replaced.length - 1]!;
+    expect(last.state.fields.language).toBe("Japanese (日本語)");
+    expect(last.reply).not.toMatch(/French/);
+  });
+
+  it("R12: a language correction inside a booking replaces the half-pair", async () => {
+    const turns = await play(["i need to book", "french", "i mean japanese"]);
+    const last = turns[turns.length - 1]!;
+    expect(last.state.flow).toBe("booking");
+    expect(last.state.fields.language).toBe("Japanese");
+    expect(last.reply).toMatch(/Which other language should I pair with Japanese/i);
+    expect(last.reply).not.toMatch(/French and Japanese/);
+    /* and the partner that arrives next completes THAT pair */
+    const completed = await play(["i need to book", "french", "i mean japanese", "english"]);
+    const done = completed[completed.length - 1]!;
+    expect(done.state.fields.language).toBe("Japanese to English");
+    expect(done.reply).not.toMatch(/French/);
+  });
+
+  it("R12: \"what about spanish\" still adds to the pair it was asked inside", async () => {
+    const turns = await play(["i need to book", "french", "what about japanese"]);
+    const last = turns[turns.length - 1]!;
+    expect(last.state.fields.language).toBe("French to Japanese");
+  });
 });
