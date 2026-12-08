@@ -121,20 +121,25 @@ test.describe("R13 — one-row header, no clipped pill, linked pages", () => {
     await expect(page).toHaveURL(/\/admin/);
   });
 
-  test("the segmented tabs are links, mark the current page, and work before JS", async ({
-    page,
-  }) => {
-    /* JS disabled: the tabs must still navigate, because they are <a> */
-    await page.context().addInitScript(() => {});
-    await page.goto("/sight-translation");
+  test("the segmented tabs navigate with JavaScript switched off", async ({ browser }) => {
+    /* The point of <a> over <button>: navigation cannot depend on hydration.
+     * A context with JS disabled is the only honest way to assert that — an
+     * init script that does nothing proves nothing. */
+    const context = await browser.newContext({ javaScriptEnabled: false, ignoreHTTPSErrors: true });
+    const page = await context.newPage();
+    try {
+      await page.goto("/sight-translation");
 
-    const current = page.locator('.seg-tab[aria-current="page"]');
-    await expect(current).toHaveCount(1);
-    await expect(current).toHaveText(/sight translation/i);
+      const current = page.locator('.seg-tab[aria-current="page"]');
+      await expect(current).toHaveCount(1);
+      await expect(current).toHaveText(/sight translation/i);
 
-    await page.locator(".seg-tab", { hasText: /live notes/i }).click();
-    await expect(page).toHaveURL(/\/live-notes$/);
-    await expect(page.locator('.seg-tab[aria-current="page"]')).toHaveText(/live notes/i);
+      await page.locator(".seg-tab", { hasText: /live notes/i }).click();
+      await expect(page).toHaveURL(/\/live-notes$/);
+      await expect(page.locator('.seg-tab[aria-current="page"]')).toHaveText(/live notes/i);
+    } finally {
+      await context.close();
+    }
   });
 
   test("each page shows the same header, with its own tab marked current", async ({ page }) => {

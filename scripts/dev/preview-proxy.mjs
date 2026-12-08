@@ -16,12 +16,18 @@
 import https from "node:https";
 import http from "node:http";
 import { readFileSync } from "node:fs";
+import { ensureDevCerts } from "./dev-certs.mjs";
 
 const listen = Number(process.argv[2] ?? 3443);
 const upstream = Number(process.argv[3] ?? 3000);
 const host = process.argv[4] ?? process.env.PREVIEW_HOST ?? "localhost:3443";
-const key = readFileSync(new URL("./.certs/dev-key.pem", import.meta.url));
-const cert = readFileSync(new URL("./.certs/dev-cert.pem", import.meta.url));
+/* The certificate is git-ignored, so on a fresh clone it is absent. Generate
+ * it on first use instead of dying with ENOENT before a port is bound — that
+ * is indistinguishable from "the server is down", which is how a missing local
+ * file masqueraded as a broken CI runner. */
+const { key: keyPath, cert: certPath } = ensureDevCerts();
+const key = readFileSync(keyPath);
+const cert = readFileSync(certPath);
 
 https
   .createServer({ key, cert }, (req, res) => {
