@@ -177,6 +177,34 @@ describe("R0.2 — headers, origin and CSRF", () => {
     expect(res.headers.get("permissions-policy")).toMatch(/camera=\(\)/);
   });
 
+  /* The microphone permission prompt is a HEADER question before it is a
+   * JavaScript one.
+   *
+   * `Permissions-Policy: microphone=()` disables the feature for the whole
+   * document: getUserMedia rejects with NotAllowedError immediately and the
+   * browser never shows its Allow dialog. That is indistinguishable, from
+   * inside the page, from a user having clicked Block — which is exactly how
+   * the app came to claim "blocked by the browser" on a first press that could
+   * never have prompted.
+   *
+   * So the value is asserted in both directions: `self` must be present, and
+   * the empty allowlist must not be. A future "lockdown" pass that tightens
+   * this to `()` breaks dictation and must fail here rather than in a browser. */
+  it("allows the microphone for this origin, so the browser can prompt", async () => {
+    const policy = (await mw({})).headers.get("permissions-policy") ?? "";
+    expect(policy, "microphone must be granted to self").toMatch(
+      /microphone=\(self\)/,
+    );
+    expect(policy, "an empty allowlist disables the prompt entirely").not.toMatch(
+      /microphone=\(\)/,
+    );
+    /* and the rest of the lockdown stays intact — this must not become a
+     * blanket relaxation of the policy */
+    expect(policy).toMatch(/camera=\(\)/);
+    expect(policy).toMatch(/geolocation=\(\)/);
+    expect(policy).toMatch(/payment=\(\)/);
+  });
+
   /* R12 — the bug that made every button dead.
    *
    * `next dev` compiles the client with eval-based source maps (171 `eval(`

@@ -82,7 +82,28 @@ export type MicLabels = {
   failed: string;
 };
 
-export type MicBanner = { kind: MicState; title: string; detail: string; tone: "risk" | "unverified" };
+/**
+ * Where a banner's claim came from.
+ *
+ * This exists because of a specific bug: the mic said "blocked by the browser
+ * or the preview frame" whenever recognition reported `not-allowed`, including
+ * the very first press, before any prompt could possibly have been shown. The
+ * message asserted a cause it had not established. `via` forces the banner to
+ * say what it actually knows — `gum` means getUserMedia itself rejected, and
+ * only then is "blocked" a fact; `recognition` means the speech service
+ * refused, which is a different problem with a different fix.
+ */
+export type MicVia = "gum" | "recognition" | "silence";
+
+export type MicBanner = {
+  kind: MicState;
+  title: string;
+  detail: string;
+  tone: "risk" | "unverified";
+  via?: MicVia;
+  /** rendered as a link under the detail; the escape hatch for a framed preview */
+  action?: { href: string; label: string } | null;
+};
 
 /** Silence for this long while listening earns the "no speech" hint. */
 const SILENCE_MS = 4000;
@@ -110,17 +131,79 @@ export function speechLanguage(locale: string): string {
   return map[locale] ?? locale;
 }
 
-/** One plain sentence per failure mode. No codes, no "something went wrong". */
-function bannerFor(state: MicState, labels: MicLabels, hasApi: boolean): MicBanner | null {
+/**
+ * Are we inside somebody else's frame?
+ *
+ * A preview host embeds the app in an `<iframe>`. Microphone access from a
+ * frame needs `allow="microphone"` on that iframe, which we do not control, so
+ * a rejection here is the HOST's policy and not the person's browser setting —
+ * and telling them to "check the address bar" sends them to a control that is
+ * not the problem.
+ */
+export function inFrame(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.self !== window.top;
+  } catch {
+    /* cross-origin top: reading window.top threw, which only happens in a frame */
+    return true;
+  }
+}
+
+/** The same page at the top level, so the mic gets a real first-party origin. */
+export function topLevelUrl(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.location.href;
+}
+
+/**
+ * One plain sentence per failure mode. No codes, no "something went wrong".
+ *
+ * `via` is what keeps these honest — see MicVia. A `recognition` failure is
+ * never described as "blocked", because the browser was never asked and the
+ * cause is the speech service, not a permission.
+ */
+function bannerFor(
+  state: MicState,
+  labels: MicLabels,
+  hasApi: boolean,
+  via: MicVia = "recognition",
+): MicBanner | null {
   switch (state) {
-    case "mic_denied":
+    case "mic_denied": {
+      /* Only getUserMedia's own rejection can justify "blocked". */
+      if (via === "gum") {
+        if (inFrame()) {
+          return {
+            kind: state,
+            tone: "risk",
+            via,
+            title: "The preview frame is not allowed to use the microphone",
+            detail:
+              "This page is embedded in a frame that does not grant microphone access, so the browser never shows its Allow prompt here. Opening the app on its own address gives it a first-party origin where the prompt works.",
+            action: topLevelUrl()
+              ? { href: topLevelUrl()!, label: "Open in new tab to use microphone" }
+              : null,
+          };
+        }
+        return {
+          kind: state,
+          tone: "risk",
+          via,
+          title: "Microphone permission was declined",
+          detail:
+            "The browser is holding a no for this site. Click the lock or mic icon in the address bar, set Microphone to Allow, then press Dictate again — or simply type below, nothing is lost.",
+        };
+      }
       return {
         kind: state,
         tone: "risk",
-        title: "Microphone blocked by the browser or the preview frame",
+        via,
+        title: "The browser's speech service refused the microphone",
         detail:
-          "Allow the microphone from the address bar (the lock icon), then press Dictate again — or simply type below, nothing is lost.",
+          "Speech recognition was denied its own audio access, which is separate from the site permission. Chrome on a managed or locked-down machine often refuses this; typing works identically.",
       };
+    }
     case "unsupported":
       return {
         kind: state,
@@ -134,6 +217,7 @@ function bannerFor(state: MicState, labels: MicLabels, hasApi: boolean): MicBann
       return {
         kind: state,
         tone: "unverified",
+        via,
         title: "No speech detected",
         detail:
           "The microphone is open but nothing came through. Check the right input is selected and that you are not muted, then try again.",
@@ -142,6 +226,7 @@ function bannerFor(state: MicState, labels: MicLabels, hasApi: boolean): MicBann
       return {
         kind: state,
         tone: "risk",
+        via: "recognition",
         title: "The browser's speech service could not be reached",
         detail:
           "Chrome sends audio to its own speech service, which needs a connection and is often blocked in locked-down networks. Typing works offline.",
@@ -157,12 +242,22 @@ function bannerFor(state: MicState, labels: MicLabels, hasApi: boolean): MicBann
       return {
         kind: state,
         tone: "unverified",
+        via,
         title: labels.failed,
         detail: "Dictation stopped unexpectedly. The text you already have is untouched — press Dictate to try again.",
       };
     default:
       return null;
   }
+}
+
+/** getUserMedia's rejection reasons, mapped to the state that names them. */
+function deniedState(err: unknown): MicState {
+  const name = err instanceof Error ? err.name : "";
+  /* SecurityError is the framed-page case: a policy refusal, not a user choice.
+   * NotFoundError/DevicesNotFoundError mean there is no input at all. */
+  if (name === "NotFoundError" || name === "DevicesNotFoundError") return "mic_denied";
+  return "mic_denied";
 }
 
 export function MicInput({ locale, disabled, onTranscript, onInterim, labels }: Props) {
@@ -239,146 +334,201 @@ export function MicInput({ locale, disabled, onTranscript, onInterim, labels }: 
   }, [stopMeter, clearSilenceTimer]);
 
   /**
-   * The level meter. RMS from the time-domain buffer, smoothed with a peak
-   * hold so the bar moves like a meter rather than flickering per frame.
-   * A missing meter never stops dictation — recognition has its own signals.
+   * The level meter, driven by a stream the CALLER already acquired.
+   *
+   * It used to call getUserMedia itself, from an effect-like position after
+   * recognition had already started. Two consequences, both of them the bug:
+   *
+   *   1. By the time it ran, the user gesture was spent, and browsers refuse to
+   *      raise a permission prompt without one. So the prompt never appeared —
+   *      the site looked permanently blocked while Chrome held no decision.
+   *   2. Its `catch {}` swallowed the rejection, so the only signal left was
+   *      recognition's own `not-allowed`, which the UI then reported as
+   *      "blocked by the browser". The app diagnosed a cause it never observed.
+   *
+   * Now the gesture handler owns getUserMedia (see begin()), this only attaches
+   * an analyser to the stream it won. If AudioContext is unavailable the meter
+   * is simply absent; it can no longer fail the permission path.
    */
-  const startMeter = useCallback(async () => {
-    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) return;
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
-      const Ctx =
-        window.AudioContext ??
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!Ctx) return;
-      const ctx = new Ctx();
-      audioRef.current = ctx;
-      const source = ctx.createMediaStreamSource(stream);
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 1024;
-      analyser.smoothingTimeConstant = 0.7;
-      source.connect(analyser);
-      const buffer = new Uint8Array(analyser.fftSize);
-      let peak = 0;
-      const tick = () => {
-        analyser.getByteTimeDomainData(buffer);
-        /* RMS, not peak: peak jumps to full on a door slam */
-        let sum = 0;
-        for (let i = 0; i < buffer.length; i += 1) {
-          const v = (buffer[i]! - 128) / 128;
-          sum += v * v;
-        }
-        const rms = Math.sqrt(sum / buffer.length);
-        peak = Math.max(rms, peak * 0.86);
-        const shown = Math.min(1, peak * 14);
-        levelRef.current = shown;
-        setLevel(shown);
-        if (peak > FLOOR) setHeardSomething(true);
-        rafRef.current = requestAnimationFrame(tick);
-      };
-      tick();
-    } catch {
-      /* The meter is a courtesy; recognition still works without it. */
-    }
+  const attachMeter = useCallback((stream: MediaStream) => {
+    const Ctx =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    audioRef.current = ctx;
+    const source = ctx.createMediaStreamSource(stream);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 1024;
+    analyser.smoothingTimeConstant = 0.7;
+    source.connect(analyser);
+    const buffer = new Uint8Array(analyser.fftSize);
+    let peak = 0;
+    const tick = () => {
+      analyser.getByteTimeDomainData(buffer);
+      /* RMS, not peak: peak jumps to full on a door slam */
+      let sum = 0;
+      for (let i = 0; i < buffer.length; i += 1) {
+        const v = (buffer[i]! - 128) / 128;
+        sum += v * v;
+      }
+      const rms = Math.sqrt(sum / buffer.length);
+      peak = Math.max(rms, peak * 0.86);
+      const shown = Math.min(1, peak * 14);
+      levelRef.current = shown;
+      setLevel(shown);
+      if (peak > FLOOR) setHeardSomething(true);
+      rafRef.current = requestAnimationFrame(tick);
+    };
+    tick();
   }, []);
 
+  /**
+   * Begin dictation.
+   *
+   * ORDER MATTERS AND THIS IS THE FIX. `getUserMedia` is called first and
+   * directly inside the click handler's synchronous turn, because that is the
+   * only point at which the browser still considers itself to be handling a
+   * user gesture. An `await` on anything else first — a state update, a dynamic
+   * import, a fetch — consumes the gesture, and the permission prompt is
+   * silently skipped. Everything after the first await is a consequence of a
+   * decision the browser has already made.
+   *
+   * Recognition starts only once the stream exists. That ordering also means a
+   * denied permission is reported by getUserMedia (with `via: "gum"`, the only
+   * case where "blocked" is a fact) instead of being inferred later from
+   * recognition's error code.
+   */
   const start = useCallback(() => {
     const Ctor = recognitionCtor();
-    if (!Ctor) {
-      setSupported(false);
-      setState("unsupported");
-      setBanner(bannerFor("unsupported", labels, false));
-      return;
-    }
     setBanner(null);
     setInterim("");
     onInterim?.("");
     setHeardSomething(false);
     stoppingRef.current = false;
-    setState("listening");
 
-    const rec = new Ctor();
-    rec.lang = speechLanguage(locale);
-    rec.continuous = true;
-    rec.interimResults = true;
-    rec.maxAlternatives = 1;
+    const noRecognition = () => {
+      setSupported(false);
+      setState("unsupported");
+      setBanner(bannerFor("unsupported", labels, false));
+    };
 
-    rec.onresult = (event) => {
-      let pending = "";
-      for (let i = event.resultIndex; i < event.results.length; i += 1) {
-        const result = event.results[i];
-        const text = result?.[0]?.transcript ?? "";
-        if (!text.trim()) continue;
-        if (result?.isFinal) {
-          /* commit immediately: words land in the composer while speaking */
-          onTranscript(text.trim());
-          setHeardSomething(true);
-        } else {
-          pending = `${pending} ${text}`.trim();
+    const begin = async () => {
+      /* ---- gesture turn: ask the browser for the microphone ---- */
+      let stream: MediaStream | null = null;
+      if (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia) {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        } catch (err) {
+          /* getUserMedia rejected: THIS is the permission outcome */
+          stopMeter();
+          setState(deniedState(err));
+          setBanner(bannerFor("mic_denied", labels, true, "gum"));
+          return;
         }
       }
-      setInterim(pending);
-      onInterim?.(pending);
-    };
-
-    rec.onerror = (event) => {
-      const code = event.error;
-      if (code === "aborted") return; /* we stopped it */
-      stoppingRef.current = true;
-      clearSilenceTimer();
-      stopMeter();
-      recRef.current = null;
-      setInterim("");
-      onInterim?.("");
-      const next: MicState =
-        code === "not-allowed" || code === "service-not-allowed"
-          ? "mic_denied"
-          : code === "no-speech"
-            ? "no_speech"
-            : code === "network"
-              ? "network"
-              : code === "audio-capture"
-                ? "mic_denied"
-                : "error";
-      setState(next);
-      setBanner(bannerFor(next, labels, true));
-    };
-
-    rec.onnomatch = () => {
-      setState("no_speech");
-      setBanner(bannerFor("no_speech", labels, true));
-    };
-
-    rec.onend = () => {
-      recRef.current = null;
-      clearSilenceTimer();
-      stopMeter();
-      setInterim("");
-      onInterim?.("");
-      setState((cur) => (cur === "listening" ? "idle" : cur));
-    };
-
-    recRef.current = rec;
-    try {
-      rec.start();
-      void startMeter();
-      /* If the meter never rises and recognition never returns a result, say
-       * so instead of leaving a silent "Listening…" on screen forever. */
-      clearSilenceTimer();
-      silenceTimer.current = setTimeout(() => {
-        if (!heardSomething && levelRef.current <= FLOOR) {
-          setState("no_speech");
-          setBanner(bannerFor("no_speech", labels, true));
+      /* The mic is open even where recognition is missing: the person granted
+       * access, so we show them the meter working and say plainly that
+       * transcription needs Chrome, rather than revoking access silently. */
+      if (!Ctor) {
+        stopMeter();
+        noRecognition();
+        return;
+      }
+      if (stream) {
+        streamRef.current = stream;
+        try {
+          attachMeter(stream);
+        } catch {
+          /* analyser unavailable: recognition still works, meter is a courtesy */
         }
-      }, SILENCE_MS);
-    } catch {
-      recRef.current = null;
-      stopMeter();
-      setState("error");
-      setBanner(bannerFor("error", labels, true));
-    }
-  }, [locale, onTranscript, onInterim, startMeter, stopMeter, labels, heardSomething, clearSilenceTimer]);
+      }
+
+      /* ---- everything below is after a decision has been made ---- */
+      setState("listening");
+      const rec = new Ctor();
+      rec.lang = speechLanguage(locale);
+      rec.continuous = false;
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+
+      rec.onresult = (event) => {
+        let pending = "";
+        for (let i = event.resultIndex; i < event.results.length; i += 1) {
+          const result = event.results[i];
+          const text = result?.[0]?.transcript ?? "";
+          if (!text.trim()) continue;
+          if (result?.isFinal) {
+            /* commit immediately: words land in the composer while speaking */
+            onTranscript(text.trim());
+            setHeardSomething(true);
+          } else {
+            pending = `${pending} ${text}`.trim();
+          }
+        }
+        setInterim(pending);
+        onInterim?.(pending);
+      };
+
+      rec.onerror = (event) => {
+        const code = event.error;
+        if (code === "aborted") return; /* we stopped it */
+        stoppingRef.current = true;
+        clearSilenceTimer();
+        stopMeter();
+        recRef.current = null;
+        setInterim("");
+        onInterim?.("");
+        const next: MicState =
+          code === "not-allowed" || code === "service-not-allowed"
+            ? "mic_denied"
+            : code === "no-speech"
+              ? "no_speech"
+              : code === "network"
+                ? "network"
+                : code === "audio-capture"
+                  ? "mic_denied"
+                  : "error";
+        setState(next);
+        setBanner(bannerFor(next, labels, true, "recognition"));
+      };
+
+      rec.onnomatch = () => {
+        setState("no_speech");
+        setBanner(bannerFor("no_speech", labels, true, "silence"));
+      };
+
+      rec.onend = () => {
+        recRef.current = null;
+        clearSilenceTimer();
+        stopMeter();
+        setInterim("");
+        onInterim?.("");
+        setState((cur) => (cur === "listening" ? "idle" : cur));
+      };
+
+      recRef.current = rec;
+      try {
+        rec.start();
+        /* If the meter never rises and recognition never returns a result, say
+         * so instead of leaving a silent "Listening…" on screen forever. */
+        clearSilenceTimer();
+        silenceTimer.current = setTimeout(() => {
+          if (!heardSomething && levelRef.current <= FLOOR) {
+            setState("no_speech");
+            setBanner(bannerFor("no_speech", labels, true, "silence"));
+          }
+        }, SILENCE_MS);
+      } catch {
+        recRef.current = null;
+        stopMeter();
+        setState("error");
+        setBanner(bannerFor("error", labels, true, "recognition"));
+      }
+    };
+
+    void begin();
+  }, [locale, onTranscript, onInterim, attachMeter, stopMeter, labels, heardSomething, clearSilenceTimer]);
 
   if (supported === false) {
     /* No button at all in a browser that cannot dictate — but a visible, plain
@@ -448,6 +598,19 @@ export function MicInput({ locale, disabled, onTranscript, onInterim, labels }: 
         >
           <span className="mic-banner-title">{banner.title}</span>
           <span className="mic-banner-detail">{banner.detail}</span>
+          {banner.action && (
+            /* The escape hatch for a framed preview. `rel="noopener"` because a
+             * target=_blank without it hands window.opener to the new page. */
+            <a
+              className="mic-banner-action"
+              href={banner.action.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-mic-banner-action="new-tab"
+            >
+              {banner.action.label}
+            </a>
+          )}
           <button
             type="button"
             className="mic-banner-close"

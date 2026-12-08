@@ -257,3 +257,75 @@ describe("UI-4 — the header and hero stay decluttered", () => {
     expect(notice).toMatch(/patient names/i);
   });
 });
+
+/**
+ * UI-4b — the footer's place in the page.
+ *
+ * Verified structurally rather than with a browser: Playwright's browser
+ * binaries cannot be downloaded in this environment, so these assert the
+ * ORDER in the rendered markup and the CSS contract that produces the layout.
+ * The order is the part that was wrong — Privacy sat between the composer and
+ * the cards — and order is exactly what a source-level assertion can pin.
+ */
+describe("UI-4b — disclaimer under the composer, Privacy at the bottom", () => {
+  const CHAT_SRC = readFileSync("src/components/chat.tsx", "utf8");
+  const CSS_SRC =
+    readFileSync("src/app/globals.css", "utf8") + readFileSync("src/styles/tokens.css", "utf8");
+
+  it("the disclaimer stays in the composer bundle", () => {
+    const composer = CHAT_SRC.slice(
+      CHAT_SRC.indexOf("const composer = ("),
+      CHAT_SRC.indexOf("const footerFurniture"),
+    );
+    expect(composer).toContain("footer-notice");
+    /* and it is NOT in the end-of-page block, because "do not paste patient
+     * names" has to be read before typing, not after scrolling past cards */
+    const foot = CHAT_SRC.slice(
+      CHAT_SRC.indexOf("const footerFurniture"),
+      CHAT_SRC.indexOf("const heroTopics"),
+    );
+    expect(foot).not.toContain("footer-notice");
+  });
+
+  it("Privacy and the links live in the end-of-page block, not the composer", () => {
+    const composer = CHAT_SRC.slice(
+      CHAT_SRC.indexOf("const composer = ("),
+      CHAT_SRC.indexOf("const footerFurniture"),
+    );
+    expect(composer).not.toContain("footer-privacy");
+    expect(composer).not.toContain("/delete-my-data");
+
+    const foot = CHAT_SRC.slice(
+      CHAT_SRC.indexOf("const footerFurniture"),
+      CHAT_SRC.indexOf("const heroTopics"),
+    );
+    expect(foot).toContain("footer-privacy");
+    expect(foot).toContain("/delete-my-data");
+    expect(foot).toContain("/admin");
+  });
+
+  it("the footer renders after both branches, so it is last on the page", () => {
+    /* rendered once, outside the hero/chat ternary — a second copy inside a
+     * branch is how these drift apart */
+    const renders = CHAT_SRC.match(/\{footerFurniture\}/g) ?? [];
+    expect(renders.length).toBe(1);
+    /* after the hero/chat ternary closes, and before the overlay components
+     * (the palette and settings sheet are fixed-position dialogs, not page
+     * content, so they come last in the tree regardless) */
+    expect(CHAT_SRC.indexOf("{footerFurniture}")).toBeGreaterThan(
+      CHAT_SRC.indexOf("{composer}\n        </>"),
+    );
+    expect(CHAT_SRC.indexOf("{footerFurniture}")).toBeLessThan(
+      CHAT_SRC.indexOf("<CommandPalette"),
+    );
+  });
+
+  it("the footer is flow content, never fixed, and clears the safe area", () => {
+    const rule = /\.page-foot\s*\{([^}]*)\}/.exec(CSS_SRC)?.[1] ?? "";
+    expect(rule).not.toMatch(/position:\s*fixed/);
+    expect(rule).toMatch(/env\(safe-area-inset-bottom/);
+    /* margin-top:auto is what "anchor to the bottom when the page is taller
+     * than its content, otherwise follow the cards" means in a flex column */
+    expect(rule).toMatch(/margin-top:\s*auto/);
+  });
+});

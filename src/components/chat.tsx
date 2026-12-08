@@ -1305,32 +1305,49 @@ export default function Chat({
               </span>
             ))}
           </p>
-          <details className="footer-privacy">
-            <summary>{L["footer.privacy"]}</summary>
-            <ul>
-              <li>{L["footer.privacy.stored"].replace("{days}", String(retentionDays))}</li>
-              <li>{L["footer.privacy.who"]}</li>
-              <li>{L["footer.privacy.voice"]}</li>
-              <li>
-                {L["footer.privacy.control"]}{" "}
-                <a href="/delete-my-data">{L["footer.delete"]}</a>
-              </li>
-            </ul>
-          </details>
-          {/* R13: the two pages that existed but were unreachable. Quiet links,
-              not buttons — they are navigation, they must work before hydration,
-              and they belong at the end of the page rather than in the header,
-              because a privacy-deletion link in the header reads as a threat. */}
-          <nav className="footer-links" aria-label={L["footer.links"]}>
-            <a href="/delete-my-data">{L["footer.delete"]}</a>
-            <span aria-hidden="true">·</span>
-            {/* The accessible name carries the destination, not just "Admin":
-                the header already has a tab called "Assistant", and a test (and
-                a person) asking for a link by name should never have to guess
-                which of two links matched. */}
-            <a href="/admin">{L["footer.admin"]}</a>
-          </nav>
         </div>
+  );
+
+  /* UI-4b: the disclosure and the two links moved OUT of the composer bundle.
+   *
+   * In the empty state they sat between the composer and the topic cards, which
+   * is the middle of the first screen — a privacy panel wedged into the one
+   * place the eye is trying to reach the suggestions below it. They are
+   * end-of-page furniture, so they are now their own node, rendered at the
+   * bottom of the hero (below the cards) and at the bottom of a conversation,
+   * and never in between.
+   *
+   * The disclaimer line is NOT here: it stays directly under the composer,
+   * because "do not paste patient names" has to be read before someone types,
+   * not after they scroll past six topic cards. */
+  const footerFurniture = (
+    <div className="page-foot">
+      <details className="footer-privacy">
+        <summary>{L["footer.privacy"]}</summary>
+        <ul>
+          <li>{L["footer.privacy.stored"].replace("{days}", String(retentionDays))}</li>
+          <li>{L["footer.privacy.who"]}</li>
+          <li>{L["footer.privacy.voice"]}</li>
+          <li>
+            {L["footer.privacy.control"]}{" "}
+            <a href="/delete-my-data">{L["footer.delete"]}</a>
+          </li>
+        </ul>
+      </details>
+      {/* R13: the two pages that existed but were unreachable. Quiet links,
+          not buttons — they are navigation, they must work before hydration,
+          and they belong at the end of the page rather than in the header,
+          because a privacy-deletion link in the header reads as a threat. */}
+      <nav className="footer-links" aria-label={L["footer.links"]}>
+        <a href="/delete-my-data">{L["footer.delete"]}</a>
+        <span aria-hidden="true">·</span>
+        {/* The accessible name carries the destination, not just "Admin":
+            the header already has a tab called "Assistant", and a test (and
+            a person) asking for a link by name should never have to guess
+            which of two links matched. */}
+        <a href="/admin">{L["footer.admin"]}</a>
+      </nav>
+    </div>
   );
 
   const heroTopics: HeroTopicFeed = topics;
@@ -1744,6 +1761,11 @@ export default function Chat({
       {composer}
         </>
       )}
+
+      {/* UI-4b: Privacy and the two links, once, at the bottom of whichever
+          view is showing. In the hero that is below the topic cards — the
+          order is composer, disclaimer, cards, then this. */}
+      {footerFurniture}
 
       {/* UI-2: one polite announcement per finished reply, instead of the
           screen reader re-reading the message on every streamed token. It

@@ -962,6 +962,28 @@ select {
 /* The Privacy disclosure. A native <details>: keyboard and screen-reader
  * behaviour we do not have to write, and it works before hydration. Muted at
  * rest so it does not compete with the composer, full contrast when open. */
+/* The end-of-page block: Privacy, then the two quiet links.
+ *
+ * It is a normal flow element, not `position: fixed` — pinned furniture would
+ * overlap the composer on a short viewport and the topic cards on a tall one.
+ * Inside the hero it sits under the cards because `hero` is a column flex
+ * container and this is its last child; `margin-top: auto` only takes effect
+ * when there is spare height, which is exactly "anchor it to the bottom if the
+ * page is taller than its content, otherwise let it follow the cards".
+ *
+ * The bottom padding clears the composer's safe-area inset so nothing sits
+ * under the home indicator on a phone. */
+.page-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+  margin-top: auto;
+  width: 100%;
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom, 0px));
+}
+
 .footer-privacy {
   font-size: var(--fs-xs);
   color: var(--muted);
@@ -2263,6 +2285,22 @@ body,
   font-size: var(--fs-sm);
   font-weight: 650;
   line-height: 1.35;
+}
+
+/* the framed-preview escape hatch: a real link, not a button, because it is
+   navigation and must survive before hydration */
+.mic-banner-action {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.mic-banner-action:hover {
+  color: var(--ink);
 }
 
 .mic-banner-detail {
