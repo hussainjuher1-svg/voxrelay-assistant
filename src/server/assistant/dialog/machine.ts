@@ -280,192 +280,6 @@ const FIELD_BUTTONS: Record<string, string[]> = {
  * Phase 3E (E.3): "i mean X" / "no, i meant X" — a correction of the last term.
  * Returns the term, stripped of quotes and trailing punctuation.
  */
-function correctionTarget(text: string): string | null {
-  const m = String(text ?? "")
-    .trim()
-    .match(
-      /^(?:no[,.\s]+)?(?:sorry[,.]?\s+)?(?:i\s+(?:mean|meant)|i\s+was\s+asking\s+about|i\s+said)\s+(.{2,60})$/i,
-    );
-  if (!m || !m[1]) return null;
-  const term = m[1]
-    .replace(/^(?:the\s+)?(?:term|word)\s+/i, "")
-    .replace(/[.?!,;:]+$/g, "")
-    .replace(/^["'“”]|["'“”]$/g, "")
-    .trim();
-  if (!term || term.split(/\s+/).length > 4) return null;
-  if (/^(?:it|that|this|you|yes|no|ok|okay)$/i.test(term)) return null;
-  return term;
-}
-
-function humanFieldName(field: string): string {
-  switch (field) {
-    case "service": return "service type";
-    case "language": return "two languages";
-    case "date": return "date";
-    case "time": return "time";
-    case "contact": return "contact details";
-    case "duration": return "duration";
-    case "setting": return "setting";
-    case "timezone": return "timezone";
-    default: return "detail";
-  }
-}
-/** Phase 3D (change 7): "my booking" lookup triggers (never a cancel phrase). */
-const MY_BOOKING =
-  /\b(?:my|the|check|show|find|look up|status(?:\s+of)?|where(?:'s|\s+is)|what(?:'s|\s+is))\s+(?:the\s+)?(?:my\s+)?booking\b|\bbooking status\b/i;
-
-function fieldFromWord(w: string): string | null {
-  const t = w.trim().toLowerCase();
-  if (/^(service|type|mode)$/.test(t)) return "service";
-  if (/^(language|lang)$/.test(t)) return "language";
-  if (/^(date|day)$/.test(t)) return "date";
-  if (/^(time|when)$/.test(t)) return "time";
-  if (/^(contact|email|phone|number|address)$/.test(t)) return "contact";
-  if (/^(duration|length|long)$/.test(t)) return "duration";
-  if (/^(setting|location|where)$/.test(t)) return "setting";
-  if (/^(specialty|speciality|reason)$/.test(t)) return "specialty";
-  if (/^(notes?|comments?)$/.test(t)) return "notes";
-  if (/^(timezone|tz|zone)$/.test(t)) return "timezone";
-  return null;
-}
-
-/* R4: translations of the flow's questions live in dialog/questions.yaml.
- * English stays in the switch below, so a data file can only ADD a language. */
-let flowQuestions: Record<string, Record<string, string>> | null = null;
-function loadFlowQuestions(): Record<string, Record<string, string>> {
-  if (flowQuestions) return flowQuestions;
-  try {
-    const raw = readFileSync(
-      path.join(process.cwd(), "src", "server", "assistant", "dialog", "questions.yaml"),
-      "utf8",
-    );
-    const doc = parse(raw) as Record<string, unknown>;
-    const out: Record<string, Record<string, string>> = {};
-    for (const loc of ["bn", "hi"]) {
-      const table = doc[loc];
-      if (table && typeof table === "object") {
-        out[loc] = Object.fromEntries(
-          Object.entries(table as Record<string, unknown>).map(([k, v]) => [k, String(v)]),
-        );
-      }
-    }
-    flowQuestions = out;
-    return out;
-  } catch (err) {
-    /* Never silent: a broken translation file must not look like "no
-     * translations exist" — it falls back to English AND says so in the log. */
-    log("flow_questions_load_error", { name: err instanceof Error ? err.name : "unknown" });
-    flowQuestions = {};
-    return flowQuestions;
-  }
-}
-
-/* R4: "Got it: X and Y." is built by the language-pair parser. Only the lead-in
- * is translated here — the language names stay exactly as the glossary writes
- * them, because a wrong language name is a booking error, not a typo. */
-const ECHO_LEAD: Record<"bn" | "hi", string> = {
-  bn: "বুঝেছি:",
-  hi: "समझ गया:",
-};
-function localizeEcho(echo: string, locale?: "bn" | "hi"): string {
-  if (!locale) return echo;
-  if (!echo.startsWith("Got it:")) return echo;
-  return `${ECHO_LEAD[locale]}${echo.slice("Got it:".length)}`;
-}
-
-/** Test hook: the parsed translations, without re-reading the file. */
-export function loadFlowQuestionsForTest(): Record<string, Record<string, string>> {
-  return loadFlowQuestions();
-}
-
-function askText(field: string, locale?: "bn" | "hi"): string {
-  if (locale) {
-    const translated = loadFlowQuestions()[locale]?.[field];
-    if (translated) {
-      return translated.replace(
-        "{tz}",
-        assistantConfig.booking.defaultTimezone,
-      );
-    }
-  }
-  switch (field) {
-    case "service":
-      return "What do you need — an on-site, phone, or video interpreter?";
-    case "language":
-      return languageQuestion();
-    case "date":
-      return "What date works for you? (for example: tomorrow, next Monday, or 12 Dec)";
-    case "time":
-      return "What time should it start? (for example: 3pm or 15:00)";
-    case "contact":
-    case "email":
-    case "phone":
-      return "What's the best email or phone number to reach you?";
-    case "duration":
-      return "About how long will it be? (say 30 minutes or 1 hour — or say yes for 1 hour)";
-    case "setting":
-      return "Where's that — a clinic or hospital?";
-    case "timezone": {
-      const def = assistantConfig.booking.defaultTimezone;
-      return `What timezone should I use? (say yes for ${def}, or name your own)`;
-    }
-    case "specialty":
-      return "Any broad specialty or visit reason? (for example cardiology — or say skip)";
-    case "notes":
-      return "Anything to add? Please don't include patient names or medical record numbers. (or say skip)";
-    case "cancel_id":
-      return "What's the booking id? (it looks like BK-…)";
-    case "cancel_contact":
-      return "And the contact email or phone number on the booking?";
-    case "lookup_id":
-      return "What's the booking reference? (it looks like BK-XXXXXXX-1)";
-    case "lookup_contact":
-      return "And the contact email or phone number on the booking?";
-    default:
-      return "What would you like to do?";
-  }
-}
-
-function fieldLines(f: BookingFields): string[] {
-  const lines: string[] = [];
-  if (f.service) lines.push(`Service: ${f.service}`);
-  if (f.language) lines.push(`Language: ${f.language}`);
-  if (f.date) lines.push(`Date: ${formatSlot(f.date, null)}`);
-  if (f.time) {
-    lines.push(
-      f.timezone ? `Time: ${f.time} (${f.timezone})` : `Time: ${f.time}`,
-    );
-  }
-  if (f.durationMinutes) lines.push(`Duration: ${f.durationMinutes} minutes`);
-  if (f.setting) lines.push(`Setting: ${f.setting}`);
-  const c = contactOf(f);
-  if (c) lines.push(`Contact: ${maskContact(c)}`);
-  if (f.name) lines.push(`Name: ${f.name}`);
-  if (f.specialty !== undefined) {
-    lines.push(`Specialty: ${f.specialty || "none"}`);
-  }
-  if (f.notes !== undefined) lines.push(`Notes: ${f.notes || "none"}`);
-  if (f.timezone && !f.time) lines.push(`Timezone: ${f.timezone}`);
-  if (f.urgent) lines.push("Urgent: yes");
-  if (f.leadTimeException) {
-    lines.push("Note: inside the standard lead time (not marked urgent)");
-  }
-  return lines;
-}
-
-function summaryText(f: BookingFields): string {
-  const lines = fieldLines(f)
-    .map((l) => `• ${l}`)
-    .join("\n");
-  return `Here's your booking summary:\n${lines}\n\nDoes everything look right? Reply "yes" to confirm, or tell me what to change.`;
-}
-
-function describeFields(f: BookingFields): string {
-  // fieldLines already masks the contact — debug never shows full values
-  const parts = fieldLines(f);
-  return parts.length > 0 ? parts.join("; ") : "none yet";
-}
-
 /* ------------------------------------------------------------------ */
 /* engine                                                              */
 /* ------------------------------------------------------------------ */
@@ -503,7 +317,6 @@ function nonLatinShare(text: string): number {
   const other = letters.filter((c) => !/\p{Script=Latin}/u.test(c));
   return other.length / letters.length;
 }
-
 export async function runDialog(
   input: DialogInput,
   deps: DialogDeps,
@@ -4510,73 +4323,6 @@ const LANGUAGE_STATUS_STOP = new Set([
   "someone", "anyone", "people", "support", "service", "session", "sessions",
 ]);
 
-/**
- * R2.1 — the glossary entry that literally mentions a term.
- *
- * Word-boundary match on the entry body (and its title), shortest body wins so
- * a one-line definition is not buried inside a long FAQ answer. Returns null
- * when the approved material never uses the term — the caller then answers
- * "I don't have that term yet" instead of serving an unrelated entry.
- */
-function termEntry(
-  term: string,
-): { id: string; title: string; answer: string; fileTitle: string } | null {
-  /* R6: the term arrives with its determiner — definitionQuery is "a
-   * no-show" — and the first word was then "a", so the heading rule matched
-   * any title containing the word "a" and anchored on the wrong entry. */
-  const needle = String(term ?? "")
-    .trim()
-    .toLowerCase()
-    .replace(/^(?:a|an|the)\s+/, "");
-  if (needle.length < 3) return null;
-  const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const re = new RegExp(`\\b${escaped}s?\\b`, "i");
-  const data = getKnowledge();
-  /* R6: the heading decides first. "cancellation" is not printed in the
-   * heading "Cancelling and rescheduling", so the old literal title test fell
-   * through to the body and the shortest entry that mentions the word won —
-   * the new Refunds entry — so "what is the cancellation policy" was anchored
-   * on "Refunds". A heading that starts with the same six letters names it. */
-  const head = (needle.split(/\s+/)[0] ?? needle).replace(/s$/, "");
-  const stem = head.slice(0, 6);
-  const headedBy = (title: string): boolean =>
-    (title.toLowerCase().match(/[a-z]+/g) ?? []).some(
-      (w) => w === head || w === needle || (stem.length >= 4 && w.startsWith(stem)),
-    );
-  const data0 = data.entries;
-  /* An exact word in the heading beats a stem match: "interpretation" is
-   * printed in "What interpretation is" and only stemmed into "Consecutive
-   * interpreting", so the exact match is the entry that defines the term. */
-  const exactInTitle = (title: string): boolean =>
-    (title.toLowerCase().match(/[a-z]+/g) ?? []).some((w) => w === head || w === needle);
-  const headed =
-    head.length >= 3
-      ? data0
-          .filter((e) => headedBy(e.title))
-          .sort(
-            (a, b) =>
-              Number(exactInTitle(b.title)) - Number(exactInTitle(a.title)) ||
-              a.answer.length - b.answer.length,
-          )
-      : [];
-  if (headed.length > 0) {
-    const bestHeaded = headed[0]!;
-    return {
-      id: bestHeaded.id,
-      title: bestHeaded.title,
-      answer: bestHeaded.answer.trim(),
-      fileTitle: bestHeaded.fileTitle,
-    };
-  }
-  const hits = data.entries.filter((e) => re.test(e.answer) || re.test(e.title));
-  if (hits.length === 0) return null;
-  const withTitle = hits.filter((e) => re.test(e.title));
-  const pool = withTitle.length > 0 ? withTitle : hits;
-  pool.sort((a, b) => a.answer.length - b.answer.length);
-  const best = pool[0]!;
-  return { id: best.id, title: best.title, answer: best.answer.trim(), fileTitle: best.fileTitle };
-}
-
 /** R6.4: someone asking for help, not asking about a topic. */
 const HELP_REQUEST =
   /^(?:i\s+)?(?:need|want|would like|could use)\s+(?:some\s+)?help\b|^help(?:\s+me)?\b|^i'?m\s+(?:stuck|lost|confused)\b|^can you help\b/i;
@@ -4615,76 +4361,35 @@ const APOLOGY_STICKY =
 const GIBBERISH_NUDGE =
   "I didn't catch that. Try a word or two, like \"book\".";
 
-/** Phase 4: human-readable intent label for "Did you mean X or Y?" replies. */
-function intentLabel(id: string): string {
-  const def = loadIntents().find((i) => i.id === id);
-  return def?.label ?? id.replace(/_/g, " ");
-}
+/* Phase 2 (§16.9) — booking-flow text moved to ./flows/booking.ts.
+ *
+ * Field names, the flow's questions, the summary and the debug description are
+ * pure: a field name in, a string out. Re-exported here so `runDialog` and the
+ * existing test hook keep the same names. */
+import {
+  MY_BOOKING,
+  askText,
+  correctionTarget,
+  describeFields,
+  fieldFromWord,
+  fieldLines,
+  humanFieldName,
+  loadFlowQuestions,
+  localizeEcho,
+  summaryText,
+} from "./flows/booking";
+export { loadFlowQuestionsForTest } from "./flows/booking";
 
-/* ---------- Phase 4 (task 6): ellipsis / pronoun follow-ups ---------- */
-
-/** Knowledge-term tokens of the last query ("what is interpretation" -> ["interpretation"]). */
-function contextTokens(query: string): string {
-  const vocab = loadVocab();
-  const STOP = new Set([
-    "what", "is", "are", "was", "the", "a", "an", "of", "for", "to", "in",
-    "on", "my", "your", "i", "you", "we", "it", "that", "this", "do", "does",
-    "did", "can", "how", "when", "who", "why", "and", "or", "with", "at", "be",
-  ]);
-  return query
-    .split(/[^a-z0-9]+/)
-    .filter((w) => w && vocab.has(w) && !STOP.has(w))
-    .join(" ");
-}
-
-/**
- * Resolve short follow-ups against the last answer's context:
- *   "what about video?"      -> "video interpretation"   (modes entry)
- *   "and phone?"              -> "phone interpretation"
- *   "how much for that?"      -> "interpretation cost"    (pricing entry)
- *   "what does that mean?"    -> "meaning of interpretation"
- * Returns null when the message isn't an ellipsis follow-up.
- */
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function ellipsisQuery(raw: string, lastQuery: string | null): string | null {
-  const n = normalize(raw);
-  if (!n) return null;
-  const ctx = lastQuery ? contextTokens(lastQuery) : "";
-  let m: RegExpMatchArray | null;
-  if ((m = n.match(/^what about (.+)$/))) {
-    return ctx ? `${m[1]} ${ctx}` : m[1]!;
-  }
-  if ((m = n.match(/^and ([a-z0-9 ]{1,30})$/))) {
-    return ctx ? `${m[1]} ${ctx}` : m[1]!;
-  }
-  if (/^how much for (that|this|it)$/.test(n)) {
-    return ctx ? `${ctx} cost` : "pricing";
-  }
-  if (/^what does (that|it) mean$/.test(n)) {
-    return ctx ? `meaning of ${ctx}` : null;
-  }
-  return null;
-}
-
-/** Phase 4 (task 6): "repeat" resends the last answer, shorter. */
-const REPEAT_REQUEST =
-  /\b(repeat|say (that|it) again|what did you say|come again|once more|again please)\b/;
-
-function shortenForRepeat(text: string): string {
-  const srcMatch = text.match(/\n\nSource: [^\n]+/);
-  const source = srcMatch ? srcMatch[0] : "";
-  const body = source ? text.slice(0, text.length - source.length) : text;
-  const sentences = body.split(/(?<=[.!?])\s+/).filter(Boolean);
-  if (sentences.length >= 2) {
-    const short = sentences.slice(0, 2).join(" ");
-    if (short.length < body.length) return short + source;
-  }
-  const paras = body.split(/\n\n+/).filter(Boolean);
-  if (paras.length >= 2 && paras[0]!.length < body.length) {
-    return paras[0]! + source;
-  }
-  return body; // already short — resend as-is
-}
+/* Phase 2 (§16.9) — moved to ./flows/answerShaping.ts.
+ *
+ * Pure helpers over strings and the knowledge base: repeat shortening, ellipsis
+ * resolution, term lookup, intent labels. Re-exported here so every existing
+ * caller and test keeps importing them from the machine. */
+import {
+  contextTokens,
+  ellipsisQuery,
+  intentLabel,
+  shortenForRepeat,
+  termEntry,
+  REPEAT_REQUEST,
+} from "./flows/answerShaping";
