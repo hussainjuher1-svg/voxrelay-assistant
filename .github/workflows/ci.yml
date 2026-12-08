@@ -108,7 +108,11 @@ jobs:
           npm run test:http
           npm run test:e2e
 
-      - name: 4b/7 Browser end-to-end (Chromium: first send, reload, stale cookie, two tabs, restart, retry)
+      # NOTE: a `name:` containing ": " is a YAML mapping separator, not text.
+      # This one broke the whole workflow file — every run failed at 0s with
+      # "workflow file issue" and no jobs, which looks like infrastructure and
+      # is actually a syntax error. Keep colons out of step names.
+      - name: 4b/7 Browser end-to-end — Chromium, first send, reload, stale cookie, two tabs, restart, retry
         run: |
           npx playwright install --with-deps chromium
           npm run test:browser
