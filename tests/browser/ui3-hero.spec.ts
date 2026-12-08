@@ -221,9 +221,24 @@ test.describe("UI-3 — the first impression", () => {
         width <= 480 ? 116 : 72,
       );
 
-      /* brand, tabs and actions share one centre line */
+      /* Brand and actions share one centre line. The NAV does not at <=480px,
+         and must not: in the two-row layout the nav is grid-area "nav" with
+         `justify-self: center`, i.e. a full row beneath them, with `row-gap: 6px`
+         between. Measured there, brand/actions centre at ~30px and the nav row
+         at ~76px — a 46px spread (CI reported 50) that is the layout working.
+
+         This assertion was written for the one-row header and never ran, so it
+         has been claiming the opposite of what the CSS does. Scoping it to the
+         widths where one row is the contract keeps the original claim — nothing
+         drifts off the centre line — and stops it from contradicting the
+         two-row decision. */
+      const rowOf = width <= 480 ? ["a.brand", ".header-actions"] : [
+        "a.brand",
+        ".seg-nav",
+        ".header-actions",
+      ];
       const centres: number[] = [];
-      for (const sel of ["a.brand", ".seg-nav", ".header-actions"]) {
+      for (const sel of rowOf) {
         const b = await page.locator(sel).first().boundingBox();
         if (b) centres.push(b.y + b.height / 2);
       }
@@ -354,12 +369,12 @@ test.describe("UI-3 — the first impression", () => {
 
     const light = await bg();
 
-    await sheet.getByRole("radio", { name: /dark/i }).check();
+    await sheet.getByRole("radio", { name: /dark/i }).click();
     await expect.poll(bg).not.toBe(light);
     const dark = await bg();
     expect(dark).not.toBe(light);
 
-    await sheet.getByRole("radio", { name: /high contrast/i }).check();
+    await sheet.getByRole("radio", { name: /high contrast/i }).click();
     await expect.poll(bg).not.toBe(dark);
     const hc = await bg();
     /* high contrast is white paper, not merely "different" */
@@ -377,7 +392,7 @@ test.describe("UI-3 — the first impression", () => {
   }) => {
     await page.goto("/");
     await openSettings(page);
-    await page.locator(".settings-sheet").getByRole("radio", { name: /dark/i }).check();
+    await page.locator(".settings-sheet").getByRole("radio", { name: /dark/i }).click();
     await page.keyboard.press("Escape");
 
     await page.reload();
@@ -398,7 +413,7 @@ test.describe("UI-3 — the first impression", () => {
     const medium = await greetingSize();
 
     await openSettings(page);
-    await page.getByRole("dialog").getByRole("radio", { name: /large/i }).check();
+    await page.getByRole("dialog").getByRole("radio", { name: /large/i }).click();
     await page.keyboard.press("Escape");
     await expect.poll(greetingSize).toBeGreaterThan(medium);
   });
@@ -408,7 +423,22 @@ test.describe("settings sheet reflects its own setting", () => {
   /* The bug: the sheet read localStorage during render and then applied the
    * choice to <html>, but nothing re-rendered it — so you could pick Dark, watch
    * the page turn dark, and still see "Match system" checked. Two states, one of
-   * them lying. These are the assertions that would have caught it. */
+   * them lying. These are the assertions that would have caught it.
+   *
+   * This block used to have NO lifecycle hooks of its own. It was written to
+   * rely on the previous describe's stack, but that describe's afterAll has
+   * already stopped it by the time these run, so the suite depended on a
+   * dead server and died with ERR_CONNECTION_REFUSED — three tests at once,
+   * reported as the app being down. A block that talks to the app must own
+   * the app. */
+  test.beforeAll(async () => {
+    await startApp(SECRET);
+    await startProxy();
+  });
+
+  test.afterAll(async () => {
+    await stopStack();
+  });
   test("clicking a theme checks that radio, repaints, and persists", async ({ page }) => {
     await page.goto("/");
     await openSettings(page);

@@ -1329,7 +1329,16 @@ export default function Chat({
    * which is exactly when someone wants to jump to a chat instead of typing. */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      /* `e.code` ("KeyK"), not `e.key` ("k"). With Control held, `e.key` is the
+         character the layout produces, and it is not always a bare "k": with
+         Ctrl held on several layouts/platforms the browser reports the
+         control character instead, and the toLowerCase() comparison then never
+         matches. `code` is the physical key and is layout-independent, which
+         is exactly what a shortcut needs. The `e.key` form is kept as a
+         fallback for synthetically dispatched events, which set one and not
+         the other. */
+      const isK = e.code === "KeyK" || e.key?.toLowerCase() === "k";
+      if ((e.metaKey || e.ctrlKey) && isK) {
         e.preventDefault();
         setPaletteOpen((v) => !v);
       }
@@ -1656,11 +1665,9 @@ export default function Chat({
                             Talk to a human
                           </button>
                         )}
-                      {handoffState === "sent" && (
-                        <span className="fail-ok" role="status">
-                          A person has been asked to pick this up.
-                        </span>
-                      )}
+                      {/* The confirmation is rendered once, in the transcript
+                          above — not here, where it was invisible to anyone
+                          who asked from the hero or the palette. */}
                     </div>
                     {m.failCode && (
                       <p className="fail-code">
@@ -1693,6 +1700,19 @@ export default function Chat({
             </article>
           );
         })}
+
+        {/* A handoff can be asked for from the hero, the palette or the
+            composer's escalation. Only the last of those sits inside a failed
+            message card, and that card used to be the ONLY place the outcome
+            was rendered — so asking from the hero succeeded (the row is written,
+            /api/handoff returns 201) and the user was told nothing at all.
+            The confirmation lives here, in the transcript, where it is always
+            on screen no matter which control was used. */}
+        {handoffState === "sent" && (
+          <p className="handoff-receipt" role="status">
+            A person has been asked to pick this up.
+          </p>
+        )}
 
         {error && !messages.some((m) => m.failed) && (
           <div className="error-banner" role="alert">

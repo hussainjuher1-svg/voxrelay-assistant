@@ -1645,6 +1645,19 @@ select {
   color: var(--ok);
 }
 
+/* The handoff receipt in the transcript. It appears for every trigger — hero,
+   palette, composer — so it is styled as its own quiet note rather than as part
+   of a message. */
+.handoff-receipt {
+  margin: var(--sp-3) 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--ok);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  font-size: var(--fs-sm);
+  color: var(--ink);
+}
+
 .fail-code {
   margin: var(--sp-2) 0 0;
   font-size: 11.5px;
