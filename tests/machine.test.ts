@@ -398,7 +398,24 @@ describe("my booking lookup (Phase 3D change 7)", () => {
     expect(r2.text).toContain("email or phone");
     expect(h.state.awaiting).toBe("lookup_contact");
     const r3 = await h.send("user@example.com");
-    expect(r3.text).toContain(`Found booking ${b.id}`);
+    /* Report what actually happened rather than only that it did not. This
+     * assertion failed on CI once while passing locally in every configuration
+     * that could be reproduced here (NODE_ENV production/test, CI's own env
+     * block, the whole file, the single file), and the bare `toContain` gave
+     * nothing to work with. The extra context costs nothing when it passes and
+     * names the difference when it does not. */
+    expect(
+      r3.text,
+      [
+        `booking id: ${b.id}`,
+        `booking contact: ${b.contact}`,
+        `state.awaiting: ${h.state.awaiting}`,
+        `state.lookup: ${JSON.stringify(h.state.lookup)}`,
+        `fieldAttempts: ${JSON.stringify(h.state.fieldAttempts)}`,
+        `steps: ${JSON.stringify(h.state.lastSteps.map((s) => `${s.step}:${s.action ?? ""}`))}`,
+        `store.all(): ${JSON.stringify(h.store.all().map((x) => ({ id: x.id, contact: x.contact })))}`,
+      ].join("\n"),
+    ).toContain(`Found booking ${b.id}`);
     expect(r3.text).toContain("u•••@example.com"); // masked
     expect(r3.text).toContain("change time");
     expect(r3.text).toContain("cancel");
