@@ -14,6 +14,9 @@ npm-debug.log*
 # user uploads (not part of the repo)
 uploads/
 
+# PGlite data dir — the WASM Postgres used where no real Postgres exists
+.pglite/
+
 # local booking store (Phase 3, JSON file behind BookingStore interface)
 data/*
 !data/training/

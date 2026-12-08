@@ -19,6 +19,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx src/db/seed.ts",
     "db:purge": "tsx scripts/purge-old.ts",
+    "db:pglite": "node scripts/dev/pglite-server.mjs",
+    "db:pglite:reset": "node scripts/dev/pglite-server.mjs --reset",
     "review:export": "tsx scripts/export-review-queue.ts",
     "knowledge:index": "tsx scripts/reindex-knowledge.ts",
     "session:reset": "tsx scripts/reset-session.ts",
@@ -76,6 +78,8 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
+    "@electric-sql/pglite": "^0.6.2",
+    "@electric-sql/pglite-socket": "^0.3.2",
     "@types/node": "^22.0.0",
     "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.0.0",
