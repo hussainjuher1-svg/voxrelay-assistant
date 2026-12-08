@@ -76,9 +76,19 @@ export function SiteHeader({
               {/* Two labels, one link. Below 720px "Sight translation" is the
                   single widest thing in the header and the reason the nav used
                   to be scroll-clipped; the short form ("Sight") is the word
-                  people actually say. The long label stays the accessible name,
-                  so a screen reader is never handed an abbreviation. */}
-              <span className="seg-tab-long">{labels[tab.key] ?? tab.id}</span>
+                  people actually say.
+
+                  The accessible name is set EXPLICITLY. It used to be inherited
+                  from the long <span>, which was fine only while that span was
+                  painted: `display: none` below 720px removes it from the
+                  accessibility tree, so the name collapsed to "" and a screen
+                  reader was handed an unlabelled link — the exact abbreviation
+                  problem the split was meant to prevent. An aria-label is the
+                  one thing that survives every width and every display rule. */}
+              <span className="visually-hidden">{labels[tab.key] ?? tab.id}</span>
+              <span className="seg-tab-long" aria-hidden="true">
+                {labels[tab.key] ?? tab.id}
+              </span>
               <span className="seg-tab-short" aria-hidden="true">
                 {labels[`${tab.key}.short`] ?? labels[tab.key] ?? tab.id}
               </span>

@@ -74,12 +74,22 @@ test.describe("R12 — the page is interactive, and the workspaces are reachable
 
   test("Talk to a human responds to a click", async ({ page }) => {
     await page.goto("/");
+
+    /* UI-4 moved the header's "Talk to a human" button to the hero entry point
+       (and to the composer's escalation, and the palette). The hero's is the
+       one a first-time visitor sees, so that is the one this hydrates. */
     const button = page.getByRole("button", { name: /talk to a human/i });
     await expect(button).toBeVisible();
     await button.click();
-    /* whatever the outcome, the button must react — it changed state or the
-       bot said something. Silence is the failure. */
-    await expect(page.getByRole("log")).not.toBeEmpty({ timeout: 20_000 });
+
+    /* The handoff does NOT post a chat message — it POSTs /api/handoff and
+       flips handoffState to "sent", which renders a role=status confirmation.
+       The old assertion waited for text in role=log, which this flow never
+       writes, so it could only ever time out. Whatever the outcome, the click
+       must produce one of the two visible reactions — silence is the failure. */
+    await expect(
+      page.getByRole("status").filter({ hasText: /pick this up/i }),
+    ).toBeVisible({ timeout: 20_000 });
   });
 
   test("the header links to both workspace pages, and each loads", async ({ page }) => {

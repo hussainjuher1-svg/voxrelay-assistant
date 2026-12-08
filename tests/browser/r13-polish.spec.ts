@@ -54,12 +54,21 @@ test.describe("R13 — one-row header, no clipped pill, linked pages", () => {
     await page.setViewportSize({ width: 420, height: 820 });
     await page.goto("/");
     const box = await page.locator(".site-header, .chat-header").first().boundingBox();
-    expect(box!.height).toBeLessThan(90);
-    /* the tab strip scrolls rather than growing the header */
+    /* 420px is inside the 360-480px block, where the header is two rows on
+       purpose: brand + controls, then the tab strip beneath. Its floor is
+       109px. The old 90px bound predates that block. */
+    expect(box!.height).toBeLessThan(116);
+    /* The tab strip must NOT scroll. R13 originally asserted that it did
+       ("auto"/"scroll"), on the theory that scrolling beats clipping — but a
+       silently scrollable nav is exactly how "Assistant" lost its first letter.
+       globals.css now sets `overflow: visible` so a tab that cannot fit forces
+       room to be made instead of being hidden, and the suite's own comment at
+       the top records that bug verbatim ("ssistant … Live nc"). Asserting
+       "visible" is asserting the fix. */
     const overflow = await page
       .locator(".seg-nav")
       .evaluate((el) => getComputedStyle(el).overflowX);
-    expect(["auto", "scroll"]).toContain(overflow);
+    expect(overflow).toBe("visible");
   });
 
   test("the character counter never overflows the composer", async ({ page }) => {
