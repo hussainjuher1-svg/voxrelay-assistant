@@ -437,9 +437,12 @@ test.describe("UI-3 — the first impression", () => {
        exactly how this reported "high contrast is rgb(28, 26, 23)". The
        attribute is the state; the colour is the consequence. */
     await expect(page.locator("html")).toHaveAttribute("data-theme", "high-contrast");
-    const hc = await bg();
-    /* high contrast is white paper, not merely "different" */
-    expect(hc).toMatch(/rgb\(255,\s*255,\s*255\)/);
+    /* White paper, not merely "different" — but read it through a poll: the
+       theme swap animates, so an immediate getComputedStyle catches the
+       transition mid-flight. A single read returned rgb(164, 163, 162), a grey
+       that is neither theme. Polling to the settled value asserts the same
+       claim and stops racing the paint. */
+    await expect.poll(bg, { timeout: 10_000 }).toMatch(/rgb\(255,\s*255,\s*255\)/);
 
     /* Escape closes it. Focus returns to the HEADER THEME TOGGLE, not to a
        gear: the palette entry is not a persistent control, so "back to where
