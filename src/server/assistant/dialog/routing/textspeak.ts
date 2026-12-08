@@ -42,11 +42,45 @@ const EXPANSIONS: Record<string, string> = {
   info: "information",
 };
 
+/**
+ * Spans that must never be rewritten.
+ *
+ * A booking reference is an opaque identifier, but it is made of letters that
+ * are also chat abbreviations: `BK-MXF6FE8U-C` contains a letter run "U". The
+ * whole-word match below reaches it because the hyphens delimit it, so the
+ * expansion turned the user's reference into `BK-MXF6FE8YOU-C`, the lookup
+ * missed, and the assistant told a person with a real booking that it
+ * couldn't find one. That failed intermittently — only references containing
+ * `u`, `r`, `id`, `b4`, `im`, `thx`, `info`, `msg` or `hav` were hit, and a
+ * generated id is random — which is why it never reproduced in a single run.
+ *
+ * An identifier the user copied from a confirmation is data, not prose. The
+ * same reasoning covers em dashes in email addresses and URLs.
+ */
+const OPAQUE: RegExp[] = [
+  /\bBK-[A-Za-z0-9-]+/gi, // booking reference
+  /[^\s@]+@[^\s@]+\.[A-Za-z]{2,}/g, // email address
+  /https?:\/\/\S+/gi, // URL
+];
+
 /** Expand the closed list above. Whole words only, case-insensitive. */
 export function expandTextspeak(text: string): string {
   const input = String(text ?? "");
   if (!input) return input;
-  return input.replace(/[A-Za-z]+/g, (word) => {
+
+  /* Mask the opaque spans, expand, then put them back untouched. Masking rather
+   * than skipping per-match keeps the replace callback simple and cannot
+   * half-expand a span that partially matched. */
+  const kept: string[] = [];
+  let masked = input;
+  for (const pattern of OPAQUE) {
+    masked = masked.replace(pattern, (m) => {
+      kept.push(m);
+      return `\u0000${kept.length - 1}\u0000`;
+    });
+  }
+
+  const expandedText = masked.replace(/[A-Za-z]+/g, (word) => {
     const lower = word.toLowerCase();
     const expanded = EXPANSIONS[lower];
     if (!expanded) return word;
@@ -57,4 +91,6 @@ export function expandTextspeak(text: string): string {
     }
     return expanded;
   });
+
+  return expandedText.replace(/\u0000(\d+)\u0000/g, (_m, i: string) => kept[Number(i)] ?? "");
 }

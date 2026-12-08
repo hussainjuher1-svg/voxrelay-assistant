@@ -2,7 +2,7 @@
  * Phase 3 unit tests — dialog state machine (tasks 1, 2, 4, 6, 8).
  * Deterministic: fixed `now`, injected store/handoff/limiter. No LLM.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   runDialog,
   freshState,
@@ -387,6 +387,58 @@ describe("my booking lookup (Phase 3D change 7)", () => {
       contact: "user@example.com",
     });
   }
+
+  /* The CI failure that looked unreproducible, pinned at the level a person
+     would describe it.
+
+     A booking reference is generated, and its letters are also chat
+     abbreviations: the expansion map rewrites the whole word "u" as "you" and
+     "r" as "are", and a hyphen delimited the letter run inside
+     `BK-MXF6FE8U-C`, so the reference the user typed was rewritten to
+     `BK-MXF6FE8YOU-C` before it was ever parsed. The lookup then missed and the
+     assistant told someone with a real booking that it could not find one.
+
+     Whether a run failed depended on whether the generated id happened to
+     contain one of those runs — 26 of 400 when it was finally reproduced. This
+     test pins the clock so the generated reference is deterministic and always
+     contains both "U" and "R", rather than waiting for a lucky timestamp. */
+  it("finds a booking whose generated reference contains a chat abbreviation", async () => {
+    /* new Date("2026-12-08T00:04:38Z").getTime().toString(36) === "MXDXT7U8" —
+       chosen because the "U" is its OWN letter run, separated from the others
+       by digits. That is the shape the bug needed: the expansion matches whole
+       letter runs, so "MXEHRU" (one run) was never touched while "U" (alone,
+       as in the CI reference BK-MXF6FE8U-C) was rewritten to "you".
+
+       The store's id uses the REAL clock (Date.now()) while the dialog uses the
+       injected `now`, so the injected clock alone cannot make the reference
+       deterministic. setSystemTime pins both. */
+    const risky = new Date("2026-12-08T00:04:38Z");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(risky);
+    try {
+    const h = harness(new MemoryBookingStore(), { now: () => risky });
+    const b = await h.store.create({
+      service: "phone",
+      language: "Bengali",
+      date: "2026-12-07",
+      time: "15:00",
+      contact: "user@example.com",
+    });
+    /* the reference really is one of the unlucky ones */
+    /* the counter suffix depends on how many bookings earlier tests in this
+       file created, so only the timestamp part is deterministic */
+    expect(b.id).toMatch(/^BK-MXDXT7U8-\d+$/);
+
+    await h.send("my booking");
+    await h.send(b.id);
+    const found = await h.send("user@example.com");
+    expect(found.text, `reference ${b.id} was rewritten before lookup`).toContain(
+      `Found booking ${b.id}`,
+    );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   it('"my booking" -> reference -> contact -> found, masked, with next steps', async () => {
     const h = harness();
