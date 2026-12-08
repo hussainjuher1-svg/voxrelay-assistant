@@ -7,7 +7,9 @@
  *     under the composer;
  *   - the character counter was a flex item that overflowed and got sliced by
  *     `overflow: clip` (the "…type." fragment);
- *   - `/admin` and `/delete-my-data` existed but nothing linked to them;
+ *   - `/admin` and `/delete-my-data` existed but nothing linked to them (the
+ *     links were added here and removed again in UI-5, when the assistant
+ *     screen was decluttered; the PAGES stayed, see the last test);
  *   - dictation failed silently, with no level feedback and no banner.
  *
  * These are layout and interaction properties, so they can only be checked
@@ -107,18 +109,28 @@ test.describe("R13 — one-row header, no clipped pill, linked pages", () => {
     expect(pillBox!.y + pillBox!.height).toBeLessThanOrEqual(composerBox!.y + 2);
   });
 
-  test("the footer links to both previously-unreachable pages, and they load", async ({
+  /* UI-5: the two links are gone from the assistant screen, and this test now
+   * asserts the thing that still has to be true — that removing a link removed
+   * nothing else. The pages are reached by direct URL, still render, and are
+   * still NOT linked from `/` (which is the intentional part, so assert it
+   * rather than assume it). */
+  test("the two pages still load by direct URL, and are no longer linked from /", async ({
     page,
   }) => {
-    await page.goto("/");
-
-    await page.getByRole("link", { name: /delete my data/i }).click();
+    await page.goto("/delete-my-data");
     await expect(page).toHaveURL(/\/delete-my-data$/);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
-    await page.goto("/");
-    await page.getByRole("link", { name: /team sign-in/i }).click();
+    await page.goto("/admin");
     await expect(page).toHaveURL(/\/admin/);
+
+    /* and the assistant page no longer offers them */
+    await page.goto("/");
+    await expect(page.getByRole("link", { name: /delete my data/i })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /team sign-in/i })).toHaveCount(0);
+
+    /* the disclaimer that DID stay, under the composer */
+    await expect(page.locator(".footer-notice")).toContainText(/patient names/i);
   });
 
   test("the segmented tabs navigate with JavaScript switched off", async ({ browser }) => {

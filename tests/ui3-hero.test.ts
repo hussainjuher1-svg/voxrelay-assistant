@@ -7,7 +7,7 @@
  * lives in tests/browser/ui3-hero.spec.ts.
  */
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import {
   dayNumber,
   greetingKey,
@@ -259,73 +259,88 @@ describe("UI-4 — the header and hero stay decluttered", () => {
 });
 
 /**
- * UI-4b — the footer's place in the page.
+ * UI-5 — the assistant screen has no footer furniture.
  *
- * Verified structurally rather than with a browser: Playwright's browser
- * binaries cannot be downloaded in this environment, so these assert the
- * ORDER in the rendered markup and the CSS contract that produces the layout.
- * The order is the part that was wrong — Privacy sat between the composer and
- * the cards — and order is exactly what a source-level assertion can pin.
+ * UI-4b moved the Privacy disclosure and the "Delete my data · Team sign-in"
+ * links to the bottom of the page, because they had been wedged between the
+ * composer and the topic cards. That was the right fix for the wrong element:
+ * on a dedicated assistant screen, a privacy panel and an admin sign-in below
+ * the composer are clutter competing with the one thing the screen is for.
+ *
+ * So they are gone from `/`. What must NOT be gone with them:
+ *
+ *   - the one-line disclaimer directly under the composer, because "do not
+ *     paste patient names" has to be read BEFORE someone types — it is not
+ *     end-of-page furniture and must not be treated like it;
+ *   - the routes themselves. /delete-my-data and /admin are still served and
+ *     still work by direct URL. Removing a link is not removing a page.
+ *
+ * Verified structurally rather than with a browser: the Playwright browser
+ * binaries cannot be downloaded in this environment, so these pin the rendered
+ * markup contract instead of a screenshot.
  */
-describe("UI-4b — disclaimer under the composer, Privacy at the bottom", () => {
+describe("UI-5 — no footer furniture on the assistant screen", () => {
   const CHAT_SRC = readFileSync("src/components/chat.tsx", "utf8");
   const CSS_SRC =
     readFileSync("src/app/globals.css", "utf8") + readFileSync("src/styles/tokens.css", "utf8");
 
-  it("the disclaimer stays in the composer bundle", () => {
+  it("the disclaimer is still DIRECTLY under the composer", () => {
+    /* the sentence that has to be read before typing stays exactly where
+     * typing happens — this is the part of the old footer that is not
+     * furniture, and the whole risk of this change is losing it */
     const composer = CHAT_SRC.slice(
       CHAT_SRC.indexOf("const composer = ("),
-      CHAT_SRC.indexOf("const footerFurniture"),
+      CHAT_SRC.indexOf("const heroTopics"),
     );
     expect(composer).toContain("footer-notice");
-    /* and it is NOT in the end-of-page block, because "do not paste patient
-     * names" has to be read before typing, not after scrolling past cards */
-    const foot = CHAT_SRC.slice(
-      CHAT_SRC.indexOf("const footerFurniture"),
-      CHAT_SRC.indexOf("const heroTopics"),
-    );
-    expect(foot).not.toContain("footer-notice");
+    const notice = /"footer\.notice"\s*:\s*"([^"]+)"/.exec(
+      readFileSync("src/i18n/messages/en.json", "utf8"),
+    )?.[1] ?? "";
+    expect(notice, "footer.notice must exist — it is the one line that stays").not.toBe("");
+    expect(notice).toMatch(/automated|assistant/i);
+    expect(notice).toMatch(/patient names/i);
   });
 
-  it("Privacy and the links live in the end-of-page block, not the composer", () => {
-    const composer = CHAT_SRC.slice(
-      CHAT_SRC.indexOf("const composer = ("),
-      CHAT_SRC.indexOf("const footerFurniture"),
-    );
-    expect(composer).not.toContain("footer-privacy");
-    expect(composer).not.toContain("/delete-my-data");
-
-    const foot = CHAT_SRC.slice(
-      CHAT_SRC.indexOf("const footerFurniture"),
-      CHAT_SRC.indexOf("const heroTopics"),
-    );
-    expect(foot).toContain("footer-privacy");
-    expect(foot).toContain("/delete-my-data");
-    expect(foot).toContain("/admin");
+  it("no Privacy disclosure and no account links remain in the page tree", () => {
+    for (const gone of [
+      "footerFurniture",
+      "footer-privacy",
+      "footer-links",
+      "page-foot",
+      "{L[\"footer.delete\"]}",
+      "{L[\"footer.admin\"]}",
+    ]) {
+      expect(CHAT_SRC, gone).not.toContain(gone);
+    }
+    /* and no stray href to the two routes from this screen */
+    expect(CHAT_SRC).not.toMatch(/href="\/delete-my-data"/);
+    expect(CHAT_SRC).not.toMatch(/href="\/admin"/);
   });
 
-  it("the footer renders after both branches, so it is last on the page", () => {
-    /* rendered once, outside the hero/chat ternary — a second copy inside a
-     * branch is how these drift apart */
-    const renders = CHAT_SRC.match(/\{footerFurniture\}/g) ?? [];
-    expect(renders.length).toBe(1);
-    /* after the hero/chat ternary closes, and before the overlay components
-     * (the palette and settings sheet are fixed-position dialogs, not page
-     * content, so they come last in the tree regardless) */
-    expect(CHAT_SRC.indexOf("{footerFurniture}")).toBeGreaterThan(
-      CHAT_SRC.indexOf("{composer}\n        </>"),
-    );
-    expect(CHAT_SRC.indexOf("{footerFurniture}")).toBeLessThan(
-      CHAT_SRC.indexOf("<CommandPalette"),
-    );
+  it("the dead CSS is gone too, not just hidden", () => {
+    /* a leftover rule is how this comes back: someone re-adds the markup,
+     * sees it already styled, and ships it without the reasoning */
+    for (const cls of [".page-foot {", ".footer-privacy {", ".footer-links {"]) {
+      expect(CSS_SRC, cls).not.toContain(cls);
+    }
   });
 
-  it("the footer is flow content, never fixed, and clears the safe area", () => {
-    const rule = /\.page-foot\s*\{([^}]*)\}/.exec(CSS_SRC)?.[1] ?? "";
-    expect(rule).not.toMatch(/position:\s*fixed/);
-    expect(rule).toMatch(/env\(safe-area-inset-bottom/);
-    /* margin-top:auto is what "anchor to the bottom when the page is taller
-     * than its content, otherwise follow the cards" means in a flex column */
-    expect(rule).toMatch(/margin-top:\s*auto/);
+  it("the retention fetch went with the disclosure it fed", () => {
+    /* it existed only to render {days} inside the closed <details>; asking
+     * /api/health on every assistant page load for a panel nobody opened is a
+     * request for nothing. The endpoint still publishes the number for the
+     * delete-my-data page. */
+    expect(CHAT_SRC).not.toContain("setRetentionDays");
+    expect(CHAT_SRC).not.toMatch(/fetch\("\/api\/health"\)/);
+  });
+
+  it("the routes still exist, so removing the link removed nothing else", () => {
+    /* the link is gone; the page is not */
+    for (const route of [
+      "src/app/delete-my-data/page.tsx",
+      "src/app/admin/page.tsx",
+    ]) {
+      expect(existsSync(route), route).toBe(true);
+    }
   });
 });

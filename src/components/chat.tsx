@@ -1188,22 +1188,13 @@ export default function Chat({
     document.documentElement.dir = dir;
     document.documentElement.lang = locale;
   }, [dir, locale]);
-  /** Phase 6: retention shown to the user, from the health endpoint. */
-  const [retentionDays, setRetentionDays] = useState(90);
-  useEffect(() => {
-    let alive = true;
-    fetch("/api/health")
-      .then((r) => r.json())
-      .then((h: { privacy?: { retentionDays?: number } }) => {
-        if (alive && typeof h.privacy?.retentionDays === "number") {
-          setRetentionDays(h.privacy.retentionDays);
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, []);
+  /* UI-5: the retention fetch and its state are gone with the disclosure that
+   * displayed them. `/api/health` still publishes privacy.retentionDays — the
+   * delete-my-data page reads it, where a person answering "what happens to my
+   * data" actually needs the number. Asking for it on every assistant page
+   * load to render a <details> nobody opened was a request for nothing.
+   */
+
   const lastIdx = messages.length - 1;
   const nearLimit = input.length >= 900;
 
@@ -1308,47 +1299,28 @@ export default function Chat({
         </div>
   );
 
-  /* UI-4b: the disclosure and the two links moved OUT of the composer bundle.
+  /* UI-5: the end-of-page block is GONE, and this is deliberate.
    *
-   * In the empty state they sat between the composer and the topic cards, which
-   * is the middle of the first screen — a privacy panel wedged into the one
-   * place the eye is trying to reach the suggestions below it. They are
-   * end-of-page furniture, so they are now their own node, rendered at the
-   * bottom of the hero (below the cards) and at the bottom of a conversation,
-   * and never in between.
+   * Until now the page ended with a <details> Privacy disclosure and a nav with
+   * "Delete my data · Team sign-in". They were moved there in UI-4b because
+   * they had been wedged between the composer and the topic cards, which put a
+   * privacy panel in the middle of the first screen.
    *
-   * The disclaimer line is NOT here: it stays directly under the composer,
-   * because "do not paste patient names" has to be read before someone types,
-   * not after they scroll past six topic cards. */
-  const footerFurniture = (
-    <div className="page-foot">
-      <details className="footer-privacy">
-        <summary>{L["footer.privacy"]}</summary>
-        <ul>
-          <li>{L["footer.privacy.stored"].replace("{days}", String(retentionDays))}</li>
-          <li>{L["footer.privacy.who"]}</li>
-          <li>{L["footer.privacy.voice"]}</li>
-          <li>
-            {L["footer.privacy.control"]}{" "}
-            <a href="/delete-my-data">{L["footer.delete"]}</a>
-          </li>
-        </ul>
-      </details>
-      {/* R13: the two pages that existed but were unreachable. Quiet links,
-          not buttons — they are navigation, they must work before hydration,
-          and they belong at the end of the page rather than in the header,
-          because a privacy-deletion link in the header reads as a threat. */}
-      <nav className="footer-links" aria-label={L["footer.links"]}>
-        <a href="/delete-my-data">{L["footer.delete"]}</a>
-        <span aria-hidden="true">·</span>
-        {/* The accessible name carries the destination, not just "Admin":
-            the header already has a tab called "Assistant", and a test (and
-            a person) asking for a link by name should never have to guess
-            which of two links matched. */}
-        <a href="/admin">{L["footer.admin"]}</a>
-      </nav>
-    </div>
-  );
+   * But this screen is ONLY the assistant. In a chat window, a privacy panel
+   * and an admin sign-in link under the composer read as clutter — three
+   * affordances competing with the one thing the person came to do. The routes
+   * did not disappear: /delete-my-data and /admin are still served, still
+   * reachable by URL, still linked from where they belong (the site itself,
+   * not the assistant). Nothing on this screen links to them now.
+   *
+   * What stays is the sentence that has to be read BEFORE someone types:
+   * "Automated assistant — do not paste patient names or record numbers."
+   * It lives in the composer bundle above, directly under the input. That is
+   * the whole footer now, and it is the right length for this surface.
+   *
+   * `retentionDays` is still read from config and still passed to the pages
+   * that need it; it is no longer referenced here.
+   */
 
   const heroTopics: HeroTopicFeed = topics;
 
@@ -1761,11 +1733,6 @@ export default function Chat({
       {composer}
         </>
       )}
-
-      {/* UI-4b: Privacy and the two links, once, at the bottom of whichever
-          view is showing. In the hero that is below the topic cards — the
-          order is composer, disclaimer, cards, then this. */}
-      {footerFurniture}
 
       {/* UI-2: one polite announcement per finished reply, instead of the
           screen reader re-reading the message on every streamed token. It

@@ -4743,13 +4743,13 @@ VX-4741,nurse call button,Hospital communication and workflow,ABSTAINED,unknown
 VX-4742,nurse call button,Hospital communication and workflow,ABSTAINED,unknown
 VX-4743,nurse call button,Hospital communication and workflow,ABSTAINED,unknown
 VX-4744,nurse call button,Hospital communication and workflow,ABSTAINED,unknown
-VX-4745,visiting hours,Hospital communication and workflow,CANNED_OR_EMPTY,user_unwell
-VX-4746,visiting hours,Hospital communication and workflow,CANNED_OR_EMPTY,user_unwell
-VX-4747,visiting hours,Hospital communication and workflow,CANNED_OR_EMPTY,user_unwell
-VX-4748,visiting hours,Hospital communication and workflow,CANNED_OR_EMPTY,user_unwell
+VX-4745,visiting hours,Hospital communication and workflow,ANSWERED_WITH_SOURCE,user_unwell
+VX-4746,visiting hours,Hospital communication and workflow,ANSWERED_WITH_SOURCE,user_unwell
+VX-4747,visiting hours,Hospital communication and workflow,ANSWERED_WITH_SOURCE,user_unwell
+VX-4748,visiting hours,Hospital communication and workflow,ANSWERED_WITH_SOURCE,user_unwell
 VX-4749,visiting hours,Hospital communication and workflow,ANSWERED_WITH_SOURCE,user_unwell
 VX-4750,visiting hours,Hospital communication and workflow,CANNED_OR_EMPTY,user_unwell
-VX-4751,visiting hours,Hospital communication and workflow,CANNED_OR_EMPTY,terminology_request
+VX-4751,visiting hours,Hospital communication and workflow,ANSWERED_WITH_SOURCE,terminology_request
 VX-4752,visiting hours,Hospital communication and workflow,WRONG_ROUTE,user_unwell
 VX-4753,patient wristband,Hospital communication and workflow,ABSTAINED,unknown
 VX-4754,patient wristband,Hospital communication and workflow,ABSTAINED,unknown
@@ -8834,7 +8834,7 @@ VX-8832,referral,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,knowledg
 VX-8833,referral,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8834,discharge summary,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8835,discharge summary,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,terminology_request
-VX-8836,discharge summary,Retrieval paraphrase stress tests,CANNED_OR_EMPTY,unknown
+VX-8836,discharge summary,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown
 VX-8837,discharge summary,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,booking_request
 VX-8838,discharge summary,Retrieval paraphrase stress tests,ABSTAINED,unknown
 VX-8839,discharge summary,Retrieval paraphrase stress tests,ANSWERED_WITH_SOURCE,unknown

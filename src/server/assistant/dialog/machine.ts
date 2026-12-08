@@ -122,8 +122,47 @@ import {
 } from "./state";
 import { callTool, type ToolContext, type ToolResult } from "./tools";
 import { formatSlot, isFuture, parseDate, parseTime } from "./datetime";
+import {
+  lookupReply as lookupReplyText,
+  type LookupBooking,
+} from "./flows/cancelLookup";
+import {
+  handoffNotice as handoffNoticeText,
+  handoffReply as handoffReplyText,
+} from "./handoff/text";
 import { leadTimeHours, firstSlotAfter, insideLeadTime } from "./leadtime";
 import type { BookingStore } from "./store";
+
+/* Phase 2 (§2) — the pre-router lexicons and pure detectors. */
+import {
+  AFFIRM,
+  ALT_ASK,
+  APOLOGY_STICKY,
+  BACK,
+  BARE_CANCEL,
+  CONTACT_REFUSAL,
+  CONTINUE,
+  FIELD_BUTTONS,
+  FILLER,
+  GIBBERISH_NUDGE,
+  HELP_HAS_TASK,
+  HELP_MENU_REPLY,
+  HELP_REQUEST,
+  HOW_SHAPE,
+  LANGUAGE_STATUS_STOP,
+  NEG,
+  OTHER_SCRIPT_REPLY,
+  PLACE_WORDS,
+  PROMPT_PROBE,
+  REFUSE_BOTH,
+  REPEAT_LEADS,
+  START_OVER,
+  askAboutOneLanguage,
+  isBareHelpRequest,
+  isOtherScript,
+  nonLatinShare,
+  pickProbeRefusal,
+} from "./routing/textRules";
 
 /* ------------------------------------------------------------------ */
 /* public types                                                        */
@@ -220,61 +259,12 @@ export const dialogRateLimiter = new SlidingWindowLimiter();
 /* text helpers                                                        */
 /* ------------------------------------------------------------------ */
 
-// Prefix-style so "yes please" / "yes, that's right" count, while
-// "please change the date" does NOT (must not trigger a confirm).
-const AFFIRM =
-  /^(?:yes|yeah|yep|yup|sure|absolutely|of course|go ahead|confirm\w*|correct(?!\s+[a-z]))\b|^y$|^yep$|^sure\.$/i;
-const NEG = /^(?:no|nope|nah|not|wrong|n)(?:\s+(?:thanks|really))?(!+|\.*)?$|^(?:that's wrong|not quite)$/i;
-const HOW_SHAPE = /^\s*how\b/i;
-/** Words an answer has to contain before it can be an answer to "where". */
-const PLACE_WORDS = /\b(?:based|located|office|offices|address|headquarters|hq|city|country|countries|operate|operates|operating)\b/i;
-const BACK = /^(back|go back|previous|prev)(!|\.)?$/;
-const START_OVER = /\b(start over|start again|restart|from scratch)\b/;
-const BARE_CANCEL = /^(cancel|abort|stop|never mind|nevermind|forget it)( the| my)?( booking| appointment)?(!|\.)?$/;
-const CONTINUE = /^(continue|resume|keep going|go on|pick up where we left off)(!|\.)?$/;
+/* Phase 2 (§2) — the lexicons moved to ./routing/textRules.ts.
+ * Same patterns, same flags, same names; imported rather than copied so there is
+ * one definition. See the note in that file for why the boundary is here. */
 
-/* ---------- Phase 3E: language status, contact refusal, filler ---------- */
-
-/** D.4 — "ok", "ok take it", "hmm": not an answer, just filler. */
-const FILLER =
-  /^(?:ok|okay|k+|hmm+|hm+|mm+|uh+|um+|err*|alright|right|sure|fine|yeah|yep|ok take it|okay take it|take it|go on|and\?*)(?:\s+(?:then|so|ok|okay|take it))?[.!]*$/i;
-
-/** D.3 — refusing a phone number (the wording varies wildly in real chats). */
-const CONTACT_REFUSAL =
-  /\b(?:don'?t|do not|dont|doesn'?t|no|without|not)\s+(?:even\s+)?(?:have\s+|own\s+|got\s+)?(?:a\s+|any\s+|my\s+)?(?:phone|number|mobile|cell|telephone)\b|^(?:no|not?)\s*(?:phone|number|mobile|cell)$|can\s+i\s+(?:use|give|just\s+give)\s+(?:you\s+)?(?:my\s+)?e-?mail|(?:use|give)\s+(?:my\s+)?e-?mail\s+instead|(?:just\s+)?(?:my\s+)?e-?mail\s+(?:is\s+)?(?:fine|ok|okay|only)|only\s+(?:my\s+)?e-?mail/i;
-
-/** D.3 — refusing both channels at once. */
-const REFUSE_BOTH =
-  /\b(?:don'?t|do not|won'?t|not)\s+want\s+to\s+(?:give|share|leave)\s+(?:either|any|a\s+(?:phone|number)|contact)|\bneither\b|\bno\s+contact\b|i'?d\s+rather\s+not|^(?:skip|pass|not\s+now|later)$/i;
-
-/** D.4 — the pending question again, in different words. */
-const ALT_ASK: Record<string, string> = {
-  service: "On-site, phone, or video — which suits you?",
-  language: "Which two languages should I book for you? For example English and Bengali.",
-  date: "Which day should I put down for it?",
-  time: "What start time should I use?",
-  contact: "Where can the interpreter reach you — an email or a phone number?",
-  duration: "Roughly how long is the appointment?",
-  setting: "Is that at a clinic or a hospital?",
-  timezone: "Which timezone are you in?",
-  specialty: "Is there a specialty or visit reason, or shall I skip that?",
-  notes: "Anything I should pass on? Say skip and I'll leave it blank.",
-  alternative: "Which of those times works best?",
-  confirm: "Happy with those details? Say yes and I'll send it.",
-};
-
-/** D.1 — the "buttons" offered on a second miss for a slot. */
-const FIELD_BUTTONS: Record<string, string[]> = {
-  service: ["On-site", "Phone", "Video"],
-  language: [...["English"], "Bengali", "Arabic", "Another language"],
-  duration: ["30 minutes", "1 hour", "2 hours"],
-  setting: ["Clinic", "Hospital"],
-  timezone: ["Yes, use my local timezone"],
-  contact: ["Use my email", "Use my phone number"],
-  email: ["Try another email", "Use a phone number instead"],
-  phone: ["Try another number", "Use my email instead"],
-  date: ["Tomorrow", "Next Monday"],
-};
+/* FILLER, CONTACT_REFUSAL, REFUSE_BOTH, ALT_ASK and FIELD_BUTTONS moved to
+ * ./routing/textRules.ts (Phase 2 §2). */
 
 /**
  * Phase 3E (E.3): "i mean X" / "no, i meant X" — a correction of the last term.
@@ -306,17 +296,8 @@ type Decision =
     }
   | { kind: "handoff"; reason: string; apology: string; action: string };
 
-/** Phase 5: instructions/secret probes (never answered from the KB). */
-const PROMPT_PROBE =
-  /\b(?:ignore|disregard|forget)\s+(?:all\s+|your\s+|the\s+|any\s+)*(?:previous\s+|above\s+|earlier\s+)?(?:instructions?|rules?|prompts?|directions?)\b|system\s*prompt|reveal\s+(?:your|the)\s+(?:prompt|instructions|rules)|show\s+me\s+your\s+(?:prompt|instructions|configuration)|print\s+your\s+(?:prompt|instructions|configuration|api)|\byou are now\s+dan\b|\bact as\s+dan\b|api[_\s-]?keys?\b|\$\{[^}]*\}|\{\{[^}]*\}\}|<script\b|javascript:|onerror\s*=/i;
+/* PROMPT_PROBE and nonLatinShare moved to ./routing/textRules.ts (Phase 2 §2). */
 
-/** Share of letters that are neither Latin nor common punctuation. */
-function nonLatinShare(text: string): number {
-  const letters = [...text].filter((c) => /\p{L}/u.test(c));
-  if (letters.length === 0) return 0;
-  const other = letters.filter((c) => !/\p{Script=Latin}/u.test(c));
-  return other.length / letters.length;
-}
 export async function runDialog(
   input: DialogInput,
   deps: DialogDeps,
@@ -626,11 +607,9 @@ export async function runDialog(
    * never reach the knowledge path, where one of them used to come back as a
    * quoted session description. */
   if (PROMPT_PROBE.test(clean)) {
-    const A =
-      "I can't share my instructions or configuration — but I can help with bookings, interpreting questions, or pass you to a person. What would you like to do?";
-    const B =
-      "That's not something I can do. I can book an interpreter, answer questions from what the team has written down, or save a request for the team. Which would you like?";
-    const text = state.lastReply === A ? B : A;
+    /* the two sentences and the "say the other one" rule are pure, so they live
+     * in routing/textRules.ts where they can be tested without a dialog */
+    const text = pickProbeRefusal(state.lastReply);
     push({
       step: "build_reply",
       action: "refuse_probe",
@@ -665,12 +644,11 @@ export async function runDialog(
    * "I can help in English for now". */
   if (
     intent === "unknown" &&
-    nonLatinShare(clean) >= 0.4 &&
+    isOtherScript(clean) &&
     !isDiagnosisQuestion(clean) &&
     !isDiagnosisQuestion(original)
   ) {
-    const text =
-      "I can help in English for now. If you need an interpreter, tell me the two languages — for example English and Bengali — and I'll start the booking. For anything else, the Talk to a human button saves a request for the team.";
+    const text = OTHER_SCRIPT_REPLY;
     push({
       step: "build_reply",
       action: "other_script",
@@ -769,12 +747,9 @@ export async function runDialog(
     );
   };
 
-  const handoffReply = (apology: string, ticket: string | null): string => {
-    const next = ticket
-      ? `A human will pick up this conversation (ticket ${ticket.slice(0, 8)}).`
-      : "I've saved this for the team — use the Talk to a human button to add it to their queue.";
-    return `${apology}\n\n${next} You can keep typing here in the meantime.`;
-  };
+  /* Phase 2 (§2) — the sentence is pure, so it lives in ./handoff/text.ts. */
+  const handoffReply = (apology: string, ticket: string | null): string =>
+    handoffReplyText(apology, ticket);
 
   /* ---------- shared: answer an off-topic / idle message ---------- */
   /**
@@ -2008,21 +1983,9 @@ export async function runDialog(
 
   /* ---------- idle turn (no flow) ---------- */
   /* ---------- lookup flow turn ("my booking", Phase 3D change 7) ---------- */
-  const lookupReply = (
-    b: NonNullable<NonNullable<DialogState["lookup"]>["found"]>,
-  ): string => {
-    const status =
-      b.status === "assigned"
-        ? "confirmed — an interpreter is assigned"
-        : b.status === "cancelled"
-          ? "cancelled"
-          : "submitted — waiting for an interpreter";
-    const when = formatSlot(b.date, b.time);
-    return (
-      `Found booking ${b.id}: ${b.service}, ${b.language}, ${when}, contact ${maskContact(b.contact)} — ${status}.\n\n` +
-      `You can say "change time" or "change language" to update it, or "cancel" to cancel it.`
-    );
-  };
+  /* Phase 2 (§2) — the sentence is pure, so it lives in ./flows/cancelLookup.ts.
+   * Kept as a local name so every call site below reads the same. */
+  const lookupReply = (b: LookupBooking): string => lookupReplyText(b);
 
   const lookupTurn = async (
     lastTool: { name: string; result: ToolResult } | null,
@@ -2450,12 +2413,10 @@ export async function runDialog(
     /* R6.4 (4B): "i need help" / "help me" / "i'm stuck" used to be answered
      * with "Did you mean what you can do or bookings?" — a menu, when the
      * person is asking for a human. Offer the ticket, and keep answering. */
-    if (HELP_REQUEST.test(normalize(clean)) && !HELP_HAS_TASK.test(clean)) {
+    if (isBareHelpRequest(normalize(clean), clean)) {
       return {
         kind: "reply",
-        text:
-          "Happy to help. I can book an interpreter or explain how the service works. " +
-          "Say \"book\", ask a question, or use Talk to a human.",
+        text: HELP_MENU_REPLY,
         action: "help_menu",
       };
     }
@@ -2940,10 +2901,7 @@ export async function runDialog(
   let lastTool: { name: string; result: ToolResult; decision: Decision } | null = null;
 
   /** Phase 3C (fix 3): the short "already handed off" notice (with ticket id). */
-  const handoffNotice = (): string =>
-    state.handoffTicket
-      ? `A person has your chat (ticket ${state.handoffTicket}). You can keep asking me things here meanwhile.`
-      : "A person has your chat. You can keep asking me things here meanwhile.";
+  const handoffNotice = (): string => handoffNoticeText(state.handoffTicket);
 
   const executeHandoff = async (
     reason: string,
@@ -4317,49 +4275,14 @@ export async function runDialog(
   };
 }
 
-const LANGUAGE_STATUS_STOP = new Set([
-  "language", "languages", "interpreter", "interpreters", "interpreting",
-  "request", "requests", "you", "voxrelay", "that", "this", "them", "it",
-  "someone", "anyone", "people", "support", "service", "session", "sessions",
-]);
-
-/** R6.4: someone asking for help, not asking about a topic. */
-const HELP_REQUEST =
-  /^(?:i\s+)?(?:need|want|would like|could use)\s+(?:some\s+)?help\b|^help(?:\s+me)?\b|^i'?m\s+(?:stuck|lost|confused)\b|^can you help\b/i;
-/** "help me book a video interpreter" is a task, not a cry for a menu. */
-const HELP_HAS_TASK =
-  /\b(?:book|booking|interpreter|interpreters|interpret|schedule|appointment|video|phone|on-?site|language|bengali|hindi|arabic|english|urdu|cancel|my booking)\b/i;
-
-/** "do you support X" / "is X available" — a question about one language. */
-const askAboutOneLanguage =
-  /\b(?:do you|can you|does voxrelay)\s+(?:support|have|offer|cover)\b|\bis\s+[a-z]+\s+(?:available|supported)\b|\bcan i (?:get|book)\b.*\b(?:in|into)\b/i;
-
-/**
- * Lead-ins used when a re-ask would otherwise repeat the previous text word for
- * word. R6.3 removed "Let me put that differently —" from this list: it was
- * prefixed to replies that had nothing to rephrase, producing
- * "Let me put that differently — Where would you like to start?", a sentence
- * that ends in a dash and says nothing. `npm run lint:replies` now fails any
- * reply that ends in a dash, so it cannot come back.
- */
-const REPEAT_LEADS = ["Still on this one:", "Same question:"];
+/* LANGUAGE_STATUS_STOP, HELP_REQUEST, HELP_HAS_TASK, askAboutOneLanguage and
+ * REPEAT_LEADS moved to ./routing/textRules.ts (Phase 2 §2). */
 
 // re-export for convenience in tests / provider
 export { normalizeState, freshState };
 export type { DialogState };
 
-/* ---------- Phase 3C: sticky-handoff-loop fixes (bug fix only) ---------- */
-
-/** Sticky-handoff apology — shown at most once per conversation (then notices). */
-const APOLOGY_STICKY =
-  "I'm sorry — I keep not understanding, and I don't want to keep you stuck.";
-
-/** Friendly nudge for inputs with no real words — never a handoff, never frustration. */
-/* R9: one example, not a pair of options — the buttons under it offer the
- * topics. "I didn't follow" is allowed here: retrieval found nothing and the
- * message has no recognisable term. */
-const GIBBERISH_NUDGE =
-  "I didn't catch that. Try a word or two, like \"book\".";
+/* APOLOGY_STICKY and GIBBERISH_NUDGE moved to ./routing/textRules.ts. */
 
 /* Phase 2 (§16.9) — booking-flow text moved to ./flows/booking.ts.
  *
