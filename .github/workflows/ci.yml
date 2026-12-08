@@ -42,11 +42,27 @@ jobs:
           --health-retries 5
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/voxrelay
-      NODE_ENV: production
-      # required settings the startup gate checks for (test values)
+      # NOT set job-wide. Each layer that needs production behaviour starts its
+      # OWN server with NODE_ENV=production — tests/r1-http.test.ts,
+      # tests/r5-e2e-http.test.ts, scripts/eval-http.ts and the Playwright stack
+      # all do it explicitly. Setting it here made the *unit* tests run in
+      # production mode, where several of them assert the opposite behaviour
+      # (admin routes must 401 outside production, the dev crypto fallback must
+      # exist), and `npm ci` silently drops devDependencies.
+      # Required settings the startup gate checks for.
+      #
+      # These were placeholders before and the gate never ran far enough to
+      # notice: the "keys" below used to be `ci0...` strings, which are neither
+      # 64 hex characters nor 32 bytes of base64, so the contact crypto refused
+      # them, and APP_ORIGINS / NOTIFY_WEBHOOK_URL were simply absent. The keys
+      # are still throwaway CI values — they just have to be the right SHAPE,
+      # because the gate checks the shape and that is the point of the gate.
       SESSION_SECRET: ci-session-secret-0123456789abcdef0123456789abcdef
-      BOOKING_ENCRYPTION_KEY: ci0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcd
-      BOOKING_HASH_KEY: ci9876543210fedcba9876543210fedcba9876543210fedcba9876543210fedc
+      BOOKING_ENCRYPTION_KEY: "0000000000000000000000000000000000000000000000000000000000000001"
+      BOOKING_HASH_KEY: "0000000000000000000000000000000000000000000000000000000000000002"
+      # A real TLD, not the example.com placeholder the R13 guard rejects.
+      APP_ORIGINS: https://ci.voxrelay.app
+      NOTIFY_WEBHOOK_URL: https://hooks.voxrelay.app/voxrelay
       # the HTTP eval books real slots; each case gets an empty bookings table
       EVAL_HTTP_RESET_BOOKINGS: "1"
     steps:
@@ -88,6 +104,13 @@ jobs:
       - name: Migrations (the app must start against a migrated database)
         run: npm run db:migrate
 
+      # The gate runs here exactly as it runs on a laptop (development mode:
+      # warnings allowed, real problems fatal). Its production-only rules — an
+      # absolute https origin, at least one admin account — are impossible to
+      # satisfy in a throwaway job (the tests talk to 127.0.0.1; the database
+      # is freshly migrated and empty) and are covered instead by
+      # configProblems(), the startup-gate unit tests, and the production
+      # server the HTTP layers launch below.
       - name: Startup configuration gate
         run: npm run check:startup
 
