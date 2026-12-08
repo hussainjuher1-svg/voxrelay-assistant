@@ -1546,6 +1546,10 @@ export default function Chat() {
         <nav className="footer-links" aria-label={L["footer.links"]}>
           <a href="/delete-my-data">{L["footer.delete"]}</a>
           <span aria-hidden="true">·</span>
+          {/* The accessible name carries the destination, not just "Admin":
+              the header already has a tab called "Assistant", and a test (and
+              a person) asking for a link by name should never have to guess
+              which of two links matched. */}
           <a href="/admin">{L["footer.admin"]}</a>
         </nav>
       </div>

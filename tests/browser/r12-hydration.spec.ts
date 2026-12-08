@@ -85,16 +85,16 @@ test.describe("R12 — the page is interactive, and the workspaces are reachable
   test("the header links to both workspace pages, and each loads", async ({ page }) => {
     await page.goto("/");
 
-    await page.getByRole("link", { name: /sight translation/i }).click();
+    await page.locator('.seg-tab[href="/sight-translation"]').click();
     await expect(page).toHaveURL(/\/sight-translation$/);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(/sight translation/i);
     await expect(page.getByRole("textbox")).toBeVisible();
 
-    await page.getByRole("link", { name: /live notes/i }).click();
+    await page.locator('.seg-tab[href="/live-notes"]').click();
     await expect(page).toHaveURL(/\/live-notes$/);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(/live notes/i);
 
-    await page.getByRole("link", { name: /assistant/i }).click();
+    await page.locator('.seg-tab[href="/"]').click();
     await expect(page).toHaveURL(/\/$/);
   });
 

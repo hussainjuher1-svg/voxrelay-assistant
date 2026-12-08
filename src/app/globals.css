@@ -2013,6 +2013,18 @@ body,
   position: relative;
 }
 
+/* The banner is absolutely positioned inside .mic-slot and anchored above the
+ * button. It must be able to paint OUTSIDE .composer-wrap, whose `overflow:
+ * clip` exists for the composer's shadow — otherwise the banner is clipped and
+ * its dismiss button is unreachable (caught by the browser suite: `.chat-main`
+ * intercepted every click). Raising the wrap's stacking context above the log
+ * is what lets the banner sit on top of the transcript instead of under it. */
+.composer-wrap:has(.mic-banner) {
+  z-index: 20;
+  overflow: visible;
+  overflow-clip-margin: 0;
+}
+
 /* unsupported browsers render an empty slot: no button, no layout shift */
 .mic-slot[data-mic-support="unsupported"] {
   display: none;
