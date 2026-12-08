@@ -22,5 +22,9 @@
   "welcome.title": "नमस्ते — मैं VoxRelay सहायक हूँ।",
   "nav.sight": "दृष्टि अनुवाद",
   "nav.notes": "लाइव नोट्स",
-  "nav.label": "उपकरण"
+  "nav.label": "उपकरण",
+  "nav.assistant": "सहायक",
+  "footer.links": "साइट लिंक",
+  "footer.delete": "मेरा डेटा हटाएँ",
+  "footer.admin": "टीम साइन-इन"
 }

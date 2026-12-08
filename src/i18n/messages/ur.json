@@ -22,5 +22,9 @@
   "welcome.title": "سلام — میں VoxRelay معاون ہوں۔",
   "nav.sight": "نظری ترجمہ",
   "nav.notes": "براہ راست نوٹس",
-  "nav.label": "ٹولز"
+  "nav.label": "ٹولز",
+  "nav.assistant": "معاون",
+  "footer.links": "سائٹ لنکس",
+  "footer.delete": "میرا ڈیٹا حذف کریں",
+  "footer.admin": "ٹیم سائن اِن"
 }

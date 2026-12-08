@@ -11,6 +11,9 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ThinkingTrace } from "./chat/thinking-trace";
 import { MicInput } from "./chat/mic-input";
+import { SiteHeader, LogoMark } from "./site-header";
+import { AnswerCard } from "./chat/answer-card";
+import { shapeAnswer } from "./chat/answer-shape";
 import {
   confidenceBand,
   groupSteps,
@@ -207,34 +210,6 @@ function parseSseBlock(block: string): SseEvent | null {
 
 /* ---------- original marks (drawn for this project, no brand assets) ---------- */
 
-function LogoMark({ size = 30 }: { size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 32 32"
-      aria-hidden="true"
-      className="logo-mark"
-    >
-      <rect width="32" height="32" rx="9" fill="var(--accent)" />
-      <path
-        d="M12.6 10.2c-3 2.1-3 9.5 0 11.6"
-        stroke="var(--accent-ink)"
-        strokeWidth="2.4"
-        fill="none"
-        strokeLinecap="round"
-      />
-      <path
-        d="M19.4 10.2c3 2.1 3 9.5 0 11.6"
-        stroke="var(--accent-ink)"
-        strokeWidth="2.4"
-        fill="none"
-        strokeLinecap="round"
-      />
-      <circle cx="16" cy="16" r="1.7" fill="var(--accent-ink)" />
-    </svg>
-  );
-}
 
 function SuggestionIcon({ name }: { name: string }) {
   const common = {
@@ -336,6 +311,17 @@ function splitSource(content: string): { body: string; source: string | null } {
     return { body, source: m[1].trim() };
   }
   return { body: content, source: null };
+}
+
+/** The source line while a reply streams (the card owns it once it is done). */
+function SourceLine({ source, entryId }: { source: string; entryId?: string | null }) {
+  return (
+    <p className="answer-source" title={entryId ? `Knowledge entry: ${entryId}` : undefined}
+       data-entry-id={entryId ?? undefined}>
+      <span className="answer-source-label">Source</span>
+      <span className="answer-source-value" translate="no">{source}</span>
+    </p>
+  );
 }
 
 function parseBlocks(text: string): Block[] {
@@ -509,6 +495,8 @@ export default function Chat() {
    * buttons — so the last set is remembered here and re-attached by wording. */
   const lastMenuRef = useRef<{ text: string; buttons: string[] } | null>(null);
   const [input, setInput] = useState("");
+  /** R13: live (not yet final) dictation text, shown dimmed in the composer. */
+  const [interimText, setInterimText] = useState("");
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -1111,26 +1099,20 @@ export default function Chat() {
 
   return (
     <div className="chat-shell" dir={dir} lang={locale} ref={shellRef}>
-      <header className="chat-header">
-        <div className="brand">
-          <LogoMark />
-          <div>
-            <h1 className="chat-title">{L["header.title"]}</h1>
-            <p className="chat-sub">{L["header.subtitle"]}</p>
-          </div>
-        </div>
-        {/* R12: the two workspaces are separate products, not chat features, so
-            they need a way in. They were reachable only by typing the URL —
-            which is the same as not existing. */}
-        <nav className="workspace-nav" aria-label={L["nav.label"]}>
-          <a className="quiet-btn workspace-link" href="/sight-translation">
-            {L["nav.sight"]}
-          </a>
-          <a className="quiet-btn workspace-link" href="/live-notes">
-            {L["nav.notes"]}
-          </a>
-        </nav>
-        <div className="header-actions">
+      {/* R13: one row, three zones: brand, segmented tabs, actions.
+       *
+       * The header used to let its three groups wrap freely, so on a narrow
+       * window the workspace links and the "Dictate" label stacked and were
+       * clipped behind the composer. `SiteHeader` is shared with the two
+       * workspace pages, so all three pages now agree on where navigation
+       * lives and there is one layout to fix. The subtitle moved out of the bar
+       * (into the welcome block) — it was the element that pushed the row over
+       * one line. */}
+      <SiteHeader
+        current="assistant"
+        labels={L}
+        actions={
+          <>
           <label className="visually-hidden" htmlFor="lang-select">
             {L["header.language"]}
           </label>
@@ -1172,8 +1154,9 @@ export default function Chat() {
           >
             {handoffState === "sent" ? L["header.human.sent"] : L["header.human"]}
           </button>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       <main className="chat-main" ref={scrollRef} onScroll={onScroll}>
         {/* role=log lives on a wrapper — ARIA forbids it on <main> */}
@@ -1234,7 +1217,7 @@ export default function Chat() {
             >
               {m.role === "assistant" && (
                 <span className="msg-avatar" aria-hidden="true">
-                  <LogoMark size={28} />
+                  <LogoMark />
                 </span>
               )}
               <div className="msg-col">
@@ -1294,22 +1277,32 @@ export default function Chat() {
                         </>
                       );
                     })()}
-                    {body.length > 0 && renderBody(body, streamingThis)}
-                    {source && (
-                      <span
-                        className="source-chip"
-                        dir="auto"
-                        /* UI-2: the chip names the entry it came from; the id
-                           itself is on hover/AT and spelled out in the panel. */
-                        title={
-                          m.debug?.entryId ? `Knowledge entry: ${m.debug.entryId}` : undefined
-                        }
-                        data-entry-id={m.debug?.entryId ?? undefined}
-                      >
-                        <span className="source-label">Source:</span>{" "}
-                        <span translate="no">{source}</span>
-                      </span>
-                    )}
+                    {(() => {
+                      /* R13: structural rendering. `shapeAnswer` splits the
+                       * SAME string into lead / steps / rest — it never edits
+                       * it, so eval and goldens compare engine output, not DOM.
+                       * While a reply is still streaming we render it plainly:
+                       * a half-arrived sentence should not be re-laid-out on
+                       * every token. */
+                      const shape = shapeAnswer(body, source);
+                      if (streamingThis) {
+                        return (
+                          <>
+                            {body.length > 0 && renderBody(body, true)}
+                            {source && <SourceLine source={source} entryId={m.debug?.entryId} />}
+                          </>
+                        );
+                      }
+                      return (
+                        <AnswerCard
+                          shape={shape}
+                          source={source}
+                          failed={m.failed}
+                        >
+                          {shape.rest.length > 0 && renderBody(shape.rest, false)}
+                        </AnswerCard>
+                      );
+                    })()}
                   </div>
                 )}
 
@@ -1488,6 +1481,13 @@ export default function Chat() {
             rows={1}
             aria-label="Message"
           />
+          {streaming ? null : (
+            interimText && (
+              <span className="composer-interim" aria-hidden="true">
+                {interimText}
+              </span>
+            )
+          )}
           {nearLimit && (
             <span
               className={`char-count${input.length >= 980 ? " warn" : ""}`}
@@ -1510,9 +1510,13 @@ export default function Chat() {
               failed: "Dictation stopped. You can try again or just type.",
             }}
             onTranscript={(text) => {
+              /* committed results land here one at a time, so the composer
+               * fills up while the person is still speaking and stays editable */
               setInput((cur) => (cur.trim() ? `${cur.trim()} ${text}` : text));
+              setInterimText("");
               inputRef.current?.focus();
             }}
+            onInterim={setInterimText}
           />
           {streaming ? (
             <button type="button" className="btn btn-stop" onClick={stop}>
@@ -1535,6 +1539,15 @@ export default function Chat() {
         <p className="footer-notice">
           {L["footer.notice"].replace("{days}", String(retentionDays))}
         </p>
+        {/* R13: the two pages that existed but were unreachable. Quiet links,
+            not buttons — they are navigation, they must work before hydration,
+            and they belong at the end of the page rather than in the header,
+            because a privacy-deletion link in the header reads as a threat. */}
+        <nav className="footer-links" aria-label={L["footer.links"]}>
+          <a href="/delete-my-data">{L["footer.delete"]}</a>
+          <span aria-hidden="true">·</span>
+          <a href="/admin">{L["footer.admin"]}</a>
+        </nav>
       </div>
     </div>
   );

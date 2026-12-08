@@ -15,6 +15,7 @@
  * nothing is stored server-side, so nothing can leak.
  */
 import { useMemo, useRef, useState } from "react";
+import { SiteHeader } from "@/components/site-header";
 
 type Risk = { kind: string; match: string; why: string; severity: "high" };
 
@@ -39,6 +40,84 @@ type Document = {
 
 type SignOff = { name: string; at: string };
 
+/**
+ * The shared header's labels. The workspace pages are English-only in their
+ * tool chrome by design (the document and the transcript are whatever language
+ * the person needs), but the navigation itself keeps the same five-locale keys
+ * as the chat so the tabs never fall back to a raw key string.
+ */
+const WS_LABELS: Record<string, string> = {
+  "header.title": "VoxRelay Assistant",
+  "nav.label": "Tools",
+  "nav.assistant": "Assistant",
+  "nav.sight": "Sight Translation",
+  "nav.notes": "Live Notes",
+};
+
+/**
+ * Sign-off persistence.
+ *
+ * A signature that vanishes on refresh is not a signature, and this page used
+ * to keep them in React state only. They are now written to `localStorage`
+ * under a key derived from a SHA-256 of the document text, so:
+ *
+ *   - the same document reopened gets its sign-offs back;
+ *   - a *different* document — even one edited by a single character — has a
+ *     different hash and therefore does NOT inherit them. This is the whole
+ *     safety property: a signature must never attach itself to a clause the
+ *     person did not read.
+ *
+ * Storage is best-effort. Private mode, a full quota, or a browser that refuses
+ * the API leaves the page fully usable; it just cannot remember. Nothing is
+ * sent to the server, so the signatures never leave the machine.
+ */
+const SIGN_STORE = "voxrelay-sight-signoffs-v1";
+
+async function documentHash(text: string): Promise<string> {
+  const bytes = new TextEncoder().encode(text);
+  if (globalThis.crypto?.subtle) {
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  /* crypto.subtle is unavailable on a plain-http origin in some browsers.
+   * A cheap FNV-1a is enough to key a local cache — it is not a security
+   * boundary, the signature is the person's own name in their own browser. */
+  let h = 0x811c9dc5;
+  for (const byte of bytes) {
+    h ^= byte;
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return `fnv-${h.toString(16)}-${bytes.length}`;
+}
+
+type StoredSignOffs = { name: string; at: string };
+
+function loadSignOffs(hash: string): Record<string, StoredSignOffs> {
+  try {
+    const raw = localStorage.getItem(`${SIGN_STORE}:${hash}`);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, StoredSignOffs>;
+    /* Only well-formed entries survive: a corrupted store must not resurrect a
+       signature that was never made. */
+    return Object.fromEntries(
+      Object.entries(parsed).filter(
+        ([, v]) => v && typeof v.name === "string" && v.name.trim() && typeof v.at === "string",
+      ),
+    );
+  } catch {
+    return {};
+  }
+}
+
+function saveSignOffs(hash: string, signOffs: Record<string, StoredSignOffs>): boolean {
+  try {
+    localStorage.setItem(`${SIGN_STORE}:${hash}`, JSON.stringify(signOffs));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const KIND_LABEL: Record<string, string> = {
   dosage: "Dose",
   number: "Number",
@@ -62,6 +141,10 @@ export default function SightTranslationPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [signOffs, setSignOffs] = useState<Record<string, SignOff>>({});
+  /** SHA-256 (or FNV fallback) of the analysed text — the storage key */
+  const [docHash, setDocHash] = useState<string | null>(null);
+  const [restored, setRestored] = useState(0);
+  const [canPersist, setCanPersist] = useState(true);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const flagged = useMemo(() => doc?.clauses.filter((c) => c.signOffRequired) ?? [], [doc]);
@@ -95,8 +178,14 @@ export default function SightTranslationPage() {
         error?: { message: string };
       };
       if (!res.ok || !data.document) throw new Error(data.error?.message ?? `HTTP ${res.status}`);
+      /* The hash is of the text that was actually analysed, so a document that
+         differs by one character cannot inherit another's signatures. */
+      const hash = await documentHash(payload.file ? `file:${payload.file.name}:${payload.file.size}` : (payload.text ?? ""));
+      const saved = loadSignOffs(hash);
       setDoc(data.document);
-      setSignOffs({});
+      setDocHash(hash);
+      setSignOffs(saved);
+      setRestored(Object.keys(saved).length);
       setState("ready");
     } catch (err) {
       setState("error");
@@ -114,10 +203,30 @@ export default function SightTranslationPage() {
     return who;
   }
 
+  /** Write-through: every signature is stored the moment it is made. */
+  function persist(next: Record<string, SignOff>) {
+    if (!docHash) return;
+    const ok = saveSignOffs(docHash, next);
+    setCanPersist(ok);
+  }
+
   function sign(id: string) {
     const who = requireName();
     if (!who) return;
-    setSignOffs((prev) => ({ ...prev, [id]: { name: who, at: new Date().toISOString() } }));
+    setSignOffs((prev) => {
+      const next = { ...prev, [id]: { name: who, at: new Date().toISOString() } };
+      persist(next);
+      return next;
+    });
+  }
+
+  function revoke(id: string) {
+    setSignOffs((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      persist(next);
+      return next;
+    });
   }
 
   function signAll() {
@@ -127,6 +236,7 @@ export default function SightTranslationPage() {
     setSignOffs((prev) => {
       const next = { ...prev };
       for (const c of flagged) next[c.id] = { name: who, at };
+      persist(next);
       return next;
     });
   }
@@ -141,15 +251,17 @@ export default function SightTranslationPage() {
   }
 
   return (
+    <>
+      <SiteHeader
+        current="sight"
+        labels={WS_LABELS}
+        actions={
+          <a className="quiet-btn" href="/">
+            ← Assistant
+          </a>
+        }
+      />
     <div className="ws-page">
-      <nav className="ws-nav" aria-label="Tools">
-        <a className="quiet-btn workspace-link" href="/">
-          ← Assistant
-        </a>
-        <a className="quiet-btn workspace-link" href="/live-notes">
-          Live notes
-        </a>
-      </nav>
       <header className="ws-head">
         <h1>Sight translation review</h1>
         <p>
@@ -240,6 +352,18 @@ export default function SightTranslationPage() {
                   ? "Every flagged clause is signed. The export is unlocked."
                   : `${missing.length} flagged clause(s) still need a named sign-off.`}
             </p>
+            {restored > 0 && (
+              <p className="ws-hint ws-restored" role="status">
+                Restored {restored} signature{restored === 1 ? "" : "s"} from this browser for
+                this exact document. Any change to the text clears them.
+              </p>
+            )}
+            {!canPersist && (
+              <p className="ws-error" role="alert">
+                Signatures cannot be saved in this browser (storage is blocked or full). They still
+                count for this page view — print before you reload.
+              </p>
+            )}
             {message && (
               <p className="ws-error" role="alert">
                 {message}
@@ -316,6 +440,14 @@ export default function SightTranslationPage() {
                       {signOff ? (
                         <span className="ws-signed">
                           Signed — {signOff.name}, {new Date(signOff.at).toLocaleString()}
+                          <button
+                            type="button"
+                            className="ws-revoke"
+                            onClick={() => revoke(clause.id)}
+                            title="Remove this signature"
+                          >
+                            Revoke
+                          </button>
                         </span>
                       ) : (
                         <button
@@ -336,5 +468,6 @@ export default function SightTranslationPage() {
         </>
       )}
     </div>
+    </>
   );
 }

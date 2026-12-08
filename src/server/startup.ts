@@ -30,6 +30,33 @@ import { appOrigins } from "./http/origin";
 
 export type ConfigProblem = { level: "fatal" | "warn"; name: string; message: string };
 
+/**
+ * Is this origin the documentation placeholder?
+ *
+ * RFC 2606 reserves `example.com` (and `.example`, `.invalid`, `.test`,
+ * `example.net`, `example.org`) precisely so that they can never resolve. Any of
+ * them in a production allowlist is a copy-paste that was never finished.
+ */
+export function isPlaceholderOrigin(origin: string): boolean {
+  let host = "";
+  try {
+    host = new URL(origin).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  return (
+    host === "example.com" ||
+    host.endsWith(".example.com") ||
+    host === "example.net" ||
+    host.endsWith(".example.net") ||
+    host === "example.org" ||
+    host.endsWith(".example.org") ||
+    host.endsWith(".example") ||
+    host.endsWith(".invalid") ||
+    host.endsWith(".test")
+  );
+}
+
 export type ConfigReport = {
   ok: boolean;
   problems: ConfigProblem[];
@@ -103,9 +130,37 @@ export function configProblems(): ConfigReport {
       const message = `APP_ORIGINS has entries that are not absolute origins: ${invalid.join(", ")}. Use scheme + host (+ port), no path.`;
       if (isProduction()) problems.push({ level: "fatal", name: "APP_ORIGINS", message });
       else warnings.push({ level: "warn", name: "APP_ORIGINS", message });
-    } else if (isProduction()) {
+    } else {
+      /* R13 — the placeholder.
+       *
+       * `.env.example` has shipped `APP_ORIGINS=https://app.example.com` since
+       * forever, and copying the example is the documented first step of
+       * setting the project up. Because production trusts ONLY this list, an
+       * unedited copy is not a warning: it is a server that starts cleanly and
+       * then rejects every browser message with `403 cross_origin`. That is
+       * exactly what happened here (see docs/agent-upgrade/r12-report.md §6),
+       * and it cost an afternoon to find because the app *looked* fine.
+       *
+       * The literal placeholder is now fatal in production and a loud warning
+       * everywhere else. It is not a heuristic: `example.com` is reserved by
+       * RFC 2606 and can never be a real deployment origin. */
+      const placeholders = origins.filter((o) => isPlaceholderOrigin(o));
+      if (placeholders.length > 0) {
+        const message =
+          `APP_ORIGINS still contains the example placeholder (${placeholders.join(", ")}). ` +
+          "example.com can never be a real origin, and production trusts ONLY this list — every " +
+          "browser message would be rejected with 403 cross_origin. Set it to the public " +
+          "origin(s) of this deployment.";
+        if (isProduction()) {
+          problems.push({ level: "fatal", name: "APP_ORIGINS", message });
+        } else {
+          warnings.push({ level: "warn", name: "APP_ORIGINS", message });
+        }
+      }
+      /* http origins are only a problem in production (a laptop runs on
+       * http://localhost), and only when nothing else already failed. */
       const insecure = origins.filter((o) => !o.startsWith("https://"));
-      if (insecure.length > 0) {
+      if (isProduction() && insecure.length > 0) {
         problems.push({
           level: "fatal",
           name: "APP_ORIGINS",

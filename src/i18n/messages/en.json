@@ -22,5 +22,9 @@
   "welcome.title": "Hi — I'm the VoxRelay Assistant.",
   "nav.sight": "Sight translation",
   "nav.notes": "Live notes",
-  "nav.label": "Tools"
+  "nav.label": "Tools",
+  "nav.assistant": "Assistant",
+  "footer.links": "Site links",
+  "footer.delete": "Delete my data",
+  "footer.admin": "Team sign-in"
 }

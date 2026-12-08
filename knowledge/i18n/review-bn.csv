@@ -75,3 +75,7 @@ example:human_request:3,romanized-example,bn,i want to talk to a human,manush bo
 ui:nav.label,ui,bn,Tools,সরঞ্জাম,false,,,Navigation group label for the tools menu. Keep it to one word.
 ui:nav.sight,ui,bn,Sight translation,দৃষ্টি অনুবাদ,false,,,Link to the /sight-translation workspace. Keep it short.
 ui:nav.notes,ui,bn,Live notes,লাইভ নোট,false,,,Link to the /live-notes workspace. Keep it short.
+ui:nav.assistant,ui,bn,Assistant,সহকারী,false,,,Sidebar tab to the chat page.
+ui:footer.links,ui,bn,Site links,সাইট লিংক,false,,,Navigation label for the footer link group.
+ui:footer.delete,ui,bn,Delete my data,আমার তথ্য মুছুন,false,,,Link to the self-service data deletion page. Short.
+ui:footer.admin,ui,bn,Team sign-in,টিম সাইন-ইন,false,,,Link to the team sign-in page. Short.

@@ -205,7 +205,9 @@ describe("R1-HARDEN 3 — the startup gate", () => {
     ...PROD,
     DATABASE_URL: "postgres://x/y",
     SESSION_SECRET: "s".repeat(48),
-    APP_ORIGINS: "https://app.example.com",
+    /* R13: NOT app.example.com — that is the documented placeholder and is now
+     * a fatal problem in production. A real deployment origin. */
+    APP_ORIGINS: "https://clinic.voxrelay.app",
     BOOKING_ENCRYPTION_KEY: KEY,
     BOOKING_HASH_KEY: KEY2,
     NOTIFY_WEBHOOK_URL: "https://hooks.example.com/voxrelay",

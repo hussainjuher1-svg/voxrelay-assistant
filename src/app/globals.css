@@ -24,6 +24,38 @@
   --danger-border: #eec4be;
   --ok: #3e7a4e;
   --focus: #ad4a24;
+
+  /* --- R13: semantic tone system ---
+   *
+   * Four states, each with ink / tint / border / accent, so a component never
+   * hard-codes a colour. The mapping is the product's own contract:
+   *
+   *   approved  emerald/teal  a confirmed language, an approved policy answer,
+   *                           a glossary term locked as written
+   *   quoted    blue/indigo   an imported or general-information source
+   *                           (MedlinePlus, a quoted passage)
+   *   risk      amber/red     a clinical refusal, an emergency, or a clause
+   *                           needing human sign-off: dose, negation, consent
+   *   unverified neutral slate an honest abstain, a missing topic, a term the
+   *                           extractor would not guess at
+   *
+   * Colour is never the only signal: every component that uses these also
+   * carries a label, an icon or a border style, because a reader who cannot
+   * separate amber from emerald still has to be able to tell a signed clause
+   * from an unsigned one.
+   */
+  --tone-approved-ink: #1f6b52;
+  --tone-approved-tint: #e4f3ec;
+  --tone-approved-border: #a9d5c3;
+  --tone-quoted-ink: #2b4a8c;
+  --tone-quoted-tint: #e7eefb;
+  --tone-quoted-border: #b6c9ea;
+  --tone-risk-ink: #8f3410;
+  --tone-risk-tint: #fdece1;
+  --tone-risk-border: #efc3a6;
+  --tone-unverified-ink: #5a554d;
+  --tone-unverified-tint: #efece6;
+  --tone-unverified-border: #d5cfc4;
   --shadow-ink: 58, 44, 32; /* rgb triplet for shadow colors */
   --card-hi: rgba(255, 255, 255, 0.65);
   --grain-opacity: 0.045;
@@ -115,6 +147,19 @@
   --danger-border: #5e3733;
   --ok: #8fc79d;
   --focus: #e07a4f;
+
+  --tone-approved-ink: #8fd8bb;
+  --tone-approved-tint: #1d3830;
+  --tone-approved-border: #2f5a4a;
+  --tone-quoted-ink: #a8c2f0;
+  --tone-quoted-tint: #1f2a3d;
+  --tone-quoted-border: #33476b;
+  --tone-risk-ink: #f0b08b;
+  --tone-risk-tint: #3d2620;
+  --tone-risk-border: #6b3d2c;
+  --tone-unverified-ink: #c4bcb0;
+  --tone-unverified-tint: #2f2a25;
+  --tone-unverified-border: #4a423a;
   --shadow-ink: 0, 0, 0;
   --card-hi: rgba(255, 255, 255, 0.05);
   --grain-opacity: 0.05;
@@ -800,6 +845,8 @@ select {
 .chat-composer {
   display: flex;
   align-items: flex-end;
+  flex-wrap: nowrap;
+  min-width: 0;
   gap: var(--sp-2);
   padding: 8px 8px 8px 16px;
   background: var(--surface);
@@ -821,7 +868,8 @@ select {
 }
 
 .chat-composer textarea {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
   resize: none;
   border: none;
   background: transparent;
@@ -851,13 +899,40 @@ select {
   opacity: 0.85;
 }
 
+/* R13: the clipped pill.
+ *
+ * `.chat-composer` is a flex row with `align-items: flex-end`; the counter used
+ * `align-self: center`, which is fine until the row runs out of width — then
+ * the pill becomes a flex item that overflows and its right edge is cut by
+ * `.composer-wrap { overflow: clip }`. That is the "…type." fragment reported
+ * from QA, sitting half-behind the bar.
+ *
+ * Fixes, in order of what actually caused it:
+ *   1. `flex: 0 1 auto` + `min-width: 0` and its own `white-space: nowrap` so it
+ *      shrinks as text rather than being sliced;
+ *   2. it is ordered FIRST after the textarea and given a tabular, fixed-width
+ *      box, so the number changing (999 → 1000) cannot reflow the row;
+ *   3. below 720px the counter is hidden outright — a character count is a
+ *      nicety, and a nicety that overlaps the composer is a bug. The limit is
+ *      still enforced by maxLength and still announced at 900 by `.warn`.
+ */
 .char-count {
   align-self: center;
+  flex: 0 1 auto;
+  min-width: 0;
   font-size: var(--fs-xs);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   animation: fade-in var(--dur) var(--ease) both;
+}
+
+@media (max-width: 720px) {
+  .char-count {
+    display: none;
+  }
 }
 
 .char-count.warn {
@@ -936,6 +1011,47 @@ select {
   color: var(--muted);
   text-align: center;
   background: transparent;
+}
+
+/* R13: the footer links. In flow, under the notice, so they can never overlap
+ * the floating "jump to latest" pill or the mic banner. They are deliberately
+ * quiet: small, muted, no underline until hover or keyboard focus. */
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 8px;
+  /* no bottom padding: the composer bar owns the safe-area inset; the side
+   * padding matches the composer so the links line up with its edges */
+  padding: 2px var(--sp-4) 0;
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.footer-links a {
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--r-sm);
+  /* a 24px tap target without a visible box */
+  padding: 2px 4px;
+  transition: color 120ms ease;
+}
+
+.footer-links a:hover {
+  color: var(--ink-soft);
+  text-decoration: underline;
+}
+
+.footer-links a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+  color: var(--ink-soft);
+}
+
+.footer-links > span[aria-hidden="true"] {
+  opacity: 0.5;
 }
 
 /* ---------- motion keyframes ---------- */
@@ -1978,8 +2094,76 @@ body,
 
 /* interim transcript and the denied/failed note sit above the composer, not
    over the conversation: they are part of the composer block */
-.mic-interim,
-.mic-note {
+/* ---- R13: the live meter, the interim preview, the banner ---- */
+
+/* The meter is the answer to "is it hearing me?". It is a fixed-width track
+ * with a scaled fill; the fill is transform-only, so it animates on the
+ * compositor and never triggers layout while audio is streaming. */
+.mic-meter {
+  display: inline-block;
+  width: 34px;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+.mic-meter-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
+  border-radius: 3px;
+  background: linear-gradient(
+    90deg,
+    var(--tone-approved-border),
+    var(--tone-approved-ink)
+  );
+  transition: transform 90ms linear;
+}
+
+/* A dictating button gets a slow pulse so "listening" reads from across a desk,
+ * and the pulse stops under prefers-reduced-motion. */
+.btn-mic.listening {
+  border-color: color-mix(in srgb, var(--tone-approved-ink) 45%, var(--border));
+  background: color-mix(in srgb, var(--tone-approved-tint) 70%, var(--surface));
+  color: var(--tone-approved-ink);
+  animation: mic-pulse 2.4s ease-in-out infinite;
+}
+
+.btn-mic.is-unavailable {
+  opacity: 0.7;
+}
+
+@keyframes mic-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--tone-approved-ink) 30%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone-approved-ink) 0%, transparent);
+  }
+}
+
+/* The in-flight words, dimmed, sitting in the composer like ghost text. */
+.composer-interim {
+  align-self: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-sm);
+  font-style: italic;
+  color: var(--muted);
+  opacity: 0.85;
+}
+
+/* Floating interim text (used where there is no composer, e.g. the notes page) */
+.mic-interim {
   position: absolute;
   bottom: calc(100% + 8px);
   left: 0;
@@ -1992,11 +2176,70 @@ body,
   border: 1px solid var(--border);
   box-shadow: var(--shadow-2);
   color: var(--ink-soft);
+  font-style: italic;
 }
 
-.mic-note {
-  border-color: color-mix(in srgb, var(--danger) 45%, var(--border));
-  color: var(--ink);
+/* The banner. Visible, dismissible, tone-coded, and never a bare code. */
+.mic-banner {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  width: min(34rem, 88vw);
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--tone-unverified-border);
+  background: var(--tone-unverified-tint);
+  color: var(--tone-unverified-ink);
+  box-shadow: var(--shadow-2);
+  text-align: left;
+}
+
+.mic-banner.tone-risk {
+  border-color: var(--tone-risk-border);
+  background: var(--tone-risk-tint);
+  color: var(--tone-risk-ink);
+}
+
+.mic-banner-title {
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.mic-banner-detail {
+  grid-column: 1;
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.mic-banner-close {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: start;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.mic-banner-close:hover {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-mic.listening {
+    animation: none;
+  }
 }
 
 /* On a narrow screen the words are the first thing to go — the glyph says it. */
@@ -2505,4 +2748,346 @@ a.workspace-link:focus-visible {
     margin-left: 0;
     justify-content: flex-start;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* R13 — the single-row site header, shared by all three pages         */
+/*                                                                     */
+/* The contract: never wrap. Brand | tabs | actions, in one grid row.   */
+/* The old header wrapped freely, which is what stacked the "Dictate"  */
+/* label and pushed the clipped pill under the composer. A header that */
+/* can wrap is a header that will.                                     */
+/* ------------------------------------------------------------------ */
+
+.site-header,
+.chat-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-4);
+  min-height: 60px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  flex-wrap: nowrap;
+}
+
+a.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+  padding: 4px 6px 4px 2px;
+  border-radius: var(--r-md);
+}
+
+a.brand .brand-name,
+a.brand .chat-title {
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+
+/* ---- segmented tabs ---- */
+
+.seg-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-self: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+  min-width: 0;
+  max-width: 100%;
+  /* the row must not grow: a narrow window scrolls the tabs instead */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.seg-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.seg-tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-sm);
+  font-weight: 550;
+  color: var(--ink-soft);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+
+.seg-tab:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+}
+
+/* Active state is colour AND weight AND elevation — never colour alone. */
+.seg-tab.is-current {
+  color: var(--tone-approved-ink);
+  background: var(--surface);
+  font-weight: 650;
+  box-shadow: var(--shadow-1);
+  box-shadow: var(--shadow-1), inset 0 -2px 0 var(--tone-approved-border);
+}
+
+.seg-tab:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.site-header .header-actions,
+.chat-header .header-actions,
+.header-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+/* Narrow: drop the tab labels' padding, then hide the brand word. */
+@media (max-width: 860px) {
+  .seg-tab {
+    padding: 0 10px;
+    font-size: var(--fs-xs);
+  }
+}
+
+@media (max-width: 620px) {
+  .site-header,
+  .chat-header {
+    gap: 8px;
+    padding: var(--sp-2) var(--sp-3);
+  }
+  a.brand .brand-name,
+  a.brand .chat-title {
+    display: none;
+  }
+  .seg-tab {
+    padding: 0 9px;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* R13 — the answer card and the semantic tone system                  */
+/*                                                                     */
+/* Every tone is expressed three ways: a text label, a left border with */
+/* a distinct width, and a tinted surface. Nobody has to separate       */
+/* emerald from amber to read the state — the label says it in words.  */
+/* ------------------------------------------------------------------ */
+
+.answer-card {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px 13px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  border-left-width: 3px;
+  border-left-color: var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.answer-card.tone-approved {
+  border-color: var(--tone-approved-border);
+  border-left-width: 4px;
+  background: color-mix(in srgb, var(--tone-approved-tint) 55%, var(--surface));
+}
+
+.answer-card.tone-quoted {
+  border-color: var(--tone-quoted-border);
+  border-left-width: 4px;
+  background: color-mix(in srgb, var(--tone-quoted-tint) 45%, var(--surface));
+}
+
+.answer-card.tone-risk {
+  border-color: var(--tone-risk-border);
+  border-left-width: 5px;
+  background: color-mix(in srgb, var(--tone-risk-tint) 60%, var(--surface));
+}
+
+.answer-card.tone-unverified {
+  border-color: var(--tone-unverified-border);
+  border-left-width: 3px;
+  border-left-style: dashed;
+  background: color-mix(in srgb, var(--tone-unverified-tint) 40%, var(--surface));
+}
+
+/* ---- the tone label ---- */
+
+.answer-tone {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  padding: 2px 9px 2px 7px;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.answer-tone-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.answer-tone[data-tone="approved"] {
+  color: var(--tone-approved-ink);
+  background: var(--tone-approved-tint);
+}
+
+.answer-tone[data-tone="quoted"] {
+  color: var(--tone-quoted-ink);
+  background: var(--tone-quoted-tint);
+}
+
+.answer-tone[data-tone="risk"] {
+  color: var(--tone-risk-ink);
+  background: var(--tone-risk-tint);
+}
+
+.answer-tone[data-tone="unverified"] {
+  color: var(--tone-unverified-ink);
+  background: var(--tone-unverified-tint);
+}
+
+/* ---- lead sentence ---- */
+
+.answer-lead {
+  margin: 0;
+  font-size: 1.03rem;
+  line-height: 1.55;
+  font-weight: 550;
+  color: var(--ink);
+}
+
+/* ---- the step run ---- */
+
+.answer-steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: answer-step;
+}
+
+.answer-steps li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 9px;
+  align-items: baseline;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.answer-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  align-self: start;
+  transform: translateY(1px);
+}
+
+.answer-step-text {
+  overflow-wrap: anywhere;
+}
+
+/* ---- the source ---- */
+
+.answer-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin: 2px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.answer-source-label {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: var(--tone-quoted-ink);
+  background: var(--tone-quoted-tint);
+  border: 1px solid var(--tone-quoted-border);
+}
+
+.answer-source-value {
+  color: var(--ink-soft);
+}
+
+.answer-card.tone-unverified .answer-source-label {
+  color: var(--tone-unverified-ink);
+  background: var(--tone-unverified-tint);
+  border-color: var(--tone-unverified-border);
+}
+
+/* The plain body inside a card inherits the message typography. */
+.answer-card .msg-body-plain {
+  margin: 0;
+}
+
+/* Sign-off persistence affordances */
+.ws-signed {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ws-revoke {
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  padding: 1px 8px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.ws-revoke:hover {
+  color: var(--tone-risk-ink);
+  border-color: var(--tone-risk-border);
+  background: var(--tone-risk-tint);
+}
+
+.ws-restored {
+  color: var(--tone-approved-ink);
 }

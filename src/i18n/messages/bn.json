@@ -22,5 +22,9 @@
   "welcome.title": "হ্যালো — আমি VoxRelay সহায়ক।",
   "nav.sight": "দৃষ্টি অনুবাদ",
   "nav.notes": "লাইভ নোট",
-  "nav.label": "সরঞ্জাম"
+  "nav.label": "সরঞ্জাম",
+  "nav.assistant": "সহকারী",
+  "footer.links": "সাইট লিংক",
+  "footer.delete": "আমার তথ্য মুছুন",
+  "footer.admin": "টিম সাইন-ইন"
 }

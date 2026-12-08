@@ -22,5 +22,9 @@
   "welcome.title": "مرحبًا — أنا مساعد VoxRelay.",
   "nav.sight": "الترجمة المرئية",
   "nav.notes": "ملاحظات مباشرة",
-  "nav.label": "الأدوات"
+  "nav.label": "الأدوات",
+  "nav.assistant": "المساعد",
+  "footer.links": "روابط الموقع",
+  "footer.delete": "حذف بياناتي",
+  "footer.admin": "دخول الفريق"
 }

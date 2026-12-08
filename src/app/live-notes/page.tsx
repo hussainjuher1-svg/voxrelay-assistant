@@ -21,7 +21,16 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MicInput, recognitionCtor, speechLanguage, type MicLabels } from "@/components/chat/mic-input";
+import { SiteHeader } from "@/components/site-header";
 import { EMPTY_NOTES, extractNotes, notesToText, type LiveNotes } from "@/server/workspaces/live-notes";
+
+const WS_LABELS: Record<string, string> = {
+  "header.title": "VoxRelay Assistant",
+  "nav.label": "Tools",
+  "nav.assistant": "Assistant",
+  "nav.sight": "Sight Translation",
+  "nav.notes": "Live Notes",
+};
 
 const MIC_LABELS: MicLabels = {
   start: "Dictate",
@@ -159,15 +168,17 @@ export default function LiveNotesPage() {
       : null;
 
   return (
+    <>
+      <SiteHeader
+        current="notes"
+        labels={WS_LABELS}
+        actions={
+          <a className="quiet-btn" href="/">
+            ← Assistant
+          </a>
+        }
+      />
     <div className="ws-page ws-notes">
-      <nav className="ws-nav" aria-label="Tools">
-        <a className="quiet-btn workspace-link" href="/">
-          ← Assistant
-        </a>
-        <a className="quiet-btn workspace-link" href="/sight-translation">
-          Sight translation
-        </a>
-      </nav>
       <header className="ws-head">
         <h1>Live notes</h1>
         <p>
@@ -305,5 +316,6 @@ export default function LiveNotesPage() {
         </aside>
       </div>
     </div>
+    </>
   );
 }
