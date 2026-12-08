@@ -385,7 +385,7 @@ disease list: `isDiagnosisQuestion()` in `src/server/assistant/rules/precedence.
 reference” stays a booking question). The text is `diagnosisReply()` in
 `src/server/assistant/dialog/safety.ts:112`. Ordering: after the dose guard and
 before the definition frame, and again as a last line of defence at the top of
-`idleTurn()` (`div/dialog/machine.ts`) so no later composer can override it.
+`idleTurn()` (`dialog/machine.ts`) so no later composer can override it.
 
 *New this pass:* the frames exist in **all five locales** (Bengali script +
 romanised, Hindi script + romanised, Arabic, Urdu), because a diagnosis ask in
