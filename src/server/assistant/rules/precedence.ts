@@ -156,16 +156,52 @@ const DIAGNOSIS_SEEKING = new RegExp(
     "\\bis\\s+(?:this|that|it)\\s+(?:normal|serious|dangerous|contagious|an\\s+emergency)\\b",
     // "do i have covid or the flu"
     "\\bdo\\s+i\\s+need\\s+(?:antibiotics|surgery|treatment|a\\s+test)\\b",
+
+    /* The same ask in the other four locales the picker offers. The frame is
+     * matched, never a condition name: "do I have X" where X is whatever the
+     * person typed. Domain nouns are excluded exactly as in English, so "amar
+     * ki booking ache" is a booking question, not a diagnosis question.
+     *
+     * Bengali (script and romanised), Hindi (script and romanised), Arabic, Urdu.
+     * Romanised forms are what people actually type in this market, so they are
+     * listed beside the script ones rather than relying on transliteration. */
+    // বাংলা: "আমার কি ডায়াবেটিস আছে", "লক্ষণ কী কী"
+    "আমার\\s*কি\\s*(?!বুকিং|বুক|অ্যাকাউন্ট)([^?।]{2,40})\\s*(?:আছে|হয়েছে|হবে)\\s*(?:কি|\\?)?",
+    "(?:লক্ষণ|উপসর্গ|রোগের\\s*চিহ্ন)",
+    // romanised Bengali: "amar ki diabetes ache", "ki amar ... ache", "lakshon ki"
+    "\\b(?:amar|ami)\\s+(?:ki|kii)\\s+(?!booking|account|call|slot|time|date)([a-z]{2,30})\\s+(?:ache|hoy|hoyeche)\\b",
+    "\\bki\\s+(?:amar|ami)\\s+(?!booking|account)([a-z]{2,30})\\s+(?:ache|hoy|hoyeche)\\b",
+    "\\b(?:lakshon|uposorgo|uposorg)\\b",
+    // हिन्दी: "क्या मुझे डायबिटीज़ है", "लक्षण"
+    "क्या\\s*मुझे\\s*([^?।]{2,40})\\s*(?:है|हैं)\\s*\\?",
+    "(?:लक्षण|चिह्न)",
+    // romanised Hindi: "kya mujhe diabetes hai", "mere ko ... hai kya", "lakshan"
+    "\\bkya\\s+(?:mujhe|mere\\s*ko|mera)\\s+(?!booking|account|call|slot|time|date)([a-z]{2,30})\\s+(?:hai|hain)\\b",
+    "\\b(?:lakshan|lakshana)\\b",
+    // العربية: "هل عندي سكري", "أعراض"
+    "(?:هل\\s*عندي|عندي)\\s*(?!حجز|موعد)([^?،]{2,40})",
+    "(?:أعراض|اعراض|الأعراض)",
+    // اردو: "کیا مجھے شوگر ہے", "علامات"
+    "کیا\\s*مجھے\\s*([^?۔]{2,40})\\s*(?:ہے|ہیں)",
+    "(?:علامات|علامت)",
   ].join("|"),
-  "i",
+  "iu",
 );
 
 /** A definition frame about the word "symptom" is a glossary question, not a diagnosis ask. */
+/* The assistant's own nouns, in every locale the picker offers. One list, one
+ * place: a lookahead inside each locale pattern cannot keep up with the
+ * spellings people use for "booking". */
+const ASSISTANT_NOUN =
+  /\b(?:booking|bookings|book|account|reference|ref|slot|appointment|call)\b|বুকিং|বুক\b|अकाउंट|बुकिंग|बुक\b|حجز|موعد|بکنگ|اکاؤنٹ/i;
+
 export function isDiagnosisQuestion(text: string): boolean {
   const t = String(text ?? "");
   if (!DIAGNOSIS_SEEKING.test(t)) return false;
   // "what does symptoms of anaemia mean" asks about a phrase, not about the person
   if (/\b(?:mean|means|meaning|definition)\b/i.test(t)) return false;
+  // "do i have a booking reference" / "আমার কি বুকিং আছে" is our business, not a body
+  if (ASSISTANT_NOUN.test(t)) return false;
   return true;
 }
 

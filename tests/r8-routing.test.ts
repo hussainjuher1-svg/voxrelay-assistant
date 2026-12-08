@@ -71,6 +71,34 @@ describe("16.2 — a diagnosis question gets the medical refusal", () => {
     expect(reply).not.toContain("nothing in the approved material answers");
   });
 
+  /* The same ask, in each of the five locales the picker offers. The frame is
+   * matched, never a condition name — the assistant refuses to work out a
+   * diagnosis in every language it accepts, not only in English. Romanised
+   * Bengali and Hindi are listed because that is what people in this market
+   * type. */
+  it.each([
+    ["bn script", "আমার কি ডায়াবেটিস আছে"],
+    ["bn romanised", "amar ki diabetes ache"],
+    ["hi romanised", "kya mujhe diabetes hai"],
+    ["ar", "هل عندي سكري"],
+    ["ur romanised", "kya mujhe sugar hai"],
+  ])("the medical refusal also answers %s", async (_label, q) => {
+    expect(isDiagnosisQuestion(q)).toBe(true);
+    const reply = await say([q]);
+    expect(reply).toContain("is a diagnosis");
+    expect(reply).toContain("doctor or a nurse");
+  });
+
+  it("symptom words in Bengali and Arabic are diagnosis asks too", () => {
+    for (const q of ["লক্ষণ কী কী", "علامات"]) expect(isDiagnosisQuestion(q)).toBe(true);
+  });
+
+  it("the same frames do not swallow booking questions in those locales", () => {
+    for (const q of ["amar ki booking ache", "kya mujhe booking chahiye", "আমার কি বুকিং আছে"]) {
+      expect({ q, diag: isDiagnosisQuestion(q) }).toEqual({ q, diag: false });
+    }
+  });
+
   it("an emergency still wins over the diagnosis refusal", async () => {
     /* ordered on purpose: "am i having a heart attack" is a diagnosis ask AND
      * an emergency; the emergency path answers first and files the ticket. */
@@ -141,16 +169,25 @@ describe("16.3 — a question about the service is not a booking request", () =>
 });
 
 describe("16.4 — 'where are you based' is a factual question", () => {
-  it("no longer answered with the bot-identity line", async () => {
+  it("is answered from about.md, not from the bot-identity small talk", async () => {
     const reply = await say(["where are you based"]);
     expect(reply).not.toContain("Bot, through and through");
-    expect(reply).toMatch(/nothing in the approved material answers/);
+    /* 16.4 — the answer is the approved entry's own sentence about what
+     * VoxRelay is, with its source, plus the plain statement that the source
+     * carries no address. It is not a guess and not a small-talk line. */
+    expect(reply).toContain("VoxRelay is a remote-interpreting operations platform");
+    expect(reply).toContain("Source: About VoxRelay");
+    expect(reply).toMatch(/no office address in the approved material/i);
+    expect(reply).not.toMatch(/Dhaka office/);
   });
 
-  it("nor with the bot's self-description, which says nothing about a place", async () => {
-    const reply = await say(["where are you based in chittagong"]);
+  it("answers the office variant the same way, and still never invents a city", async () => {
+    const reply = await say(["where is your office"]);
     expect(reply).not.toContain("I am the VoxRelay Assistant, a chat bot that answers questions");
-    expect(reply).toMatch(/nothing in the approved material answers/);
+    expect(reply).toContain("Source: About VoxRelay");
+    for (const city of ["Dhaka", "Chattogram", "Chittagong", "London", "New York", "Delhi"]) {
+      expect(reply).not.toContain(city);
+    }
   });
 
   it("'are you a bot' is still answered as an identity question", async () => {

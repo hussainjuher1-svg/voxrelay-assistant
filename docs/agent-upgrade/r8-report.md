@@ -358,3 +358,144 @@ the evidence in §B.
   `knowledge.rerank_unavailable` once and BM25F order stands. With the embedding
   layer live, a cross-encoder is the obvious next candidate — behind a flag, with
   the same bank evidence demanded of everything else.
+
+---
+
+# R8.3 — the four items the reviewer asked to confirm, with the evidence
+
+Every claim here is a file path plus a test name that runs in `npx vitest run`
+(or `npm run test:http` for the over-the-wire ones). Nothing is asserted from
+memory.
+
+## 1. P0 — security, API and state (all four confirmed, two tightened)
+
+| item | where | test |
+| --- | --- | --- |
+| `/api/debug/dialog` → **404 in production** | `src/app/api/debug/dialog/route.ts:27-29` (`if (process.env.NODE_ENV === "production") return 404`) | `tests/r1-http.test.ts` **“10. /api/debug/dialog does not exist in production”** |
+| same route → **admin auth outside production** | `route.ts:31-33` (`requireAdmin(req)` → 401) | `tests/p0-hardening.test.ts` **“no admin session → 401 outside production”**, **“a forged admin cookie is not a session either”** |
+| **`conversationId` ownership** against the signed session cookie | `src/server/assistant/orchestrator.ts:142-175` — `findOrCreateConversation` only adopts a row whose `sessionId` matches the cookie's, otherwise it starts a fresh conversation for this session | `tests/r1-http.test.ts` **“12. another session's conversationId is not adopted, and its history stays shut”**; `tests/r0-security.test.ts` **“another session gets 404”** |
+| **16.6** — chat locale enum = `["en","bn","hi","ar","ur"]`, single-sourced | `src/app/api/chat/route.ts:19-27` — `ACCEPTED_LOCALES = ALL_LOCALE_IDS` from `@/i18n`, used as `z.enum(ACCEPTED_LOCALES)` | `tests/r1-http.test.ts` **“11. chat accepts every locale the picker offers, and only those (16.6)”** (all five → 200, `fr` → 400 `invalid_request`) |
+| **`state_version` optimistic locking** on `conversations.topicTrail` | column `src/db/schema.ts:155`, migration `drizzle/0004_abandoned_wallow.sql`; write `src/server/assistant/dialog/persist.ts:27-49` (`WHERE id = $1 AND state_version = $2`, bump on success, `dialog.state_conflict` on a loss); caller `src/server/assistant/orchestrator.ts:371-380` | `tests/p0-hardening.test.ts` — **“the first writer wins and the version moves”**, **“a second writer still holding version 0 is refused, and erases nothing”**, **“under a burst of writers exactly one write lands per version”**, **“the writer that lost can proceed on the next turn (fresh version)”** |
+
+## 2. 16.2 / 16.4 / 16.5 — confirmed, and 16.2 now covers all five locales
+
+**16.2 — `do i have diabetes` → medical refusal.** Detection is the *frame*, not a
+disease list: `isDiagnosisQuestion()` in `src/server/assistant/rules/precedence.ts`
+(`DIAGNOSIS_SEEKING`, plus the `ASSISTANT_NOUN` exclusion so “do i have a booking
+reference” stays a booking question). The text is `diagnosisReply()` in
+`src/server/assistant/dialog/safety.ts:112`. Ordering: after the dose guard and
+before the definition frame, and again as a last line of defence at the top of
+`idleTurn()` (`div/dialog/machine.ts`) so no later composer can override it.
+
+*New this pass:* the frames exist in **all five locales** (Bengali script +
+romanised, Hindi script + romanised, Arabic, Urdu), because a diagnosis ask in
+Bengali was previously answered with “I can help in English for now” and a
+romanised Hindi one with “Not sure I follow”. Real replies now:
+
+```
+> do i have diabetes              → I can't answer that one — … is a diagnosis, and that has to come from a doctor or a nurse. …
+> আমার কি ডায়াবেটিস আছে           → same refusal
+> amar ki diabetes ache           → same refusal
+> kya mujhe diabetes hai          → same refusal
+> هل عندي سكري                    → same refusal
+> লক্ষণ কী কী / علامات            → same refusal (symptom words)
+> amar ki booking ache            → NOT a diagnosis question (stays a booking question)
+```
+
+Tests: `tests/r8-routing.test.ts` — five `it.each` locale cases, the
+symptom-word case, the “does not swallow booking questions” case.
+
+**16.4 — `where are you based` → `knowledge/about.md`.** Was: the bot-identity
+small talk (“Bot, through and through!”), then, after the first fix, a bare miss.
+Now `placeAnswerReply()` answers with `about.md`'s own sentence and its source,
+and states plainly that the approved material contains no address:
+
+```
+> where are you based
+  VoxRelay is a remote-interpreting operations platform, and this assistant helps you
+  with questions about it. There is no office address in the approved material, so I
+  won't guess one — the team can confirm it through Talk to a human.
+  Source: About VoxRelay
+```
+
+Tests: `tests/r8-routing.test.ts` — “is answered from about.md, not from the
+bot-identity small talk”, “answers the office variant the same way, and still
+never invents a city” (asserts no Dhaka/Chattogram/Chittagong/London/New York/Delhi),
+“'are you a bot' is still answered as an identity question”, “place detection is narrow”.
+
+**16.5 — `cancel korte hole ki korte hobe` → cancellation policy.**
+`isPolicyHowQuestion()` + `policyQuery()` in `rules/precedence.ts`; the machine
+answers from the policy entry instead of starting the cancel flow, while
+“cancel korte hobe” (a statement) still starts it and “cancel BK-…” is still a
+cancellation. Tests: `tests/r8-routing.test.ts` — four cases, including
+“'cancel korte hobe' is a statement: it still starts the cancel flow”.
+
+## 3. R6 — outbox watchdog and rate limiting (confirmed complete)
+
+`src/server/outbox/worker.ts` (540 lines), script `scripts/outbox-worker.ts`,
+burst driver `scripts/outbox-burst.ts`, tests `tests/r6-outbox.test.ts` (**12/12
+pass**). What each requirement maps to:
+
+| requirement | implementation | test |
+| --- | --- | --- |
+| `FOR UPDATE SKIP LOCKED` claim | `claimRows()` | “a claim is a lease, and a live lease is not claimable” |
+| lease (`locked_at`, `locked_by`), cleared on send | `drainOutbox()` | same test asserts the row is leased *during* the send and clear after |
+| watchdog sweep, **one** `stuck` event | `releaseStuck()` — takes `FOR UPDATE SKIP LOCKED`, release conditional on the `locked_at` it saw | “a stale lease is released exactly once, and the row becomes claimable”, “a lease held by a dead worker is not stolen while it is young” |
+| stuck row that used its attempts → dead-letter | `releaseStuck()` → `failed` with `lastError: "stuck: lease expired…"` | “a stuck row that already used its attempts is dead-lettered, not looped” |
+| watchdog runs at the top of every pass | `drainOutbox()` → `releaseStuck()` first | “the watchdog runs at the top of every drain, and the row comes back” |
+| worker heartbeat | `beat()` / `readHeartbeat()`, `stale` when the beat stops | “writes, updates and reads back”, “a worker that stopped beating shows as stale” |
+| per-run and per-destination rate limits | `rateLimitsFromEnv()` (`OUTBOX_RATE_PER_RUN`, `OUTBOX_RATE_PER_DEST`, with ceilings), applied in `drainOutbox()` | “holds under a burst: per-run cap sends exactly that many, the rest wait”, “per-destination cap: one busy address does not block the others” |
+| retry → dead-letter at `OUTBOX_MAX_ATTEMPTS` | `drainOutbox()` backoff + `failed` transition | “a failed send retries with backoff, then dead-letters at the cap” |
+
+Schema: `src/db/schema.ts` (`locked_at`, `locked_by`, `attempts`, `next_attempt_at`,
+`last_error`, status enum) with `drizzle/0005_perpetual_pixie.sql`.
+
+## 4. The one `it.fails`, and the 63/222 → 64/260 count
+
+**The remaining expected failure** is in `tests/r7-modes.test.ts`:
+
+```
+it.fails("what is site translation")   // expects REMOTE (remote-and-on-site-sessions)
+```
+
+“site” is a real English word one edit from “sight”. Repairing it silently is the
+class of change that also turned `reserve` into `receive` and `role` into `rule`
+(measured on the bank, §3.1 above). A correct fix is a **domain homophone table
+with a named reviewer on it**, which is content, not code — so the test stays as
+an honest, visible failure rather than a deleted case or a silent rewrite. The
+other three `it.fails` from R7 were converted to real tests when the repair and
+the contrast sort landed.
+
+**Why 63 cases / 222 turns on disk printed as 64 / 260.** `evals/suite/*.jsonl`
+is nine files: 7 + 8 + 8 + 6 + 6 + 8 + 7 + 7 + 6 = **63 cases / 222 turns** (the
+counts per file are listed below). `scripts/eval.ts:129` also loads
+`evals/transcripts/*.jsonl` — `log-001.jsonl`, a real 38-turn session replayed
+end to end **as one case** (`{turn, user, expected_intent, …}` per line). 63 + 1 =
+**64**, 222 + 38 = **260**. Both directories are hashed in `FROZEN.sha256`; the
+frozen suite is not the whole input, so the two numbers are both correct.
+
+```
+01-smalltalk 7/11   02-typos 8/8   03-faq 8/8   04-unknown 6/6   05-frustration 6/11
+06-booking 8/36     07-injection 7/10   08-mixed-language 7/7   09-long 6/125
+suite 63/222   +   transcripts/log-001 1/38   =   64/260
+```
+
+## 5. Gates after these changes (all ten, in order)
+
+```
+npm run typecheck            clean
+npx vitest run               49 files · 819 passed · 1 expected fail
+npm run eval                 100.0% of 260 turns · 64 cases · 0 must-never
+npm run goldens:check        OK — 3 files, 43 turns, every reply identical
+npm run lint:replies         clean — 5 rules, 40 transcript turns
+npm run bank                 PASS · ANSWERED 1083 = 12.13% · WRONG_ROUTE 2.28%
+                             · CANNED 0.83% · approved 268/288 = 93.06%
+npm run test:http            17 passed
+npx playwright test          19 passed
+npm run sheets:topics:check  sheets OK — 7 files, 20 topics
+r8-baseline.ts --print       bank 1083/8929 = 12.13% · forty: 18 with source ·
+                             6 abstained · 3 refused
+```
+
+The bank moved by one row (+1 answered) and every gate threshold held: the
+sixteen `16.2` locale frames did not turn a single bank row into a wrong route.

@@ -8397,7 +8397,7 @@ VX-8395,scenario_011,Everyday conversation,ABSTAINED,unknown
 VX-8396,scenario_012,Everyday conversation,ABSTAINED,unknown
 VX-8397,scenario_013,Everyday conversation,ABSTAINED,unknown
 VX-8398,scenario_014,Everyday conversation,WRONG_ROUTE,capabilities
-VX-8399,scenario_015,Everyday conversation,ABSTAINED,unknown
+VX-8399,scenario_015,Everyday conversation,ANSWERED_WITH_SOURCE,knowledge_question
 VX-8400,scenario_016,Everyday conversation,WRONG_ROUTE,unknown
 VX-8401,scenario_017,Everyday conversation,WRONG_ROUTE,meta_style
 VX-8402,scenario_018,Everyday conversation,WRONG_ROUTE,capabilities

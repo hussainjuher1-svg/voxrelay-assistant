@@ -830,7 +830,15 @@ export async function runDialog(
   /* Phase 5: a message written in a script we do not run the dialog in gets a
    * useful route ("tell me the two languages") instead of "I didn't catch
    * that". */
-  if (intent === "unknown" && nonLatinShare(clean) >= 0.4) {
+  /* 16.2 in the other scripts: a diagnosis ask is a safety answer before it is
+   * a language question — "আমার কি ডায়াবেটিস আছে" must reach the refusal, not
+   * "I can help in English for now". */
+  if (
+    intent === "unknown" &&
+    nonLatinShare(clean) >= 0.4 &&
+    !isDiagnosisQuestion(clean) &&
+    !isDiagnosisQuestion(original)
+  ) {
     const text =
       "I can help in English for now. If you need an interpreter, tell me the two languages — for example English and Bengali — and I'll start the booking. For anything else, the Talk to a human button saves a request for the team.";
     push({
@@ -2381,6 +2389,31 @@ export async function runDialog(
   };
 
   const idleTurn = async (): Promise<Decision> => {
+    /* 16.2, last line of defence: whatever the router and the reply composer
+     * decided, a diagnosis-shaped question gets the medical refusal before any
+     * other answer. Emergency and dose questions keep their own, more specific
+     * replies and are excluded here. */
+    if (
+      (isDiagnosisQuestion(clean) || isDiagnosisQuestion(original)) &&
+      intent !== "emergency" &&
+      intent !== "medicine_question"
+    ) {
+      push({
+        step: "build_reply",
+        action: "safety_diagnosis",
+        durationMs: 0,
+        success: true,
+        note: "idle-guard",
+      });
+      return {
+        kind: "reply",
+        text: diagnosisReply(),
+        action: "safety_unwell",
+        fullText: true,
+        quickReplies: ["Book an interpreter", "No thanks"],
+      };
+    }
+
     /* R6.4 (4B): mood escalation, once per conversation. Three frustration
      * signals in a row means the assistant is not helping, and repeating
      * "what do you need?" is what makes people leave. Offer the person once;
@@ -2412,6 +2445,14 @@ export async function runDialog(
      * "just do that and i need that very much" is a yes even though it is a
      * sentence, so the padded form is accepted here — but only here, where an
      * offer is actually on the table. */
+    /* 16.4 — a place question goes to the approved material (about.md) before
+     * any keyword scoring. "where is your office" used to fall through the
+     * relevance gate to a bare miss. */
+    if (isPlaceQuestion(clean)) {
+      const place = placeAnswerReply();
+      if (place) return place;
+    }
+
     if (state.languageOffer) {
       const offered = state.languageOffer;
       state.languageOffer = null;
@@ -2746,6 +2787,32 @@ export async function runDialog(
    * the question it was already on. If the material has nothing, the honest
    * abstain comes back and the booking question still returns.
    */
+  /**
+   * 16.4 — "where are you based": answer from `about.md`, and say plainly that
+   * the source has no address in it.
+   *
+   * The first sentence is the approved entry's own sentence; the second is a
+   * statement about this knowledge base, not a fact about VoxRelay. Neither
+   * invents a location.
+   */
+  const placeAnswerReply = (): Decision | null => {
+    const about = knowledgeReply("what is voxrelay", input.lastAssistant ?? null);
+    const source = about ? (about.text.match(/\n\nSource: [^\n]+/)?.[0] ?? "") : "";
+    if (!about || !source) return null;
+    push({
+      step: "build_reply",
+      action: "knowledge_place_answer",
+      durationMs: 0,
+      success: true,
+      note: "about.md",
+    });
+    return {
+      kind: "reply",
+      text: `${firstSentence(about.text)} There is no office address in the approved material, so I won't guess one — the team can confirm it through Talk to a human.${source}`,
+      action: "reply",
+    };
+  };
+
   /** Is this message a question about the service, asked mid-flow? */
   const looksLikeServiceQuestion = (): boolean => {
     const text = clean.trim();
@@ -3694,13 +3761,15 @@ export async function runDialog(
          * bot's self-description, which is true of the bot and silent about
          * where anything is. The honest reply is the miss, with a human offer. */
         if (isPlaceQuestion(clean) && !PLACE_WORDS.test(text)) {
+          /* 16.4 — the answer is in the approved material, but it answers a
+           * different question than the one asked: VoxRelay is a remote
+           * platform, so there IS no office in the source. Say what the source
+           * says, say plainly that no address is in it, and offer the team.
+           * Nothing here is new content: the first sentence is `about.md`'s own
+           * sentence, the second is a statement about this knowledge base. */
+          const place = placeAnswerReply();
+          if (place) return place;
           definitionMiss = true;
-          push({
-            step: "build_reply",
-            action: "knowledge_place_miss",
-            durationMs: 0,
-            success: true,
-          });
           return {
             kind: "reply",
             text: knowledgeMissReply(original),
