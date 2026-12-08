@@ -87,15 +87,21 @@ describe("acceptance transcripts (end-to-end, actual replies)", () => {
   it('2. "I need a Spanish phone interpreter tomorrow at 3pm" -> one missing field at a time', async () => {
     const c = convo();
     const r1 = await c.send("I need a Spanish phone interpreter tomorrow at 3pm");
-    // Phase 3E: Spanish is on_request -> one question, offering a request
+    // Phase 3E: Spanish is on_request -> one question, offering a request.
+    // R11: the single language no longer gets Bengali as its partner silently,
+    // so the reply also asks which other language to pair with Spanish.
     expect(r1.bot).toContain("Spanish");
     expect(r1.bot).toContain("I can send a request");
+    expect(r1.bot.match(/\?/g)).toHaveLength(1);
+    const r1b = await c.send("and Bengali");
+    expect(r1b.bot).toContain("Want that?");
     const r2 = await c.send("yes please");
     expect(r2.bot.match(/\?/g)).toHaveLength(1);
     expect(r2.bot).toContain("email or phone");
     await c.send("user@example.com");
     const r3 = await fillDefaults(c);
     expect(r3.bot).toContain("booking summary");
+    expect(r3.bot).toContain("Spanish");
     expect(r3.bot).toContain("Bengali");
     expect(r3.bot).toContain("15:00");
     expect(c.state.awaiting).toBe("confirm");

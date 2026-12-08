@@ -137,9 +137,12 @@ describe("R9 — the live transcript", () => {
     /* The flow has optional questions (timezone, specialty, notes), so the tail
      * is driven until the request is submitted — the point is that a bare
      * "french" mid-booking is understood, kept, and never ends the flow. */
+    /* R11: "french" on its own asks for the partner instead of writing the
+     * default ("Bengali") into the request, so the script answers it. */
     const turns = await play([
       "i need to book",
       "french",
+      "english",
       "yes",
       "video",
       "tomorrow at 3pm",
@@ -147,15 +150,18 @@ describe("R9 — the live transcript", () => {
     ]);
     expect(turns[1]!.reply).toMatch(/French/);
     expect(turns[1]!.reply).not.toMatch(/didn't catch that|didn't follow/i);
+    expect(turns[1]!.reply).toMatch(/Which other language should I pair with French/i);
     expect(turns[1]!.state.flow).toBe("booking");
-    expect(turns[1]!.state.fields.language).toMatch(/French/);
-    expect(turns[1]!.state.awaiting).toBe("language_on_request");
-    expect(turns[2]!.reply).toMatch(/on-site, phone, or video/i);
-    expect(turns[3]!.state.fields.setting).toBe("video");
-    expect(turns[4]!.state.fields.date).toBeTruthy();
-    expect(turns[5]!.reply).not.toMatch(/didn't catch that|didn't follow/i);
-    expect(turns[5]!.state.fields.language).toMatch(/French/);
-    expect(turns[5]!.state.flow).toBe("booking");
+    /* `state` is the same object across turns, so the earlier turns are read
+     * through the reply text; the pair itself is asserted on the last turn. */
+    expect(turns[2]!.reply).toMatch(/French and English|French to English|I can send a request/i);
+    expect(turns[3]!.reply).toMatch(/on-site, phone, or video/i);
+    const last = turns[turns.length - 1]!;
+    expect(last.reply).not.toMatch(/didn't catch that|didn't follow/i);
+    expect(last.state.fields.language).toBe("French to English");
+    expect(last.state.fields.setting).toBe("video");
+    expect(last.state.fields.date).toBeTruthy();
+    expect(last.state.flow).toBe("booking");
   });
 
   it("completes the pair when the second language arrives on the next turn", async () => {
@@ -163,6 +169,84 @@ describe("R9 — the live transcript", () => {
     expect(turns[1]!.reply).toMatch(/English is confirmed/i);
     expect(turns[1]!.reply).toMatch(/French/);
     expect(turns[1]!.state.fields.language).toBe("French and English");
+  });
+
+  /* ---------------------------------------------------------------- R11 ---
+   * Four bugs from manual QA, each pinned by the turn it failed on. */
+  it("R11: a cold-start language switch answers from the registry instead of \"I didn't follow\"", async () => {
+    const turns = await play(["what about spanish"]);
+    const reply = turns[0]!.reply;
+    expect(reply).not.toMatch(/didn't follow|didn't catch|missing (?:a )?term/i);
+    expect(reply).toMatch(/Spanish/i);
+    expect(reply).toMatch(/request|confirmed/i);
+    expect(turns[0]!.state.fields.language).toBe("Spanish");
+  });
+
+  it("R11: a mid-conversation correction replaces the language, it does not add one", async () => {
+    const turns = await play(["i need french", "i mean japanese"]);
+    const last = turns[turns.length - 1]!;
+    expect(last.reply).not.toMatch(/didn't follow|didn't catch/i);
+    expect(last.state.fields.language).toBe("Japanese (日本語)");
+    expect(last.state.fields.language).not.toMatch(/French/);
+    expect(last.reply).not.toMatch(/French/);
+  });
+
+  it("R11: a single language inside a booking is never paired with Bengali silently", async () => {
+    const turns = await play(["i need to book", "french"]);
+    const ask = turns[1]!;
+    expect(ask.state.flow).toBe("booking");
+    expect(ask.reply).toMatch(/Which other language should I pair with French/i);
+    expect(ask.reply).not.toMatch(/French and Bengali/i);
+    expect(ask.state.fields.language).toBe("French");
+    const completed = await play(["i need to book", "french", "english"]);
+    const last = completed[completed.length - 1]!;
+    expect(last.state.fields.language).toBe("French to English");
+    expect(last.reply).not.toMatch(/Bengali/i);
+  });
+
+  it("R11: \"at night\" -> Video -> clinic keeps advancing the booking", async () => {
+    const turns = await play(["i need to book at night", "Video", "clinic"]);
+    expect(turns[0]!.state.flow).toBe("booking");
+    /* the shared state object is only read at the end (see the note above) */
+    expect(turns[1]!.reply).toMatch(/languages/i);
+    expect(turns[1]!.reply).not.toMatch(/How to book/i);
+    const last = turns[turns.length - 1]!;
+    expect(last.state.fields.service).toBe("on-site");
+    expect(last.state.fields.setting).toBe("clinic");
+    /* "clinic" is an on-site setting: it fills the slot and moves on — it must
+     * never be answered with the How-to-Book article. */
+    expect(last.state.flow).toBe("booking");
+    expect(last.reply).not.toMatch(/How to book/i);
+    expect(last.reply).toMatch(/language|interpreter/i);
+  });
+
+  it("R11: the setting question on screen resumes a booking whose state was lost", async () => {
+    /* Manual QA case: the page reloaded, so the flow state was gone, but the
+     * question "What do you need — an on-site, phone, or video interpreter?"
+     * was still on screen and "Video" was answered with an article. */
+    const deps = {
+      store: new MemoryBookingStore(),
+      rateLimiter: { allow: () => true },
+      knowledge: (q: string, prev?: string) => {
+        const a = knowledgeReply(q, prev);
+        return a ? { text: a.text, debug: a.debug } : null;
+      },
+      handoff: async () => "TKT-LIVE",
+    } as never;
+    const r = await runDialog(
+      {
+        text: "Video",
+        historyUser: ["i need to book", "Video"],
+        lastAssistant: "What do you need — an on-site, phone, or video interpreter?",
+        state: freshState(),
+        conversationId: "60000000-0000-4000-8000-000000000002",
+      } as never,
+      deps,
+    );
+    expect(r.text).not.toMatch(/How to book/i);
+    expect(r.text).toMatch(/languages/i);
+    expect(r.state.flow).toBe("booking");
+    expect(r.state.fields.service).toBe("video");
   });
 
   it("keeps the language answer out of the way of a real booking request", async () => {

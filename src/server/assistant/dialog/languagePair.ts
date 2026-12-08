@@ -140,6 +140,11 @@ export function findLanguageMentions(text: string): Mention[] {
       if (size === 1) {
         const t = phrase.toLowerCase().replace(/[^a-z\u00c0-\u024f\u0370-\u03ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0900-\u0dff\u0e00-\u0eff\u1000-\u109f\u10a0-\u10ff\u1200-\u137f\u1780-\u17ff\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/g, "");
         if (!t) continue;
+        /* R11: an ordinary English word is never a language, including on the
+         * phonetic path. "no i need that" was read as a request for Thai —
+         * "that" is one substitution from "thai" at 0.94 confidence — and the
+         * booking summary said "French and Thai (ไทย)". */
+        if (NOT_A_LANGUAGE.has(t)) continue;
       }
       const m = resolveLanguage(phrase, { prefix: size === 1 });
       if (m.kind === "hit") {

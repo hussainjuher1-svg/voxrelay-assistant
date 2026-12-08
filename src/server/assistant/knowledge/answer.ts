@@ -504,6 +504,7 @@ function corpusSecondChance(
   return {
     text: formatCorpusAnswer(found, {
       repairedFrom: repair.applied.length > 0 ? repair.query : null,
+      repairedWords: repair.applied,
     }),
     debug: {
       entryId: found.entry.id,

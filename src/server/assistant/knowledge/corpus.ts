@@ -561,6 +561,93 @@ const CORPUS_GENERIC = new Set([
   "patient", "patients", "request", "requests", "communication", "team",
 ]);
 
+/**
+ * R11: words that describe HOW an answer should be phrased, never WHAT it is
+ * about. "what terminology or context should an interpreter know about vaginal
+ * discharge" is a question about vaginal discharge; *terminology* and *context*
+ * are the frame around it. They can still be matched — the glossary sensor does
+ * answer "how should I render a term" — but they cannot be the word that decides
+ * which entry answers.
+ */
+const FRAME_TERMS = new Set([
+  "terminology", "term", "terms", "context", "contexts", "definition",
+  "definitions", "meaning", "mean", "means", "know", "knows", "information",
+  "info", "fact", "facts", "detail", "details", "overview", "background",
+  "example", "examples", "usage", "use", "uses", "basics", "summary", "explain",
+]);
+
+/** The prepositions that introduce a subject rather than the frame. */
+const SUBJECT_LEAD = /\b(?:about|regarding|concerning|for|on)\b/i;
+
+/**
+ * The HEAD of the question's subject: the last content word of the phrase that
+ * follows "about" (or of the whole question when there is no such phrase).
+ *
+ * "…about vaginal discharge" -> "discharge". That is the word the answer has to
+ * be about. Returns null when the question has no subject of its own — a
+ * question that is only frame ("what terminology should an interpreter use") is
+ * decided by the older rules, not by this one.
+ */
+export function subjectHeadOf(text: string): string | null {
+  const raw = String(text ?? "");
+  const lead = SUBJECT_LEAD.exec(raw);
+  const phrase = lead ? raw.slice(lead.index + lead[0].length) : raw;
+  const words = canonicalize(tokenizeText(phrase)).filter(
+    (t) => !isGenericToken(t) && !CORPUS_GENERIC.has(t) && !FRAME_TERMS.has(t),
+  );
+  return words.length > 0 ? words[words.length - 1]! : null;
+}
+
+/**
+ * Sections of a markdown entry, with the words that name each one: its heading
+ * and the `keywords:` line that belongs to it.
+ *
+ * The glossary is one entry with thirty sections, each declaring its own
+ * keywords. Anchoring at entry level therefore says "the glossary mentions
+ * discharge" when the question is about vaginal discharge; anchoring at section
+ * level says what the section the span came from is actually about.
+ */
+function bodySections(entry: CorpusEntry): Array<{ text: string; headline: Set<string> }> {
+  const lines = String(entry.rawBody ?? "").split("\n");
+  const sections: Array<{ heading: string; lines: string[] }> = [];
+  let current: { heading: string; lines: string[] } | null = null;
+  for (const line of lines) {
+    if (/^#{2,3}\s+/.test(line)) {
+      current = { heading: line.replace(/^#{2,3}\s+/, ""), lines: [] };
+      sections.push(current);
+      continue;
+    }
+    if (!current) {
+      current = { heading: "", lines: [] };
+      sections.push(current);
+    }
+    current.lines.push(line);
+  }
+  return sections.map((section) => {
+    const keywords = section.lines
+      .filter((l) => /^\s*[-*]\s*keywords:/i.test(l))
+      .map((l) => l.replace(/^\s*[-*]\s*keywords:\s*/i, ""))
+      .join(" ");
+    return {
+      text: section.lines.join(" "),
+      headline: new Set(canonicalize(tokenizeText(`${section.heading} ${keywords}`))),
+    };
+  });
+}
+
+/** Which section does this span live in? Null when the body has no headings. */
+function sectionFor(entry: CorpusEntry, span: string): Set<string> | null {
+  const sections = bodySections(entry);
+  if (sections.length === 0) return null;
+  const probe = canonicalize(tokenizeText(span)).slice(0, 8).join(" ");
+  if (probe.length === 0) return null;
+  for (const section of sections) {
+    const body = canonicalize(tokenizeText(section.text)).join(" ");
+    if (body.includes(probe)) return section.headline;
+  }
+  return null;
+}
+
 export const SEMANTIC_STRONG = 0.5;
 /** Below this cosine, a lexically-anchored match is a coincidence, not a subject. */
 export const SEMANTIC_CONFIRM = 0.35;
@@ -695,6 +782,8 @@ export type CorpusAnswer = {
   semantic?: number;
   matched: string[];
   phrase: boolean;
+  /** R11: only the words the repair actually changed, so the echo can say so. */
+  repairedWords?: Array<{ from: string; to: string }>;
 };
 
 /**
@@ -704,7 +793,11 @@ export type CorpusAnswer = {
  */
 export function corpusAnswer(
   query: string,
-  options: { minTerms?: number; coverageText?: string } = {},
+  options: {
+    minTerms?: number;
+    coverageText?: string;
+    repairedWords?: Array<{ from: string; to: string }>;
+  } = {},
 ): CorpusAnswer | null {
   const corpus = getCorpus();
   const hits = searchCorpus(query, corpus, { limit: 5 });
@@ -759,6 +852,30 @@ export function corpusAnswer(
     if (subjectWords.length === 0) return null;
     if (!subjectWords.some((t) => headlineTerms.has(t))) return null;
   }
+  /* R11: head-term anchoring.
+   *
+   * Everything above asks "does this entry share words with the question?".
+   * That is not enough when the question's subject has no entry at all: "what
+   * terminology or context should an interpreter know about vaginal discharge"
+   * shares *terminology* and *discharge* with the glossary (its keyword list
+   * covers hospital discharge), and the glossary's meta-section about how to
+   * render terms was served as if it were about vaginal discharge.
+   *
+   * So the HEAD of the subject phrase — the noun the question is actually about
+   * — must be named by the part of the entry the span comes from: the section
+   * heading and that section's own keyword line, or (for an entry without
+   * headings) the entry headline. A word that merely appears somewhere in the
+   * entry no longer decides the answer. */
+  const subjectHead = subjectHeadOf(options.coverageText ?? query);
+  if (subjectHead) {
+    const spanPreview = extractSpan(top.entry, top.matched);
+    const sectionHeadline = sectionFor(top.entry, spanPreview);
+    const namesHead = sectionHeadline
+      ? sectionHeadline.has(subjectHead)
+      : headlineTerms.has(subjectHead);
+    if (!namesHead) return null;
+  }
+
   /* Confirmation, not admission: when the semantic layer is live, the winning
    * entry must also be *near* the question. This is what separates "the booking
    * steps mention interpreters" from "the booking steps are what you asked
@@ -775,16 +892,29 @@ export function corpusAnswer(
     semantic: top.semantic,
     matched: top.matched,
     phrase: top.phrase,
+    ...(options.repairedWords && options.repairedWords.length > 0
+      ? { repairedWords: options.repairedWords }
+      : {}),
   };
 }
 
 /** How a corpus answer is formatted, level by level. Never merged. */
 export function formatCorpusAnswer(
   answer: CorpusAnswer,
-  options: { repairedFrom?: string | null } = {},
+  options: { repairedFrom?: string | null; repairedWords?: Array<{ from: string; to: string }> } = {},
 ): string {
+  /* R11: the echo names the words that changed, not the rewritten question.
+   * Quoting a twenty-word query back at a person reads as noise, and on a long
+   * composed query it repeated the phrase the person had already typed
+   * ("vaginal discharge vaginal discharge What terminology…"). */
+  const repairs = options.repairedWords ?? [];
+  const shortQuery =
+    options.repairedFrom != null &&
+    options.repairedFrom.split(/\s+/).filter(Boolean).length <= 3;
   const echo = options.repairedFrom
-    ? `(showing results for “${options.repairedFrom}”)\n\n`
+    ? repairs.length > 0 && !shortQuery
+      ? `(showing results for ${repairs.map((r) => `“${r.to}” for “${r.from}”`).join(", ")})\n\n`
+      : `(showing results for “${options.repairedFrom}”)\n\n`
     : "";
   if (answer.entry.level === "approved") {
     return `${echo}${answer.span}\n\nSource: ${answer.entry.label}`;

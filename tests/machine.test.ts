@@ -154,13 +154,20 @@ describe("validation (task 4)", () => {
     expect(yes.text).toContain("team");
   });
 
-  it("Phase 3E (A.3): a language we would request is offered as a request, not refused", async () => {
+  it("Phase 3E (A.3) / R11: a language we would request is offered, and its partner is asked for", async () => {
+    /* R11 changed one thing here: a single language no longer gets the
+     * configured default as its partner. Spanish is on request, so the reply
+     * states that and asks for the other language; the slots already given
+     * (phone, tomorrow, 3pm) are kept untouched. */
     const h = harness();
     const r = await h.send("I need a Spanish phone interpreter tomorrow at 3pm");
     expect(r.text).toContain("Spanish");
     expect(r.text).toContain("I can send a request");
-    expect(r.text).toContain("Want that?");
+    expect(r.text).toMatch(/Which other language should I pair with Spanish/i);
     expect(r.state.fields.service).toBe("phone"); // other slots kept
+    expect(r.state.fields.language).toBe("Spanish"); // the single language, kept
+    const partner = await h.send("and English");
+    expect(partner.text).toContain("Want that?");
     const yes = await h.send("yes");
     expect(yes.state.fields.languageOnRequest).toBe(true);
     expect(yes.text).toContain("email or phone"); // next field

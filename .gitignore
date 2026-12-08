@@ -1,4 +1,7 @@
 node_modules/
+
+# local ONNX model files (semantic layer is optional; never bundled in the repo)
+models/
 .next/
 out/
 dist/
@@ -35,6 +38,7 @@ node_modules/
 out/
 
 # generated eval output (keep the folder, not the runs)
+/evals/reports/
 evals/reports/*.json
 evals/reports/shots/
 !evals/reports/.gitkeep

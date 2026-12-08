@@ -14,6 +14,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { parse } from "yaml";
 import { assistantConfig } from "../config";
+import { expandTextspeak } from "./routing/textspeak";
 import { classify } from "../rules/classify";
 import { MIN_OVERLAP, coverageSufficient, isQuestionLike } from "../knowledge/answer";
 import {
@@ -37,6 +38,7 @@ import {
   applyPrecedence,
   isNegativeCue,
   isAffirmativeCue,
+  isNeedAfterNo,
   isColdStartLanguageAsk,
   isDiagnosisQuestion,
   isPlaceQuestion,
@@ -59,42 +61,15 @@ import {
   didYouMean,
 } from "./languagePair";
 import { findLanguageByNameOrCode } from "./languages";
+import {
+  bareServiceWord,
+  isBareLanguageOnly,
+  languageLabels,
+  stripLanguageLead,
+  LANGUAGE_QUESTION,
+  SERVICE_QUESTION,
+} from "./routing/languageAsk";
 
-/* R10: words that can surround a language name without making the message
- * about something else. "french", "french please", "the french language",
- * "french interpreter" are all still language questions. */
-const LANGUAGE_FILLER = new Set([
-  "please", "thanks", "thank", "you", "the", "a", "an", "language", "languages",
-  "interpreter", "interpreters", "speaker", "speakers", "translator", "and",
-  "also", "too", "just", "only", "need", "needs", "i", "we", "want", "would",
-  "like", "do", "does", "you", "have", "has", "support", "supports", "offer",
-  "offers", "cover", "can", "is", "it", "available", "for", "with", "to", "me",
-  "us", "ok", "okay", "yes", "hey", "hi", "hello", "any", "one", "someone",
-]);
-
-/**
- * True when the only content words in `text` are the language names it names
- * ("french", "francais please", "french interpreter"). This is what lets a
- * bare language name reach the registry answer instead of the nudge.
- */
-function isBareLanguageOnly(text: string, raws: string[]): boolean {
-  const nameTokens = new Set(
-    raws
-      .join(" ")
-      .toLowerCase()
-      .split(/[^a-z\u00c0-\u024f\u0370-\u03ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0900-\u0dff]+/)
-      .filter(Boolean),
-  );
-  const tokens = text
-    .toLowerCase()
-    .split(/[^a-z\u00c0-\u024f\u0370-\u03ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0900-\u0dff]+/)
-    .filter(Boolean);
-  if (tokens.length === 0 || nameTokens.size === 0) return false;
-  return (
-    tokens.some((t) => nameTokens.has(t)) &&
-    tokens.every((t) => nameTokens.has(t) || LANGUAGE_FILLER.has(t))
-  );
-}
 import { decideReply, trailingSameIntentCount } from "../rules/reply";
 import { normalize } from "../rules/normalize";
 import { knowledgeReply, type KnowledgeAnswer } from "../knowledge/answer";
@@ -619,9 +594,13 @@ export async function runDialog(
    * the slot parsers and the retriever are all written in English — while the
    * user's own words are kept in `original` for anything the user reads back. */
   const roman = romanize(original);
-  const clean = roman.rewrote ? roman.text : original;
+  /* R11: "do u support french" is a question about French. Text-speak is
+   * expanded before anything reads the text — routing, the classifier and the
+   * language registry all work in English words. */
+  const expanded = expandTextspeak(roman.rewrote ? roman.text : original);
+  const clean = expanded;
   await timed("normalize", {
-    note: `chars=${original.length}${roman.rewrote ? ` romanized=${roman.locale} hits=${roman.hits}` : ""}`,
+    note: `chars=${original.length}${roman.rewrote ? ` romanized=${roman.locale} hits=${roman.hits}` : ""}${expanded !== (roman.rewrote ? roman.text : original) ? " textspeak=1" : ""}`,
   }, () => undefined);
 
   /* Phase 4 (task 4) / R4: detect the script and pick the reply language */
@@ -1404,6 +1383,53 @@ export async function runDialog(
   };
 
   /**
+   * R11: "french" inside a booking is half a pair.
+   *
+   * The resolver fills the other side with the configured default, which is how
+   * "french" became "Got it: French and Bengali" — a language the person never
+   * asked for, written into a booking request the team would act on. When the
+   * partner is the default and nothing was said before, ask for it instead and
+   * keep the language already given.
+   */
+  const partnerAskForDefault = (
+    slots: BookingFields,
+    text: string,
+    hadLanguage: boolean,
+  ): Decision | null => {
+    if (hadLanguage || !slots.languageDefaulted || !slots.language) return null;
+    const mentions = findLanguageMentions(text);
+    if (mentions.length !== 1) return null;
+    const entry = mentions[0]!.entry;
+    /* A pair of two confirmed languages is a real pair, and the echo says so;
+     * nothing is requested from the team on a guess. The guess only costs
+     * something when the language named is one we would have to request — that
+     * is the case that asked the team for "French and Bengali" when the person
+     * had said French. */
+    if (entry.status === "supported") return null;
+    /* Everything else in the message is real and must be kept — service, date,
+     * time, contact — so only the invented half of the pair is held back. */
+    const {
+      language: _language,
+      languageSupported: _supported,
+      languageStatus: _status,
+      languageEcho: _echo,
+      languageOnRequestNames: _names,
+      languageDefaulted: _defaulted,
+      ...rest
+    } = slots;
+    if (Object.keys(rest).length > 0) mergeSlots(rest as BookingFields);
+    state.fields.language = entry.english_name;
+    delete state.fields.languageDefaulted;
+    state.awaiting = "language";
+    /* Say what we can do about the language that WAS named, then ask for the
+     * other side. One question, one status sentence, nothing assumed. */
+    const status = onRequestSentence([entry.english_name]).replace(/\s*Want that\?\s*$/, "");
+    const q = `${status} ${partnerQuestion(entry.english_name, entry)}`.trim();
+    state.pendingQuestion = q;
+    return { kind: "reply", text: q, action: "ask_for_field:language" };
+  };
+
+  /**
    * Phase 3E (A.3/B): what to say about a freshly resolved language pair.
    *   on_request -> offer to send a request (and remember if they said yes)
    *   supported  -> echo it once, then carry on with the next field
@@ -1851,14 +1877,36 @@ export async function runDialog(
     const bareFlowLanguage =
       flowMentions.length > 0 &&
       isBareLanguageOnly(text, flowMentions.map((m) => m.raw));
-    const { slots, issues } = extractSlots(text, now, {
-      expectsLanguage: state.awaiting === "language" || bareFlowLanguage,
-      expectsContact:
-        state.awaiting === "contact" ||
-        (!state.fields.email &&
-          !state.fields.phone &&
-          firstMissingField(state.fields) === "contact"),
-    });
+    /* R11: complete the pair that was asked for. The language slot holds the
+     * single language the partner question was about, so the answer to it is the
+     * other side; resolving that answer alone paired it with the default and
+     * dropped the language the person had just chosen. */
+    const pendingLanguage =
+      state.awaiting === "language" &&
+      typeof state.fields.language === "string" &&
+      !/\band\b/i.test(state.fields.language) &&
+      !/\bto\b/i.test(state.fields.language)
+        ? state.fields.language
+        : null;
+    const pendingOtherSide =
+      pendingLanguage &&
+      flowMentions.length === 1 &&
+      flowMentions[0]!.entry.english_name !== pendingLanguage
+        ? extractSlots(`${pendingLanguage} and ${flowMentions[0]!.raw}`, now, {
+            expectsLanguage: true,
+            expectsContact: false,
+          })
+        : null;
+    const { slots, issues } =
+      pendingOtherSide ??
+      extractSlots(text, now, {
+        expectsLanguage: state.awaiting === "language" || bareFlowLanguage,
+        expectsContact:
+          state.awaiting === "contact" ||
+          (!state.fields.email &&
+            !state.fields.phone &&
+            firstMissingField(state.fields) === "contact"),
+      });
     const hadNew =
       Object.keys(slots).length > 0 || issues.length > 0;
     if (hadNew) mergeSlots(slots);
@@ -2642,20 +2690,42 @@ export async function runDialog(
      * message that never mentioned Bengali). The remembered language is kept
      * in `state.fields.language`, so the next turn can complete the pair at
      * cold start or mid-conversation. */
-    if (state.flow === "none" && intent === "unknown") {
-      const coldMentions = findLanguageMentions(clean);
+    if (state.flow === "none") {
+      /* R11: "what about spanish" and "i mean japanese" are language turns too.
+       * The hinge in front of the name decides what happens to the language
+       * already in hand: "what about" adds, "i mean" replaces — pairing French
+       * with Japanese for "i mean japanese" answered a question nobody asked. */
+      const lead = stripLanguageLead(clean);
+      /* R11: "no i need that" restates the language already in hand, so the
+       * registry answer is rebuilt for it rather than for the words "that"
+       * (which used to resolve phonetically to Thai). */
+      const restate =
+        isNeedAfterNo(clean) &&
+        typeof (state.fields as { language?: string }).language === "string" &&
+        Boolean((state.fields as { language?: string }).language)
+          ? String((state.fields as { language?: string }).language)
+          : null;
+      const coldMentions = findLanguageMentions(restate ?? lead.text);
       const named = [...new Map(coldMentions.map((m) => [m.label, m])).values()];
       const remembered =
         typeof (state.fields as { language?: string }).language === "string"
           ? (state.fields as { language?: string }).language!.trim()
           : "";
-      const pendingSingle = remembered && !/\band\b/i.test(remembered) ? remembered : null;
+      const pendingSingle =
+        lead.kind !== "correction" && remembered && !/\band\b/i.test(remembered)
+          ? remembered
+          : null;
       const bareLanguage =
-        named.length > 0 && isBareLanguageOnly(clean, coldMentions.map((m) => m.raw));
+        named.length > 0 && isBareLanguageOnly(lead.text, coldMentions.map((m) => m.raw));
       const completesPair =
         pendingSingle !== null && named.some((m) => m.label !== pendingSingle);
+      const hinged = lead.kind !== "plain" && named.length > 0;
       if (
-        (isColdStartLanguageAsk(clean) || bareLanguage || completesPair) &&
+        ((intent === "unknown" && isColdStartLanguageAsk(lead.text)) ||
+          bareLanguage ||
+          completesPair ||
+          hinged ||
+          restate !== null) &&
         named.length > 0 &&
         named.length <= 3
       ) {
@@ -2700,7 +2770,10 @@ export async function runDialog(
               .trim();
             return {
               kind: "reply",
-              text: `${status} ${partnerQuestion(bookable[0]!, entry)}`.trim(),
+              text: `${status} ${partnerQuestion(
+                entry?.english_name ?? bookable[0]!,
+                entry,
+              )}`.trim(),
               action: "language_partner_ask",
             };
           }
@@ -2748,6 +2821,8 @@ export async function runDialog(
       state.fieldAttempts = {};
       state.awaiting = "none";
       const { slots, issues } = extractSlots(clean, now);
+      const partnerAsk = partnerAskForDefault(slots, clean, false);
+      if (partnerAsk) return partnerAsk;
       mergeSlots(slots);
       // Phase 3E: issues (ambiguous / unknown language, bad date…) and the
       // on_request offer are handled by exactly one code path.
@@ -3487,6 +3562,106 @@ export async function runDialog(
       }
     }
 
+    /* R11: the question on screen outranks a missing flow state.
+     *
+     * Manual QA: the bot asked "What do you need — an on-site, phone, or video
+     * interpreter?", the reply "Video" was answered with the How-to-Book
+     * article. That happens whenever the booking state did not survive the turn
+     * (a reload, an expired session, a second tab). The question is still on
+     * screen, so a bare setting word resumes the booking instead of becoming a
+     * knowledge query. */
+    if (state.flow === "none" && input.lastAssistant) {
+      const serviceWord = SERVICE_QUESTION.test(input.lastAssistant)
+        ? bareServiceWord(clean, now)
+        : null;
+      if (serviceWord) {
+        state.flow = "booking";
+        state.fields = { service: serviceWord.service };
+        if (serviceWord.setting) state.fields.setting = serviceWord.setting;
+        state.fieldAttempts = {};
+        state.awaiting = "none";
+        push({
+          step: "route_precedence",
+          action: "resume_booking_from_question",
+          durationMs: 0,
+          success: true,
+          note: serviceWord.service,
+        });
+        const next = firstMissingField(state.fields);
+        return next === "none" ? askField("language", "Understood.") : askField(next, "Understood.");
+      }
+      const langAnswer = LANGUAGE_QUESTION.test(input.lastAssistant)
+        ? findLanguageMentions(clean)
+        : [];
+      if (langAnswer.length > 0 && isBareLanguageOnly(clean, langAnswer.map((m) => m.raw))) {
+        state.flow = "booking";
+        state.fields = {};
+        state.fieldAttempts = {};
+        state.awaiting = "none";
+        push({
+          step: "route_precedence",
+          action: "resume_booking_from_question",
+          durationMs: 0,
+          success: true,
+          note: "language",
+        });
+        /* the language turn then runs through the normal booking path */
+        return idleTurn();
+      }
+    }
+
+    /* R11: "no i need that" is not a no.
+     *
+     * It arrives right after "I don't have French interpreters confirmed yet":
+     * the person is disagreeing with the limitation, not cancelling the request.
+     * Read as a plain negative it ended in "No worries — anything else I can
+     * help with?" and the language in hand was silently dropped. */
+    if (
+      state.flow === "none" &&
+      isNeedAfterNo(clean) &&
+      typeof (state.fields as { language?: string }).language === "string" &&
+      Boolean((state.fields as { language?: string }).language)
+    ) {
+      push({
+        step: "route_precedence",
+        action: "need_after_no",
+        durationMs: 0,
+        success: true,
+        note: String((state.fields as { language?: string }).language),
+      });
+      return idleTurn();
+    }
+
+    /* R11: a language turn belongs to the language answer, not to the knowledge
+     * matcher. "what about spanish" was read as an ellipsis on the last topic and
+     * ended in "I didn't follow that one"; "i mean japanese" likewise. The block
+     * that answers it lives in idleTurn(), which asks for the other half of the
+     * pair and keeps the registry as the only source of truth. */
+    if (state.flow === "none") {
+      const lead = stripLanguageLead(clean);
+      const mentions = findLanguageMentions(lead.text);
+      /* A confirmed language can start a booking ("do you have interpreters for
+       * bengali" asks for one); an unconfirmed one is answered from the
+       * registry, because that answer is the useful one ("do you support
+       * french" -> requestable, here is how). */
+      const anyUnconfirmed = mentions.some((m) => m.entry.status !== "supported");
+      if (
+        mentions.length > 0 &&
+        (lead.kind !== "plain" ||
+          isBareLanguageOnly(lead.text, mentions.map((m) => m.raw)) ||
+          (anyUnconfirmed && isColdStartLanguageAsk(lead.text)))
+      ) {
+        push({
+          step: "route_precedence",
+          action: "language_turn",
+          durationMs: 0,
+          success: true,
+          note: mentions.map((m) => m.label).join(", "),
+        });
+        return idleTurn();
+      }
+    }
+
     /* Phase 3B (fix 8): style feedback works everywhere, even mid-flow */
     if (intent === "meta_style") {
       const style = pickStyle(clean);
@@ -3694,9 +3869,34 @@ export async function runDialog(
         bookingMentions.length > 0 &&
         isBareLanguageOnly(clean, bookingMentions.map((m) => m.raw));
       const expectsLanguageNow = state.awaiting === "language" || bareLanguageInFlow;
-      const { slots, issues } = extractSlots(slotSource, now, {
-        expectsLanguage: expectsLanguageNow,
-      });
+      const hadLanguage =
+        typeof (state.fields as { language?: string }).language === "string" &&
+        Boolean((state.fields as { language?: string }).language);
+      /* R11: the partner that was asked for. "french" asked "which other
+       * language?", so "english" has to complete THAT pair — the resolver alone
+       * would pair English with the configured default and quietly drop French. */
+      const pendingSingle =
+        hadLanguage &&
+        state.awaiting === "language" &&
+        !/\band\b/i.test(String(state.fields.language)) &&
+        !/\bto\b/i.test(String(state.fields.language))
+          ? String(state.fields.language)
+          : null;
+      const pendingMentions = pendingSingle ? findLanguageMentions(clean) : [];
+      const completesPendingPair =
+        pendingSingle !== null &&
+        pendingMentions.length === 1 &&
+        pendingMentions[0]!.entry.english_name !== pendingSingle;
+      const { slots, issues } = completesPendingPair
+        ? extractSlots(`${pendingSingle} and ${pendingMentions[0]!.raw}`, now, {
+            expectsLanguage: true,
+            expectsContact: false,
+          })
+        : extractSlots(slotSource, now, {
+            expectsLanguage: expectsLanguageNow,
+          });
+      const partnerAsk = partnerAskForDefault(slots, slotSource, hadLanguage);
+      if (partnerAsk) return partnerAsk;
       const isCommandish =
         START_OVER.test(normalize(clean)) ||
         BARE_CANCEL.test(normalize(clean)) ||

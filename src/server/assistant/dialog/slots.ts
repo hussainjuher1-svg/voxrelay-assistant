@@ -39,6 +39,12 @@ export type BookingFields = {
   languageOnRequestNames?: string[];
   /** Phase 3E: "Got it: English and Bengali." — echoed once on accept */
   languageEcho?: string;
+  /**
+   * R11: the second language was the configured default, not something the
+   * person said ("french" -> "French to Bengali"). The booking flow asks for the
+   * partner instead of storing a pair the user never chose.
+   */
+  languageDefaulted?: boolean;
   date?: string; // yyyy-mm-dd
   dateRaw?: string;
   time?: string; // HH:MM
@@ -487,6 +493,7 @@ export function extractSlots(
     slots.languageSupported = lang.pair.status === "supported";
     slots.languageStatus = lang.pair.status;
     slots.languageEcho = lang.pair.echo;
+    if (lang.pair.defaultUsed) slots.languageDefaulted = true;
     if (lang.pair.onRequest.length > 0) {
       slots.languageOnRequestNames = lang.pair.onRequest;
     }

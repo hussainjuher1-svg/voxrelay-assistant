@@ -579,6 +579,20 @@ export function isAffirmativeCue(text: string): boolean {
   return rest.length === 0;
 }
 
+/**
+ * "no i need that" — a no in form, a yes in meaning.
+ *
+ * After the bot says it cannot confirm a language, people answer "no i need
+ * that": the "no" disagrees with the *limitation*, not with the request. It used
+ * to be read as a plain negative ("No worries — anything else I can help
+ * with?"), which dropped a request the person had just repeated.
+ */
+export function isNeedAfterNo(text: string): boolean {
+  return /^\s*(?:no|nope|nah)[\s,.!—-]*(?:but\s+)?(?:i|we)\s+(?:still\s+)?(?:need|want|do need|require)\b/i.test(
+    String(text ?? ""),
+  );
+}
+
 export function isNegativeCue(text: string): boolean {
   return /^\s*(?:no|nope|nah|not now|not really|no thanks|don't|do not)\b/i.test(String(text ?? ""));
 }
