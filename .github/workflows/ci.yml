@@ -23,8 +23,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     services:
+      # pgvector, not plain postgres: migration 0000 runs
+      # `CREATE EXTENSION IF NOT EXISTS vector`, and the stock postgres image
+      # does not ship it, so the very first migration failed. The tag tracks
+      # the pgvector 0.8 image the architecture doc specifies, so CI and a
+      # laptop agree on what "the database" is.
       postgres:
-        image: postgres:16
+        image: pgvector/pgvector:pg16
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
