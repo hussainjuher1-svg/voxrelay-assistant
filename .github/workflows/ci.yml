@@ -120,7 +120,17 @@ jobs:
 
       # ---- 2. unit ---------------------------------------------------------
       - name: 2/7 Unit and acceptance tests
-        run: npm test -- --exclude '**/tests/dialog-transcripts.test.ts' --exclude '**/tests/r1-http.test.ts' --exclude '**/tests/r5-e2e-http.test.ts'
+        # Every spec that spawns `next start` needs the built artifact, so it
+        # cannot run before step 4 builds one. The two r12/r7 HTTP specs were
+        # not in this list and failed with "no production build" — the list is
+        # now every *-http test file, which is the rule rather than a hand-
+        # maintained set. tests/r12-workspaces-http.test.ts and
+        # tests/r7-log-004-http.test.ts are run explicitly in step 4 below.
+        run: |
+          npm test -- \
+            --exclude '**/tests/dialog-transcripts.test.ts' \
+            --exclude '**/tests/*-http.test.ts' \
+            --exclude '**/tests/*-e2e-http.test.ts'
 
       # ---- 3. dialog (every scripted conversation, in process) -------------
       - name: 3/7 Dialog transcripts and knowledge pipeline
@@ -143,6 +153,7 @@ jobs:
           npm run build
           npm run test:http
           npm run test:e2e
+          npx vitest run tests/r12-workspaces-http.test.ts tests/r7-log-004-http.test.ts
 
       # NOTE: a `name:` containing ": " is a YAML mapping separator, not text.
       # This one broke the whole workflow file — every run failed at 0s with
