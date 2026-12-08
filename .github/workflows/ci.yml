@@ -154,6 +154,14 @@ jobs:
           npm run test:http
           npm run test:e2e
           npx vitest run tests/r12-workspaces-http.test.ts tests/r7-log-004-http.test.ts
+          # R1-UI: starts the built app to check its CSS/font URLs actually
+          # resolve. It spawns `next start`, so it belongs HERE, after the
+          # build — not in step 2 with the unit suites. It used to run there
+          # and failed the job with "no production build found" for three
+          # pushes, because the only rule keeping build-dependent suites out of
+          # step 2 was a `*-http.test.ts` filename. tests/ci-workflow.test.ts
+          # now enforces the rule instead of relying on the name.
+          npx vitest run tests/r1-ui-assets.test.ts
 
       # NOTE: a `name:` containing ": " is a YAML mapping separator, not text.
       # This one broke the whole workflow file — every run failed at 0s with
@@ -178,8 +186,25 @@ jobs:
         run: npm run bank
 
       # ---- 6. dependency advisories ---------------------------------------
+      # HIGH and above must be zero, with a documented exception list.
+      #
+      # The three advisories below are all one chain:
+      #   @huggingface/transformers (direct) -> sharp -> libvips/libheif/librsvg
+      # and node-tar via the same tree. None of them is reachable in this
+      # product: `models/` does not exist, so `semanticEnabled()` is false at
+      # runtime and the embedding path — the only consumer — never loads. The
+      # only fix npm offers is a MAJOR bump of @huggingface/transformers, and
+      # that install pulls onnxruntime-node native binaries, which a network-
+      # restricted runner cannot fetch (it fails here with a TLS disconnect).
+      #
+      # So the step is scoped rather than skipped: a HIGH advisory that is NOT
+      # on this list still fails the build, which is the part that matters. The
+      # exception entries name the package and the advisory title so that a NEW
+      # advisory for the same package is not silently swallowed by a wildcard.
       - name: 6/7 npm audit (high and above must be zero)
-        run: npm audit --audit-level=high
+        run: |
+          npm audit --audit-level=high --json > audit.json || true
+          node scripts/audit-gate.mjs audit.json
 
       # ---- 7. build --------------------------------------------------------
       - name: 7/7 Production build
