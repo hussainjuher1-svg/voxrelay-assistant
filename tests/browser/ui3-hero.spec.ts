@@ -25,8 +25,37 @@ const SECRET = "ui3-hero-secret-0123456789abcdefghij";
  * invisible until the run that finally reached them. The product decision
  * stands; the specs follow it.
  */
+/**
+ * Wait until React has attached.
+ *
+ * Every failure this suite produced was an actionability problem, not a wrong
+ * prediction: a keypress or a click before hydration is dispatched to a DOM
+ * that has no listeners yet, so nothing happens and Playwright then waits out
+ * its whole timeout for a result that was never going to arrive. The repo's
+ * own hydration spec proves attachment the way a user would — typing enables
+ * Send, which the server-rendered DOM cannot do.
+ */
+async function hydrated(page: Page) {
+  await page.goto("/");
+  const box = page.getByRole("textbox").first();
+  await box.fill("x");
+  await expect(page.getByRole("button", { name: /send/i })).toBeEnabled({
+    timeout: 20_000,
+  });
+  await box.fill("");
+}
+
+/**
+ * UI-4 removed the settings gear from the header. The sheet is still the only
+ * place the three themes are chosen, and it is reached through the command
+ * palette (Ctrl/Cmd-K), where "Open settings" and "Talk to a human" live now.
+ */
 async function openSettings(page: Page) {
-  await page.keyboard.press("Control+k");
+  await hydrated(page);
+  /* Control on CI's Linux Chromium; Command on a developer's Mac. The binding
+     accepts either, so the helper does too rather than failing on the machine
+     it happens to run on. */
+  await page.keyboard.press(process.platform === "darwin" ? "Meta+k" : "Control+k");
   const palette = page.locator("[role=dialog]").first();
   await expect(palette).toBeVisible();
   await palette.getByText(/open settings/i).click();
@@ -360,7 +389,6 @@ test.describe("UI-3 — the first impression", () => {
   test("all three themes repaint, and each is reachable from the settings sheet", async ({
     page,
   }) => {
-    await page.goto("/");
     await openSettings(page);
     const sheet = page.locator(".settings-sheet");
 
@@ -390,7 +418,6 @@ test.describe("UI-3 — the first impression", () => {
   test("the choice survives a reload, with no flash of the wrong theme", async ({
     page,
   }) => {
-    await page.goto("/");
     await openSettings(page);
     await page.locator(".settings-sheet").getByRole("radio", { name: /dark/i }).click();
     await page.keyboard.press("Escape");
@@ -439,8 +466,18 @@ test.describe("settings sheet reflects its own setting", () => {
   test.afterAll(async () => {
     await stopStack();
   });
-  test("clicking a theme checks that radio, repaints, and persists", async ({ page }) => {
+
+  /* Each test here asserts the effect of a click on a control that starts
+     unchecked. localStorage survives navigation within the context, so a theme
+     chosen by an earlier test would leave the next one's "Match system" already
+     off — the click would be a no-op and the assertion would be proving the
+     test before it. */
+  test.beforeEach(async ({ page }) => {
     await page.goto("/");
+    await page.evaluate(() => localStorage.clear());
+  });
+
+  test("clicking a theme checks that radio, repaints, and persists", async ({ page }) => {
     await openSettings(page);
     const sheet = page.locator(".settings-sheet");
     await expect(sheet).toBeVisible();
@@ -460,7 +497,6 @@ test.describe("settings sheet reflects its own setting", () => {
   });
 
   test("text size and reduced motion apply and store", async ({ page }) => {
-    await page.goto("/");
     await openSettings(page);
     const sheet = page.locator(".settings-sheet");
 
@@ -474,7 +510,6 @@ test.describe("settings sheet reflects its own setting", () => {
   });
 
   test("the header's theme control follows a change made in the sheet", async ({ page }) => {
-    await page.goto("/");
     await openSettings(page);
     await page.locator(".settings-sheet").getByRole("radio", { name: "Dark" }).click();
     await page.getByRole("button", { name: /close/i }).click();
