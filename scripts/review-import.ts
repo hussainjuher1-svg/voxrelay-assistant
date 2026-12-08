@@ -216,10 +216,15 @@ function main() {
     /* A row with the wrong number of cells is dropped by the CSV reader (a
      * missing trailing column is the common case). Never silently: a reviewer
      * who returns 200 rows must not get 190 imported without being told. */
-    const dataLines = text
+    /* Count the lines the PARSER will treat as data: skip the header, blank
+     * lines, and `#` comments. Comments used to be counted here and dropped
+     * there, so every generated sheet reported its own explanation as corrupt
+     * rows — which is how a real corrupt row would have gone unnoticed. */
+    const lines = text
       .replace(/^\uFEFF/, "")
       .split(/\r?\n/)
-      .filter((l, i) => i > 0 && l.trim() !== "");
+      .filter((l) => l.trim() !== "" && !l.trimStart().startsWith("#"));
+    const dataLines = lines.slice(1);
     if (parsed.length < dataLines.length) {
       skippedLines += dataLines.length - parsed.length;
       console.warn(

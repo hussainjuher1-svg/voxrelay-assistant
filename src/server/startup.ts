@@ -125,7 +125,16 @@ export function configProblems(): ConfigReport {
       });
     }
   } else {
-    const invalid = origins.filter((o) => !/^https?:\/\/[^/\s]+$/.test(o));
+    /* A trailing wildcard entry (`https://*.e2b.app`) is legal — the preview
+     * proxy mints a new host per session, so it cannot be listed exactly. It is
+     * still an origin: scheme fixed, host anchored on a dot boundary. */
+    /* NOTE the `[^*]` in the first pattern. Without it `https://*` matches the
+     * "absolute origin" shape, because `*` is a perfectly ordinary non-slash
+     * character to a regex — which would let a single stray asterisk mean "any
+     * host" with no dot anchor and no scheme constraint. */
+    const invalid = origins.filter(
+      (o) => !/^https?:\/\/[^*/\s]+$/.test(o) && !/^https:\/\/\*\.[a-z0-9.-]+$/i.test(o),
+    );
     if (invalid.length > 0) {
       const message = `APP_ORIGINS has entries that are not absolute origins: ${invalid.join(", ")}. Use scheme + host (+ port), no path.`;
       if (isProduction()) problems.push({ level: "fatal", name: "APP_ORIGINS", message });
@@ -159,6 +168,8 @@ export function configProblems(): ConfigReport {
       }
       /* http origins are only a problem in production (a laptop runs on
        * http://localhost), and only when nothing else already failed. */
+      /* a wildcard entry must be https too: `http://*.x` would let any plain
+       * -text host name itself into the allowlist */
       const insecure = origins.filter((o) => !o.startsWith("https://"));
       if (isProduction() && insecure.length > 0) {
         problems.push({

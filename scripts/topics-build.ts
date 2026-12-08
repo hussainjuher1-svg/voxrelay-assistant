@@ -95,7 +95,24 @@ export function parseCsv(text: string): Array<Record<string, string>> {
   let field = "";
   let row: string[] = [];
   let quoted = false;
-  const src = text.replace(/^\uFEFF/, "");
+  /* COMMENT LINES, stripped before the state machine runs.
+   *
+   * Every sheet this project generates opens with `#` lines explaining itself
+   * (see knowledge/review-sheets/README.md and the r9 sheets). The parser did
+   * not know that, so a comment became a row of whatever width its text happened
+   * to have: it survived the width filter or was dropped, and either way
+   * `review-import`'s separate line count then warned "N row(s) skipped — wrong
+   * number of columns" on EVERY correctly-generated sheet. That noise is how a
+   * genuinely corrupt row would slip through unnoticed.
+   *
+   * Comments are matched per LINE and only in the leading position, which is
+   * the only place the generators emit them; a `#` inside a quoted answer is
+   * untouched because this runs before quoting is interpreted. */
+  const src = text
+    .replace(/^\uFEFF/, "")
+    .split(/\r?\n/)
+    .filter((line) => !line.trimStart().startsWith("#"))
+    .join("\n");
   for (let i = 0; i < src.length; i++) {
     const ch = src[i]!;
     if (quoted) {

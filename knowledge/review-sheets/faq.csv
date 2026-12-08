@@ -1,0 +1,22 @@
+# group: FAQ and policies · status: DRAFT — served as-is until an expert confirms
+#
+# Three of these answers contain the sentence "not confirmed yet — to be
+# confirmed by the team" and say it TO THE PATIENT. That is honest and it is
+# also a defect: nobody has signed these policies off, and the person who can
+# is not being asked. One row per section, one answer per row.
+#
+# reviewer_decision: approve (use as written) | edit (use corrected_text) |
+# reject (do not answer this at all). A blank row is ignored, so returning a
+# partial sheet is safe. "approve" on an UNCONFIRMED row requires text in
+# corrected_text — a bare approve would ship a policy nobody confirmed.
+#
+# Rows are single-line: embedded newlines in the source answer are flattened
+# to spaces so a row is always one line.
+topic,state,current_answer,reviewer_decision,corrected_text,source_note
+Cancelling and rescheduling,UNCONFIRMED,"Currently listed as: cancellation is free more than 24 hours before the start time, and rescheduling that far ahead is also free. Inside 24 hours it counts as a cancellation plus a new booking, with a late cancellation fee of USD 15. Not confirmed yet — to be confirmed by the team.",,,Carried over unchanged from the pre-R3 knowledge base; expert re-review is outstanding (see knowledge/review-sheets/).
+No-shows,UNCONFIRMED,"Currently listed as: if nobody joins the session within 15 minutes of the start time it is recorded as a no-show and a no-show fee of USD 25 applies — not confirmed yet, to be confirmed by the team. Use the Cancel button on the booking or reply to the confirmation email with the booking reference.",,,Carried over unchanged from the pre-R3 knowledge base; expert re-review is outstanding (see knowledge/review-sheets/).
+Lead times,as-written,"Currently listed as: standard requests should be submitted 24 hours ahead (how much notice you need), urgent same-day slots may be available, and recurring appointments can be booked as a full series at once — not confirmed yet, to be confirmed by the team.",,,Carried over unchanged from the pre-R3 knowledge base; expert re-review is outstanding (see knowledge/review-sheets/).
+Business hours,UNCONFIRMED,"Opening hours and service windows are not confirmed anywhere in this knowledge base — currently listed as not yet confirmed, to be confirmed by the team. Use the Talk to a human button to save a request for opening hours. [TODO: confirm with owner] hours are not in the repository knowledge yet.",,,Carried over unchanged from the pre-R3 knowledge base; expert re-review is outstanding (see knowledge/review-sheets/).
+Confidentiality,as-written,"Everything heard in a session stays in the session, and interpreters do not share session content outside the assignment except where escalation rules apply. Do not include patient names or record numbers in free-text fields.",,,Carried over unchanged from the pre-R3 knowledge base; expert re-review is outstanding (see knowledge/review-sheets/).
+Who runs VoxRelay,as-written,"I'm the VoxRelay chat bot — I handle bookings, terminology questions, and the first line of support; a human team looks after interpreter supply, scheduling and accounts. [TODO: confirm with owner] who owns and runs VoxRelay, so I can answer that properly.",,,Carried over unchanged from the pre-R3 knowledge base; expert re-review is outstanding (see knowledge/review-sheets/).
+Refunds,UNCONFIRMED,"No refund policy is currently listed. The approved material does not say whether a refund is paid, so I won't invent one. Money back is not described anywhere in it; cancelling more than 24 hours ahead is free, the listed way to avoid a charge. Not confirmed yet — to be confirmed by the team.",,,R6 gap closure. States only that no refund policy is listed and that cancelling early is the listed way to avoid a charge; adds no terms of its own. Expert review still outstanding.

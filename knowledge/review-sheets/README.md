@@ -18,6 +18,18 @@ because a placeholder must never reach a patient.
 A row with an empty `reviewer_decision` is ignored by the import — partial
 sheets are safe to return.
 
+## The FAQ sheet
+
+`faq.csv` is the same format with three different columns (`state`,
+`current_answer`, `source_note` instead of the six draft fields). It exists
+because three of the seven policy answers live today contain the sentence "not
+confirmed yet — to be confirmed by the team", said to the patient. The sheet
+asks the one person who can end that sentence to end it.
+
+`state` is `UNCONFIRMED` when the served answer says nobody has confirmed the
+policy, and `as-written` otherwise. A bare `approve` on an `UNCONFIRMED` row is
+not enough — put the confirmed wording in `corrected_text` and use `edit`.
+
 Import a returned sheet:
 
     npm run review:import -- knowledge/review-sheets/returned/sheet-01.csv \

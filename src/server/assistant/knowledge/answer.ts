@@ -587,12 +587,28 @@ function corpusSecondChance(
   query: string,
   opts?: { excludeFileIds?: Set<string>; coverageText?: string },
 ): KnowledgeAnswer | null {
-  /* OFF by default, and the reason is measured, not theoretical: switched on,
-   * this answered "interpreter introduction" with the booking steps and
-   * "medical interpreter role" with the misinterpretation "rule", took the
-   * approved-topic rate from 93.06% to 90.28%, and tripled the canned count.
-   * The index, the scorer and the reader are real and tested — the gate on top
-   * of them is not yet good enough to serve. R8_CORPUS=1 turns it on. */
+  /* OFF by default, and MEASURED INERT even when switched on — that is the
+   * finding, not a guess.
+   *
+   * Re-measured on the full 8,929-row bank with R8_CORPUS=1: 8,761 rows never
+   * reach the index at all (no hit), 163 are contrast questions the distinction
+   * path owns, 5 produce a hit and all 5 are rejected by the anchoring gate.
+   * Zero rows change class, and the bank dump is byte-identical with the flag
+   * off and on. The gate thresholds do not move: SAFETY 0, WRONG_ROUTE 2.28%,
+   * CANNED 0.46%, answered-with-source 93.75%.
+   *
+   * The reason is the corpus, not the gate. `knowledge/imported/` contains only
+   * a .gitkeep, so the index is 30 approved entries about the interpreting
+   * PROFESSION and nothing about the medical vocabulary the bank asks about
+   * ("What does hypertension mean?" returns no hit at all). With one shared
+   * headline word ("interpreter") and no subject overlap, every candidate is
+   * correctly refused.
+   *
+   * So: keeping the flag dark costs nothing today, and the comment above it used
+   * to claim a precision regression that was really a missing-corpus problem.
+   * When real source content lands in knowledge/imported/, re-run
+   * `R8_CORPUS=1 npm run bank` and read the dump diff before flipping the
+   * default — that is the only evidence that would justify it. */
   if ((process.env.R8_CORPUS ?? "0") !== "1") return null;
   if (rerankWanted()) noteRerankUnavailable();
   const repair = repairQuery(query);

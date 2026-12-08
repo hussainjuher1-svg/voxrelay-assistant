@@ -14,7 +14,7 @@
  * All work happens in the browser plus one POST to `/api/sight-translate`;
  * nothing is stored server-side, so nothing can leak.
  */
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { SiteHeader } from "@/components/site-header";
 
 type Risk = { kind: string; match: string; why: string; severity: "high" };
@@ -118,6 +118,69 @@ function saveSignOffs(hash: string, signOffs: Record<string, StoredSignOffs>): b
   }
 }
 
+/**
+ * Document persistence — the other half of the signature store.
+ *
+ * Sign-offs were persisted but the DOCUMENT they were attached to was not:
+ * `text` and `doc` lived in React state only, so a refresh emptied the page
+ * while the signatures sat in `localStorage` pointing at a hash nothing
+ * displayed. That is worse than not persisting at all, because the page loses
+ * the reviewer's place and gives back "0 restored" for work that exists.
+ *
+ * What is stored is the analysed document (clauses, glossary locks, risk
+ * flags) plus the source text and its hash — NOT the file bytes. A PDF that was
+ * uploaded is remembered by name, size and hash, and the export still carries
+ * every clause; re-opening the original file gets the same hash back.
+ *
+ * Same constraints as the sign-offs: best-effort, local only, never sent
+ * anywhere. Clearing acts as "start another document" and removes both keys.
+ */
+const DOC_STORE = "voxrelay-sight-doc-v1";
+
+type StoredDoc = { hash: string; text: string; document: Document; at: string };
+
+function loadDoc(): StoredDoc | null {
+  try {
+    const raw = localStorage.getItem(DOC_STORE);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StoredDoc;
+    /* A document that cannot be rendered is not a document: require the shape
+       the render below actually reads. Anything else is treated as absent. */
+    if (
+      !parsed ||
+      typeof parsed.hash !== "string" ||
+      typeof parsed.text !== "string" ||
+      !parsed.document ||
+      !Array.isArray(parsed.document.clauses) ||
+      !parsed.document.stats
+    ) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function saveDoc(entry: StoredDoc): boolean {
+  try {
+    localStorage.setItem(DOC_STORE, JSON.stringify(entry));
+    return true;
+  } catch {
+    /* quota is the realistic failure: a long document can exceed it. The page
+       stays usable; it just cannot come back after a reload. */
+    return false;
+  }
+}
+
+function clearDoc(): void {
+  try {
+    localStorage.removeItem(DOC_STORE);
+  } catch {
+    /* nothing to do — the caller is already resetting React state */
+  }
+}
+
 const KIND_LABEL: Record<string, string> = {
   dosage: "Dose",
   number: "Number",
@@ -146,6 +209,19 @@ export default function SightTranslationPage() {
   const [restored, setRestored] = useState(0);
   const [canPersist, setCanPersist] = useState(true);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  /* Restore the document the reviewer was reading, once, on mount. */
+  useEffect(() => {
+    const stored = loadDoc();
+    if (!stored) return;
+    const saved = loadSignOffs(stored.hash);
+    setDoc(stored.document);
+    setDocHash(stored.hash);
+    setText(stored.text);
+    setSignOffs(saved);
+    setRestored(Object.keys(saved).length);
+    setState("ready");
+  }, []);
 
   const flagged = useMemo(() => doc?.clauses.filter((c) => c.signOffRequired) ?? [], [doc]);
   const missing = useMemo(() => flagged.filter((c) => !signOffs[c.id]), [flagged, signOffs]);
@@ -186,6 +262,7 @@ export default function SightTranslationPage() {
       setDocHash(hash);
       setSignOffs(saved);
       setRestored(Object.keys(saved).length);
+      setCanPersist(saveDoc({ hash, text: payload.text ?? "", document: data.document, at: new Date().toISOString() }));
       setState("ready");
     } catch (err) {
       setState("error");
@@ -381,6 +458,9 @@ export default function SightTranslationPage() {
                   setSignOffs({});
                   setMessage(null);
                   setText("");
+                  setDocHash(null);
+                  setRestored(0);
+                  clearDoc();
                   setState("idle");
                   if (fileRef.current) fileRef.current.value = "";
                 }}
