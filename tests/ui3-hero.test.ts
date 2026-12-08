@@ -1,0 +1,168 @@
+/**
+ * UI-3 — the hero, the tokens, and the three bugs the brief named.
+ *
+ * These are the parts that can be checked without a browser: the logic, the
+ * token contract, and the structural claims about the markup. Anything about
+ * geometry (does the header wrap, does a tooltip clip) needs a layout engine and
+ * lives in tests/browser/ui3-hero.spec.ts.
+ */
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import {
+  dayNumber,
+  greetingKey,
+  heroCards,
+  type HeroTopic,
+} from "@/components/chat/hero-suggestions";
+import { THEMES, TEXT_SIZES, themeBootScript } from "@/components/theme-store";
+
+const CSS = readFileSync("src/styles/tokens.css", "utf8");
+
+const TOPICS: HeroTopic[] = [
+  { id: "booking", label: "Booking an interpreter", status: "has_content", groupLabel: "Booking" },
+  { id: "languages", label: "Supported languages", status: "has_content", groupLabel: "Languages" },
+  { id: "medical-terms", label: "Medical terms", status: "has_content", groupLabel: "Medical" },
+  { id: "cancellation", label: "Cancellation policy", status: "has_content", groupLabel: "Booking" },
+  { id: "note-taking", label: "Note-taking", status: "draft_only", groupLabel: "Core skills" },
+  { id: "consecutive", label: "Consecutive interpreting", status: "draft_only", groupLabel: "Core skills" },
+  { id: "vip", label: "VIP protocol", status: "none", groupLabel: "Booking" },
+];
+
+describe("UI-3 — hero suggestion rotation", () => {
+  it("never shows a topic the bot cannot discuss", () => {
+    /* `status: none` means nothing exists anywhere. A card for it is an
+     * advertisement for a dead end. */
+    const cards = heroCards(TOPICS, { count: 6, now: new Date("2026-12-08T10:00:00Z") });
+    expect(cards.map((c) => c.id)).not.toContain("vip");
+  });
+
+  it("prefers topics that have content over drafts", () => {
+    const cards = heroCards(TOPICS, { count: 4, now: new Date("2026-12-08T10:00:00Z") });
+    expect(cards).toHaveLength(4);
+    for (const card of cards) {
+      expect(["booking", "languages", "medical-terms", "cancellation"]).toContain(card.id);
+    }
+  });
+
+  it("rotates: the same six cards do not come back every day", () => {
+    const seen = new Set<string>();
+    for (let d = 0; d < 6; d++) {
+      const now = new Date(Date.UTC(2026, 11, 1 + d, 12));
+      for (const card of heroCards(TOPICS, { count: 3, now })) seen.add(card.id);
+    }
+    /* six consecutive days must surface more than one day's worth */
+    expect(seen.size).toBeGreaterThan(3);
+  });
+
+  it("is deterministic within a day", () => {
+    const morning = heroCards(TOPICS, { count: 4, now: new Date("2026-12-08T06:00:00Z") });
+    const night = heroCards(TOPICS, { count: 4, now: new Date("2026-12-08T23:30:00Z") });
+    expect(morning.map((c) => c.id)).toEqual(night.map((c) => c.id));
+  });
+
+  it("honours the exclude list so a card can be retired", () => {
+    const all = heroCards(TOPICS, { count: 4, now: new Date("2026-12-08T10:00:00Z") });
+    const without = heroCards(TOPICS, {
+      count: 4,
+      now: new Date("2026-12-08T10:00:00Z"),
+      exclude: [all[0].id],
+    });
+    expect(without.map((c) => c.id)).not.toContain(all[0].id);
+  });
+
+  it("gives every card a title, a hint and a question to send", () => {
+    for (const card of heroCards(TOPICS, { count: 6 })) {
+      expect(card.title.length).toBeGreaterThan(2);
+      expect(card.hint.length).toBeGreaterThan(2);
+      expect(card.ask).toMatch(/[?.]$/);
+    }
+  });
+
+  it("survives an empty registry instead of rendering nonsense", () => {
+    expect(heroCards([], { count: 6 })).toEqual([]);
+  });
+});
+
+describe("UI-3 — greeting by time of day", () => {
+  it("changes four times across a day and never returns a blank", () => {
+    const at = (h: number) => greetingKey(new Date(2026, 11, 8, h, 0, 0));
+    expect(at(7)).toBe("morning");
+    expect(at(14)).toBe("afternoon");
+    expect(at(19)).toBe("evening");
+    expect(at(2)).toBe("night");
+    expect(new Set([at(7), at(14), at(19), at(2)]).size).toBe(4);
+  });
+
+  it("uses the LOCAL clock, so 'Good evening' matches the user's sky", () => {
+    /* 23:00 UTC in a UTC+6 zone is 05:00 local — morning, not night. */
+    const d = new Date(2026, 11, 8, 5, 0, 0); // constructed in local time
+    expect(greetingKey(d)).toBe("morning");
+  });
+});
+
+describe("UI-3 — theme store and the pre-paint script", () => {
+  it("knows the three themes plus 'system'", () => {
+    expect([...THEMES]).toEqual(["light", "dark", "high-contrast", "system"]);
+  });
+
+  it("the boot script carries the same keys and values as the store", () => {
+    const script = themeBootScript();
+    for (const theme of THEMES) expect(script).toContain(`"${theme}"`);
+    for (const size of TEXT_SIZES) expect(script).toContain(`"${size}"`);
+    expect(script).toContain("voxrelay-theme");
+    expect(script).toContain("voxrelay-text-size");
+    expect(script).toContain("voxrelay-motion");
+    /* it must never be able to throw into the page */
+    expect(script).toMatch(/try\s*\{/);
+    expect(script).toMatch(/catch/);
+  });
+
+  it("applies a data attribute, not an inline colour", () => {
+    expect(themeBootScript()).toContain("documentElement.dataset.theme");
+  });
+});
+
+describe("UI-3 — token contract", () => {
+  it("declares all three themes, each with the semantic aliases", () => {
+    expect(CSS).toMatch(/^:root,\s*\n\[data-theme="light"\]\s*\{/m);
+    expect(CSS).toMatch(/\[data-theme="dark"\]\s*\{/);
+    expect(CSS).toMatch(/\[data-theme="high-contrast"\]\s*\{/);
+    for (const token of ["--accent:", "--text:", "--surface:", "--border:", "--focus-ring:"]) {
+      expect(CSS).toContain(token);
+    }
+  });
+
+  it("nothing in the app hard-codes a hex colour outside the token file", () => {
+    /* The point of a design system is that a colour change is one edit. A hex
+     * literal in a component is a colour nobody will remember to change. */
+    const files = [
+      "src/app/globals.css",
+      "src/components/chat/hero.tsx",
+      "src/components/settings-sheet.tsx",
+      "src/components/brand/logo.tsx",
+      "src/app/design/page.tsx",
+    ];
+    for (const file of files) {
+      const text = readFileSync(file, "utf8");
+      /* the brand mark's clay is allowed: an SVG asset may name its own ink */
+      const allowed = file.endsWith("logo.tsx") ? /#C4623E/ : null;
+      const hits = (text.match(/#[0-9a-fA-F]{6}\b/g) ?? []).filter(
+        (h) => !(allowed && allowed.test(h)),
+      );
+      expect(hits, `${file} hard-codes ${hits.join(", ")}`).toEqual([]);
+    }
+  });
+
+  it("honours prefers-reduced-motion by zeroing durations, not by hiding content", () => {
+    expect(CSS).toMatch(/prefers-reduced-motion: reduce/);
+    expect(CSS).toMatch(/--dur-base:\s*1ms/);
+    expect(CSS).toMatch(/\[data-motion="reduced"\]/);
+  });
+
+  it("uses fluid type via clamp rather than fixed breakpoint jumps", () => {
+    for (const token of ["--fs-hero", "--fs-h1", "--fs-h2"]) {
+      const line = CSS.split("\n").find((l) => l.includes(`${token}:`));
+      expect(line, token).toContain("clamp(");
+    }
+  });
+});

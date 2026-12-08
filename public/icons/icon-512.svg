@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="VoxRelay">
+  <rect width="512" height="512" rx="112.64" fill="#FBF9F3"/>
+  <path d="M 246.35 124.90 A 148.48 148.48 0 0 1 246.35 387.10" fill="none" stroke="#1F1B16" stroke-width="61.44" stroke-linecap="round"/>
+  <path d="M 338.51 124.90 A 148.48 148.48 0 0 1 338.51 387.10" fill="none" stroke="#B5552F" stroke-width="61.44" stroke-linecap="round"/>
+</svg>

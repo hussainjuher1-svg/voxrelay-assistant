@@ -1,5 +1,7 @@
 "use client";
 
+import { LogoMark, Wordmark } from "./brand/logo";
+
 /**
  * The site header — one row, three zones, identical on every page.
  *
@@ -12,8 +14,14 @@
  *
  * Layout contract:
  *   - `grid-template-columns: auto minmax(0, 1fr) auto` — brand and actions
- *     keep their intrinsic width, the tabs take what is left and may scroll
- *     horizontally rather than wrap;
+ *     keep their intrinsic width, the tabs take what is left;
+ *   - the tabs NEVER scroll. The previous version put `overflow-x: auto` on the
+ *     nav so a tight row would "just scroll" — which is how the user ended up
+ *     looking at `ssistant … Live nc`: a scroll container with no affordance,
+ *     silently eating the first and last glyph of the three most important links
+ *     on the page. Tabs now shrink (padding and then font-size step down) and,
+ *     at the narrowest widths, the brand word and secondary controls yield
+ *     first. Nothing that says where you are may be hidden;
  *   - the row never wraps: a wrapping header is what produced the stacked pill;
  *   - everything is a real <a> so it works before hydration (a navigation link
  *     that needs JavaScript is a broken link in a cold tab).
@@ -31,28 +39,8 @@ const TABS: Array<{ id: HeaderTab; href: string; key: string }> = [
   { id: "notes", href: "/live-notes", key: "nav.notes" },
 ];
 
-export function LogoMark() {
-  return (
-    <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true" className="logo-mark">
-      <rect width="32" height="32" rx="9" fill="var(--accent)" />
-      <path
-        d="M12.6 10.2c-3 2.1-3 9.5 0 11.6"
-        stroke="var(--accent-ink)"
-        strokeWidth="2.4"
-        fill="none"
-        strokeLinecap="round"
-      />
-      <path
-        d="M19.4 10.2c3 2.1 3 9.5 0 11.6"
-        stroke="var(--accent-ink)"
-        strokeWidth="2.4"
-        fill="none"
-        strokeLinecap="round"
-      />
-      <circle cx="16" cy="16" r="1.7" fill="var(--accent-ink)" />
-    </svg>
-  );
-}
+
+export { LogoMark, Wordmark };
 
 export function SiteHeader({
   current,
@@ -67,9 +55,12 @@ export function SiteHeader({
 }) {
   return (
     <header className="site-header">
+      {/* UI-3: the mark and the wordmark are two components, but one link.
+          The aria-label is the whole name because a screen reader should hear
+          "VoxRelay", not "Vox Relay" as two fragments of a heading. */}
       <a className="brand" href="/" aria-label={labels["header.title"] ?? "VoxRelay"}>
-        <LogoMark />
-        <span className="brand-name">VoxRelay</span>
+        <LogoMark size={24} />
+        <Wordmark size="sm" />
       </a>
 
       <nav className="seg-nav" aria-label={labels["nav.label"] ?? "Tools"}>
@@ -82,7 +73,15 @@ export function SiteHeader({
               href={tab.href}
               {...(active ? { "aria-current": "page" as const } : {})}
             >
-              {labels[tab.key] ?? tab.id}
+              {/* Two labels, one link. Below 720px "Sight translation" is the
+                  single widest thing in the header and the reason the nav used
+                  to be scroll-clipped; the short form ("Sight") is the word
+                  people actually say. The long label stays the accessible name,
+                  so a screen reader is never handed an abbreviation. */}
+              <span className="seg-tab-long">{labels[tab.key] ?? tab.id}</span>
+              <span className="seg-tab-short" aria-hidden="true">
+                {labels[`${tab.key}.short`] ?? labels[tab.key] ?? tab.id}
+              </span>
             </a>
           );
         })}

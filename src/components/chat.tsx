@@ -13,6 +13,18 @@ import { ThinkingTrace } from "./chat/thinking-trace";
 import { MicInput } from "./chat/mic-input";
 import { SiteHeader, LogoMark } from "./site-header";
 import { AnswerCard } from "./chat/answer-card";
+import { Hero, type HeroFacts } from "./chat/hero";
+import { SettingsSheet } from "./settings-sheet";
+import { CommandPalette, type CommandItem } from "./command-palette";
+import {
+  THEMES,
+  THEME_KEY,
+  readPreference,
+  resolveTheme,
+  writePreference,
+  type ThemeChoice,
+} from "./theme-store";
+import type { HeroTopic } from "./chat/hero-suggestions";
 import { shapeAnswer } from "./chat/answer-shape";
 import {
   confidenceBand,
@@ -82,6 +94,63 @@ const TRACE_OPEN_AFTER_MS = 300;
  * (src/i18n). The env var is an allow-list on top of that, never a way around
  * it — NEXT_PUBLIC_LOCALES_ENABLED=bn cannot surface a half-translated Bangla.
  */
+/**
+ * UI-3 hero copy.
+ *
+ * Kept as a local table rather than in en.json for the same reason the hero's
+ * own greeting is: these are the first words on the page, they change with the
+ * user's clock, and they are the one place a translator needs the four variants
+ * side by side to keep the rhythm. They are English for now — the other
+ * languages fall back to English deliberately rather than showing a
+ * half-translated greeting, which reads as a bug.
+ */
+const HERO_COPY: Record<
+  string,
+  {
+    greeting: Record<"morning" | "afternoon" | "evening" | "night", string>;
+    value: string;
+    sample: string;
+    suggestionsLabel: string;
+    entriesLabel: string;
+  }
+> = {
+  en: {
+    greeting: {
+      morning: "Good morning. How can I help?",
+      afternoon: "Good afternoon. How can I help?",
+      evening: "Good evening. How can I help?",
+      night: "Still here. How can I help?",
+    },
+    value: "Ask about booking, languages or medical terms — or talk to a human.",
+    sample: "Sample content",
+    suggestionsLabel: "Suggested questions",
+    entriesLabel: "Where to start",
+  },
+};
+
+/**
+ * The "Sample content" badge.
+ *
+ * The brief: "While content is sample, show a small badge instead, removed by a
+ * config flag." The flag is the existing sample-mode signal, so the badge and
+ * the thing it describes cannot disagree — that is the whole point of it being
+ * a flag rather than a hard-coded element someone has to remember to delete.
+ */
+const SHOW_SAMPLE_BADGE =
+  process.env.NEXT_PUBLIC_SAMPLE_CONTENT === "1" ||
+  process.env.NEXT_PUBLIC_SAMPLE_CONTENT === undefined;
+
+/**
+ * The topic registry, as the hero needs it.
+ *
+ * `data/topics.yaml` is server-side (it is read with node:fs), so the server
+ * passes a flattened, serialisable list down. This is deliberately a PROP, not a
+ * fetch: the hero must render in the first paint, and a client round-trip for
+ * five card titles would be a spinner where the product's whole first impression
+ * should be.
+ */
+export type HeroTopicFeed = HeroTopic[];
+
 const LOCALES = availableLocales(process.env.NEXT_PUBLIC_LOCALES_ENABLED).map((id) => ({
   id,
   label: LOCALE_META[id].label,
@@ -268,6 +337,30 @@ function SunIcon() {
     >
       <circle cx="12" cy="12" r="4" />
       <path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5 5l1.8 1.8M17.2 17.2 19 19M19 5l-1.8 1.8M6.8 17.2 5 19" />
+    </svg>
+  );
+}
+
+function SearchIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.7" />
+      <path d="m16.5 16.5 4 4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function SettingsIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.6" />
+      <path
+        d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -488,7 +581,13 @@ function quickRepliesFor(reply: string): string[] {
   ];
 }
 
-export default function Chat() {
+export default function Chat({
+  topics = [],
+  facts = null,
+}: {
+  topics?: HeroTopicFeed;
+  facts?: HeroFacts | null;
+} = {}) {
   const [messages, setMessages] = useState<UiMessage[]>([]);
   /* R9: the server's buttons for the last reply. The history refetch after the
    * stream replaces the message objects with stored rows, which carry no
@@ -511,7 +610,26 @@ export default function Chat() {
   );
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [ratings, setRatings] = useState<Record<string, 1 | -1>>({});
-  const [theme, setTheme] = useState<"light" | "dark">("light");
+  /* "high-contrast" is a real theme now, so the state has to hold it: the
+   * quick toggle flips between light and dark, but the sheet can set any of the
+   * three, and a header icon that assumed two would lie about the current one. */
+  const [theme, setTheme] = useState<"light" | "dark" | "high-contrast">("light");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  /* The sheet can change the theme too, so the header's icon has to follow it.
+   * The sheet writes the document attribute; this listens for it, which keeps
+   * one source of truth (the DOM) instead of two React states that can drift. */
+  useEffect(() => {
+    const read = () => {
+      const current = document.documentElement.dataset.theme;
+      if (current === "light" || current === "dark" || current === "high-contrast") {
+        setTheme(current);
+      }
+    };
+    const mo = new MutationObserver(read);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => mo.disconnect();
+  }, []);
   const [atBottom, setAtBottom] = useState(true);
   /* UI-2: repeated failures unlock "Talk to a human" next to the retry. */
   const [failureCount, setFailureCount] = useState(0);
@@ -541,38 +659,26 @@ export default function Chat() {
   const slowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const turnStartRef = useRef<number>(0);
 
-  /* theme: saved choice, otherwise follow the system */
+  /* Theme: the header's quick toggle plus the full sheet.
+   *
+   * UI-3 replaced the two-state toggle's storage logic with theme-store, so the
+   * quick toggle and the sheet cannot disagree about the key, the allowed values
+   * or what "system" resolves to. The quick toggle still exists because the most
+   * common action deserves one click; the sheet is for the rest. */
   useEffect(() => {
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const apply = () => {
-      let stored: string | null = null;
-      try {
-        stored = localStorage.getItem("voxrelay-theme");
-      } catch {
-        /* private mode */
-      }
-      setTheme(stored === "light" || stored === "dark" ? stored : mq.matches ? "dark" : "light");
-    };
+    const apply = () => setTheme(resolveTheme(readPreference<ThemeChoice>(THEME_KEY, THEMES, "system")));
     apply();
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
   }, []);
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
-
   const toggleTheme = useCallback(() => {
-    setTheme((prev) => {
-      const next = prev === "dark" ? "light" : "dark";
-      try {
-        localStorage.setItem("voxrelay-theme", next);
-      } catch {
-        /* private mode */
-      }
-      return next;
-    });
-  }, []);
+    const next = theme === "dark" ? "light" : "dark";
+    writePreference(THEME_KEY, next);
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+  }, [theme]);
 
   const loadHistory = useCallback(async (cid: string) => {
     try {
@@ -1097,6 +1203,196 @@ export default function Chat() {
   const lastIdx = messages.length - 1;
   const nearLimit = input.length >= 900;
 
+  /* UI-3: ONE composer, two places.
+   *
+   * The hero needs the real composer centred under the greeting, and the chat
+   * needs it docked at the bottom. Rendering it twice would mean two textareas,
+   * two dictation instances, two character counters and two sets of focus
+   * bugs — and the second one would only appear after hydration when the hero
+   * swapped for the chat. So it is built once here and handed to whichever
+   * layout is on screen; React keeps the same element instance, which is also
+   * what lets the hero-to-chat move read as one continuous surface. */
+  const composer = (
+        <div className="composer-wrap" ref={composerRef}>
+          <div className="chat-composer">
+            <textarea
+              ref={inputRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  void send(input);
+                }
+              }}
+              placeholder={L["composer.placeholder"]}
+              aria-describedby="composer-hint"
+              dir="auto"
+              lang={locale}
+              maxLength={1000}
+              rows={1}
+              aria-label="Message"
+            />
+            {streaming ? null : (
+              interimText && (
+                <span className="composer-interim" aria-hidden="true">
+                  {interimText}
+                </span>
+              )
+            )}
+            {nearLimit && (
+              <span
+                className={`char-count${input.length >= 980 ? " warn" : ""}`}
+                aria-live="polite"
+              >
+                {input.length}/1000
+              </span>
+            )}
+            {/* R12: dictation, entirely in the browser (Web Speech API + a Web
+                Audio level meter). Zero server footprint; renders nothing at all
+                where the API is missing, so the composer is unchanged there. */}
+            <MicInput
+              locale={locale}
+              disabled={streaming}
+              labels={{
+                start: "Dictate",
+                stop: "Stop dictation",
+                listening: "Listening…",
+                denied: "Microphone access is blocked. You can still type.",
+                failed: "Dictation stopped. You can try again or just type.",
+              }}
+              onTranscript={(text) => {
+                /* committed results land here one at a time, so the composer
+                 * fills up while the person is still speaking and stays editable */
+                setInput((cur) => (cur.trim() ? `${cur.trim()} ${text}` : text));
+                setInterimText("");
+                inputRef.current?.focus();
+              }}
+              onInterim={setInterimText}
+            />
+            {streaming ? (
+              <button type="button" className="btn btn-stop" onClick={stop}>
+                {L["composer.stop"]}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-send"
+                onClick={() => void send(input)}
+                disabled={!input.trim()}
+              >
+                {L["composer.send"]}
+              </button>
+            )}
+          </div>
+          <p className="visually-hidden" id="composer-hint">
+            {L["composer.hint"]}
+          </p>
+          {/* BUG 0c. The notice used to be one 40-word paragraph: the bot
+              disclaimer, the retention period, and "don't paste patient names"
+              all in the same block, so the one sentence that matters read as
+              legal boilerplate. Two lines now — what this is, and what not to
+              type — and the rest folded into a Privacy disclosure for the person
+              who actually wants to know where their words go. */}
+          <p className="footer-notice">
+            {L["footer.notice"].split("\n").map((line, i) => (
+              <span className="footer-notice-line" key={i}>
+                {line}
+              </span>
+            ))}
+          </p>
+          <details className="footer-privacy">
+            <summary>{L["footer.privacy"]}</summary>
+            <ul>
+              <li>{L["footer.privacy.stored"].replace("{days}", String(retentionDays))}</li>
+              <li>{L["footer.privacy.who"]}</li>
+              <li>{L["footer.privacy.voice"]}</li>
+              <li>
+                {L["footer.privacy.control"]}{" "}
+                <a href="/delete-my-data">{L["footer.delete"]}</a>
+              </li>
+            </ul>
+          </details>
+          {/* R13: the two pages that existed but were unreachable. Quiet links,
+              not buttons — they are navigation, they must work before hydration,
+              and they belong at the end of the page rather than in the header,
+              because a privacy-deletion link in the header reads as a threat. */}
+          <nav className="footer-links" aria-label={L["footer.links"]}>
+            <a href="/delete-my-data">{L["footer.delete"]}</a>
+            <span aria-hidden="true">·</span>
+            {/* The accessible name carries the destination, not just "Admin":
+                the header already has a tab called "Assistant", and a test (and
+                a person) asking for a link by name should never have to guess
+                which of two links matched. */}
+            <a href="/admin">{L["footer.admin"]}</a>
+          </nav>
+        </div>
+  );
+
+  const heroTopics: HeroTopicFeed = topics;
+
+  /* Ctrl/Cmd+K. Registered once on the document because the shortcut has to
+   * work from anywhere on the page, including while the composer has focus —
+   * which is exactly when someone wants to jump to a chat instead of typing. */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
+  const commands = useMemo<CommandItem[]>(() => {
+    const items: CommandItem[] = [
+      {
+        id: "action:new-chat",
+        kind: "action",
+        title: "Start a new chat",
+        hint: "clears this conversation",
+        onSelect: () => startNewChat(),
+      },
+      {
+        id: "action:booking",
+        kind: "action",
+        title: "Book an interpreter",
+        hint: "asks the assistant",
+        onSelect: () => void send("I'd like to book an interpreter."),
+      },
+      {
+        id: "action:human",
+        kind: "action",
+        title: "Talk to a human",
+        hint: "sends a handoff request",
+        onSelect: () => void sendHandoff(),
+      },
+      {
+        id: "action:settings",
+        kind: "action",
+        title: "Open settings",
+        hint: "theme, text size, motion",
+        onSelect: () => setSettingsOpen(true),
+      },
+    ];
+    /* topics come from the registry, so the palette can only find things that
+     * actually exist — and only offers the ones the bot can answer */
+    for (const t of heroTopics) {
+      if (t.status === "none") continue;
+      items.push({
+        id: `topic:${t.id}`,
+        kind: "topic",
+        title: t.label,
+        hint: t.groupLabel ?? "",
+        onSelect: () => void send(t.label),
+      });
+    }
+    return items;
+  }, [heroTopics, send, sendHandoff, startNewChat]);
+
+  const isEmpty = messages.length === 0;
+
   return (
     <div className="chat-shell" dir={dir} lang={locale} ref={shellRef}>
       {/* R13: one row, three zones: brand, segmented tabs, actions.
@@ -1146,6 +1442,34 @@ export default function Chat() {
               {theme === "dark" ? <SunIcon /> : <MoonIcon />}
             </span>
           </button>
+          {/* Icon + shortcut, no word. The header's job is to say where you
+              are; "Search" was 70px of label competing with three nav tabs for
+              the same row, and the shortcut alone is both shorter and more
+              informative once you know what ⌘K does. The accessible name still
+              spells it out. */}
+          <button
+            type="button"
+            className="quiet-btn search-btn"
+            onClick={() => setPaletteOpen(true)}
+            aria-label="Search and commands"
+            aria-keyshortcuts="Meta+K Control+K"
+            title="Search and commands (Ctrl/⌘ K)"
+          >
+            <SearchIcon />
+            <kbd className="search-btn-kbd" aria-hidden="true">
+              <span className="kbd-mod">⌘</span>K
+            </kbd>
+          </button>
+          <button
+            type="button"
+            className="quiet-btn icon-only"
+            onClick={() => setSettingsOpen(true)}
+            aria-label="Settings"
+            aria-haspopup="dialog"
+            aria-expanded={settingsOpen}
+          >
+            <SettingsIcon />
+          </button>
           <button
             type="button"
             className={`quiet-btn${handoffState === "sent" ? " sent" : ""}`}
@@ -1158,6 +1482,24 @@ export default function Chat() {
         }
       />
 
+      {/* UI-3: the hero is the whole page while the conversation is empty, and
+       *  the composer it takes is the same instance that docks below once a
+       *  message exists. Nothing is re-created, so nothing can drift. */}
+      {isEmpty ? (
+        <Hero
+          composer={composer}
+          topics={heroTopics}
+          onAsk={(text) => void send(text)}
+          onHuman={() => void sendHandoff()}
+          copy={HERO_COPY[locale] ?? HERO_COPY.en}
+          showSample={SHOW_SAMPLE_BADGE}
+          /* No facts (registry or provider unavailable) means no strip, not a
+             placeholder claim. */
+          facts={facts}
+          disabled={streaming}
+        />
+      ) : (
+        <>
       <main className="chat-main" ref={scrollRef} onScroll={onScroll}>
         {/* role=log lives on a wrapper — ARIA forbids it on <main> */}
         <div
@@ -1168,30 +1510,6 @@ export default function Chat() {
           aria-relevant="additions text"
           aria-label="Conversation"
         >
-        {messages.length === 0 && (
-          <section className="welcome" aria-label="Welcome">
-            <h2 className="welcome-title">{L["welcome.title"]}</h2>
-            <p className="welcome-sub">{L["welcome.subtitle"]}</p>
-            <div className="suggestions">
-              {SUGGESTIONS.map((s, i) => (
-                <button
-                  key={s.key}
-                  type="button"
-                  className="suggestion-card"
-                  style={{ "--i": i } as React.CSSProperties}
-                  onClick={() => void send(L[s.key])}
-                  disabled={streaming}
-                >
-                  <span className="suggestion-icon">
-                    <SuggestionIcon name={s.icon} />
-                  </span>
-                  <span>{L[s.key]}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-
         {messages.map((m, i) => {
           const isLast = i === lastIdx;
           const { body, source } = splitSource(m.content);
@@ -1444,6 +1762,7 @@ export default function Chat() {
        * of the sentence being written. As an overlay on the shell it is anchored
        * to the composer edge (offset by the composer's own height) and can never
        * cover text — the transcript has room for it below its last line. */}
+      {/* the pill and the announcement only exist once there is a transcript */}
       {!atBottom && messages.length > 0 && (
         <button
           type="button"
@@ -1455,104 +1774,40 @@ export default function Chat() {
         </button>
       )}
 
+      {composer}
+        </>
+      )}
+
       {/* UI-2: one polite announcement per finished reply, instead of the
-          screen reader re-reading the message on every streamed token. */}
+          screen reader re-reading the message on every streamed token. It
+          lives outside both branches so a reply finishes announcing even as
+          the hero gives way to the chat. */}
       <div className="visually-hidden" aria-live="polite" aria-atomic="true">
         {announcement}
       </div>
 
-      <div className="composer-wrap" ref={composerRef}>
-        <div className="chat-composer">
-          <textarea
-            ref={inputRef}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                void send(input);
-              }
-            }}
-            placeholder={L["composer.placeholder"]}
-            aria-describedby="composer-hint"
-            dir="auto"
-            lang={locale}
-            maxLength={1000}
-            rows={1}
-            aria-label="Message"
-          />
-          {streaming ? null : (
-            interimText && (
-              <span className="composer-interim" aria-hidden="true">
-                {interimText}
-              </span>
-            )
-          )}
-          {nearLimit && (
-            <span
-              className={`char-count${input.length >= 980 ? " warn" : ""}`}
-              aria-live="polite"
-            >
-              {input.length}/1000
-            </span>
-          )}
-          {/* R12: dictation, entirely in the browser (Web Speech API + a Web
-              Audio level meter). Zero server footprint; renders nothing at all
-              where the API is missing, so the composer is unchanged there. */}
-          <MicInput
-            locale={locale}
-            disabled={streaming}
-            labels={{
-              start: "Dictate",
-              stop: "Stop dictation",
-              listening: "Listening…",
-              denied: "Microphone access is blocked. You can still type.",
-              failed: "Dictation stopped. You can try again or just type.",
-            }}
-            onTranscript={(text) => {
-              /* committed results land here one at a time, so the composer
-               * fills up while the person is still speaking and stays editable */
-              setInput((cur) => (cur.trim() ? `${cur.trim()} ${text}` : text));
-              setInterimText("");
-              inputRef.current?.focus();
-            }}
-            onInterim={setInterimText}
-          />
-          {streaming ? (
-            <button type="button" className="btn btn-stop" onClick={stop}>
-              {L["composer.stop"]}
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="btn btn-send"
-              onClick={() => void send(input)}
-              disabled={!input.trim()}
-            >
-              {L["composer.send"]}
-            </button>
-          )}
-        </div>
-        <p className="visually-hidden" id="composer-hint">
-          {L["composer.hint"]}
-        </p>
-        <p className="footer-notice">
-          {L["footer.notice"].replace("{days}", String(retentionDays))}
-        </p>
-        {/* R13: the two pages that existed but were unreachable. Quiet links,
-            not buttons — they are navigation, they must work before hydration,
-            and they belong at the end of the page rather than in the header,
-            because a privacy-deletion link in the header reads as a threat. */}
-        <nav className="footer-links" aria-label={L["footer.links"]}>
-          <a href="/delete-my-data">{L["footer.delete"]}</a>
-          <span aria-hidden="true">·</span>
-          {/* The accessible name carries the destination, not just "Admin":
-              the header already has a tab called "Assistant", and a test (and
-              a person) asking for a link by name should never have to guess
-              which of two links matched. */}
-          <a href="/admin">{L["footer.admin"]}</a>
-        </nav>
-      </div>
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        items={commands}
+        recent={["action:new-chat"]}
+      />
+
+      <SettingsSheet
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        locale={locale}
+        locales={LOCALES}
+        onLocale={(id) => setLocale(id as (typeof LOCALES)[number]["id"])}
+        labels={{
+          title: "Settings",
+          theme: "Theme",
+          size: "Text size",
+          motion: "Motion",
+          language: "Language",
+          close: "Done",
+        }}
+      />
     </div>
   );
 }

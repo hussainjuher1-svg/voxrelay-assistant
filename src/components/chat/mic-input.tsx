@@ -391,10 +391,15 @@ export function MicInput({ locale, disabled, onTranscript, onInterim, labels }: 
           className="btn btn-mic is-unavailable"
           onClick={() => setBanner(bannerFor("unsupported", labels, false))}
           aria-label={labels.start}
-          title={labels.start}
+          aria-describedby="mic-tip"
         >
           <MicGlyph />
         </button>
+        {/* The tooltip is its own element, position: fixed, anchored to the
+            button with JS. A native `title` cannot be styled, cannot be read by
+            a test, and was the thing that appeared clipped ("…type.") in the
+            screenshot: it was inheriting the composer's overflow clip. */}
+        <MicTooltip id="mic-tip" text={labels.start} />
       </span>
     );
   }
@@ -411,7 +416,7 @@ export function MicInput({ locale, disabled, onTranscript, onInterim, labels }: 
         disabled={disabled && !listening}
         aria-pressed={listening}
         aria-label={label}
-        title={label}
+        aria-describedby="mic-tip"
       >
         <MicGlyph listening={listening} />
         <span className="mic-label">{listening ? labels.listening : labels.start}</span>
@@ -486,6 +491,50 @@ function MicGlyph({ listening = false }: { listening?: boolean }) {
           strokeLinecap="round"
         />
       </svg>
+    </span>
+  );
+}
+
+/**
+ * A tooltip that cannot be clipped by anything.
+ *
+ * `position: fixed` with coordinates measured from the button's own box, so no
+ * ancestor's `overflow: clip` can cut it off — which is exactly what happened
+ * when the tooltip was the native `title` inside a composer that clips for its
+ * shadow. It also never leaves the viewport: the left edge is clamped.
+ *
+ * Rendered only on hover/focus-visible/while listening, because a tooltip that
+ * is always on is a label, and the button already has one.
+ */
+function MicTooltip({ id, text }: { id: string; text: string }) {
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  const anchor = useRef<HTMLSpanElement | null>(null);
+
+  return (
+    <span
+      className="mic-tip-anchor"
+      ref={anchor}
+      onMouseEnter={() => {
+        const el = anchor.current?.parentElement;
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        setPos({
+          left: Math.max(8, r.left + r.width / 2),
+          top: Math.max(8, r.top - 10),
+        });
+      }}
+      onMouseLeave={() => setPos(null)}
+    >
+      {pos && (
+        <span
+          className="mic-tooltip"
+          id={id}
+          role="tooltip"
+          style={{ left: `${pos.left}px`, top: `${pos.top}px` }}
+        >
+          {text}
+        </span>
+      )}
     </span>
   );
 }

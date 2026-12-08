@@ -1,0 +1,425 @@
+/**
+ * VoxRelay design tokens — the single source of truth.
+ *
+ * Nothing in a component may hard-code a colour, radius, shadow, duration or
+ * font size. If a value is used twice it belongs here; if it is used once and
+ * it is a *design decision* (a specific shadow, a specific easing) it also
+ * belongs here, because the next person needs to find it.
+ *
+ * Themes are applied by `data-theme` on <html>:
+ *   [data-theme="light"]        warm paper (default)
+ *   [data-theme="dark"]         warm, never blue-black
+ *   [data-theme="high-contrast"] paper/ink at maximum separation, no blur
+ * plus a `data-text-size` (sm|md|lg) and a `data-motion` (full|reduced) hook.
+ *
+ * Contrast: every pairing used for text is listed in docs/design/identity.md
+ * with its measured ratio. The checker is scripts/check-contrast.ts.
+ */
+
+/* ------------------------------------------------------------------ */
+/* 1. Colours — light (warm paper)                                     */
+/* ------------------------------------------------------------------ */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* paper: warm, never grey. 0 = raised, 1 = page, 2 = sunken, 3 = dense */
+  --paper-0: #fbf9f3;
+  --paper-1: #f4f0e6;
+  --paper-2: #eae4d6;
+  --paper-3: #ded6c4;
+
+  /* ink: warm black, not #000 */
+  --ink-0: #1f1b16;
+  --ink-1: #433d34;
+  --ink-2: #5e574c;
+  --ink-3: #6f6759; /* was #8B8374: 3.3:1, too light for 13px timestamps */
+
+  /* clay — the one signature accent, reserved for human action */
+  --clay-50: #fbf0ea;
+  --clay-100: #f1ddd2;
+  --clay-200: #e6c4b2;
+  --clay-300: #d9a48a;
+  --clay-400: #ce8465;
+  --clay-500: #b5552f; /* the A/B choice: white on #C4623E is 3.92:1 and
+                          * fails AA for a 14-16px button label; this is 4.71:1 */
+  --clay-600: #9c4827;
+  --clay-700: #8f4229;
+  --clay-800: #6b3220;
+  --clay-900: #462116;
+
+  /* sage — quiet second accent: sources, term cards, success */
+  --sage-100: #e6eae2;
+  --sage-200: #ccd4c5;
+  --sage-300: #a9b5a1;
+  --sage-400: #8b9a83;
+  --sage-500: #6f7f6a;
+  --sage-600: #5f6e5b;
+  --sage-700: #53604f;
+  --sage-800: #3f4a3c;
+
+  /* semantic */
+  --ochre-500: #8f5e14; /* was #B7791F: 3.2:1 on paper, fails AA for text */
+  --ochre-100: #f8eeda;
+  --brick-500: #b3402f;
+  --brick-100: #f6e2de;
+  --brick-700: #8c2f22;
+
+  /* semantic aliases — components use THESE, never the scales above */
+  --bg: var(--paper-1);
+  --surface: var(--paper-0);
+  --surface-sunken: var(--paper-2);
+  --surface-hover: var(--paper-2);
+  --surface-selected: var(--clay-100);
+
+  --text: var(--ink-0);
+  --text-body: var(--ink-1);
+  --text-secondary: var(--ink-2);
+  --text-muted: var(--ink-3);
+  --text-on-accent: #fffaf6;
+
+  --accent: var(--clay-500);
+  --accent-hover: var(--clay-600);
+  --accent-active: var(--clay-700);
+  /* the accent as a *link* needs one more step of darkness for 16px AA */
+  --link: var(--clay-700);
+  --link-hover: var(--clay-800);
+  --accent-tint: var(--clay-100);
+  --accent-tint-strong: var(--clay-200);
+  --focus-ring: var(--clay-500);
+
+  --source: var(--sage-700);
+  --source-bg: var(--sage-100);
+  --source-border: var(--sage-300);
+
+  --success: var(--sage-700);
+  --warning: var(--ochre-500);
+  --warning-bg: var(--ochre-100);
+  --danger: var(--brick-500);
+  --danger-bg: var(--brick-100);
+
+  --border: rgb(31 27 22 / 0.1);
+  --border-strong: rgb(31 27 22 / 0.16);
+  --border-subtle: rgb(31 27 22 / 0.06);
+
+  /* grain + wash */
+  --grain-opacity: 0.035;
+  --hero-wash: radial-gradient(
+    120% 90% at 50% -10%,
+    rgb(196 98 62 / 0.1) 0%,
+    rgb(196 98 62 / 0.04) 38%,
+    transparent 70%
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* 2. Colours — dark (equal warmth, never blue-black)                  */
+/* ------------------------------------------------------------------ */
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --paper-0: #2b2723;
+  --paper-1: #1c1a17;
+  --paper-2: #26231f;
+  --paper-3: #33302a;
+
+  --ink-0: #ece6da;
+  --ink-1: #d8d0c2;
+  --ink-2: #b3a997;
+  --ink-3: #948a7c; /* was #8A8073: 4.48:1, just under AA */
+
+  /* the accent lifts and desaturates slightly: #C4623E on #1C1A17 is 3.1:1,
+   * which fails for text, while #E07A55 reaches 5.9:1 */
+  --clay-100: #3a2a22;
+  --clay-200: #4d3529;
+  --clay-300: #7a4f3b;
+  --clay-400: #e07a55;
+  --clay-500: #e07a55;
+  --clay-600: #e88e6d;
+  --clay-700: #f0a487;
+
+  --sage-100: #242a22;
+  --sage-300: #3f4a3c;
+  --sage-500: #8b9a83;
+  --sage-700: #b6c2ae;
+
+  --ochre-500: #e0a94f;
+  --ochre-100: #33280f;
+  --brick-500: #e0705c;
+  --brick-100: #3a1f1a;
+
+  --bg: var(--paper-1);
+  --surface: var(--paper-0);
+  --surface-sunken: var(--paper-2);
+  --surface-hover: var(--paper-3);
+  --surface-selected: var(--clay-100);
+
+  --text: var(--ink-0);
+  --text-body: var(--ink-1);
+  --text-secondary: var(--ink-2);
+  --text-muted: var(--ink-3);
+  --text-on-accent: #1c1210;
+
+  --accent: var(--clay-500);
+  --accent-hover: var(--clay-600);
+  --accent-active: var(--clay-700);
+  --link: var(--clay-600);
+  --link-hover: var(--clay-700);
+  --accent-tint: var(--clay-100);
+  --accent-tint-strong: var(--clay-200);
+  --focus-ring: var(--clay-500);
+
+  --source: var(--sage-700);
+  --source-bg: var(--sage-100);
+  --source-border: var(--sage-300);
+
+  --success: var(--sage-500);
+  --warning: var(--ochre-500);
+  --warning-bg: var(--ochre-100);
+  --danger: var(--brick-500);
+  --danger-bg: var(--brick-100);
+
+  --border: rgb(244 240 230 / 0.12);
+  --border-strong: rgb(244 240 230 / 0.2);
+  --border-subtle: rgb(244 240 230 / 0.07);
+
+  --grain-opacity: 0.05;
+  --hero-wash: radial-gradient(
+    120% 90% at 50% -10%,
+    rgb(224 122 85 / 0.14) 0%,
+    rgb(224 122 85 / 0.05) 38%,
+    transparent 70%
+  );
+  /* shadows must be darker than the page, not lighter */
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4), 0 2px 6px rgb(0 0 0 / 0.3);
+  --shadow-2: 0 2px 6px rgb(0 0 0 / 0.45), 0 8px 20px rgb(0 0 0 / 0.35);
+  --shadow-3: 0 6px 16px rgb(0 0 0 / 0.5), 0 20px 48px rgb(0 0 0 / 0.4);
+}
+
+/* ------------------------------------------------------------------ */
+/* 3. Colours — high contrast                                          */
+/* ------------------------------------------------------------------ */
+
+[data-theme="high-contrast"] {
+  color-scheme: light;
+
+  --paper-0: #ffffff;
+  --paper-1: #ffffff;
+  --paper-2: #f2f0ea;
+  --paper-3: #dedad0;
+
+  --ink-0: #12100d;
+  --ink-1: #12100d;
+  --ink-2: #2e2a24;
+  --ink-3: #46403a;
+
+  --clay-100: #ffffff;
+  --clay-200: #f0cab8;
+  --clay-300: #d9a48a;
+  --clay-400: #b5552f;
+  --clay-500: #a84a27;
+  --clay-600: #8f3f20;
+  --clay-700: #7a351a;
+
+  --sage-100: #ffffff;
+  --sage-300: #6f7f6a;
+  --sage-500: #4a5745;
+  --sage-700: #33402f;
+
+  --ochre-500: #7a5210;
+  --ochre-100: #fff8ea;
+  --brick-500: #9c2f20;
+  --brick-100: #fff1ee;
+
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-sunken: var(--paper-2);
+  --surface-hover: var(--paper-2);
+  --surface-selected: var(--paper-2);
+
+  --text: var(--ink-0);
+  --text-body: var(--ink-0);
+  --text-secondary: var(--ink-2);
+  --text-muted: var(--ink-3);
+  --text-on-accent: #ffffff;
+
+  --accent: var(--clay-500);
+  --accent-hover: var(--clay-600);
+  --accent-active: var(--clay-700);
+  --link: var(--clay-700);
+  --link-hover: var(--clay-800, #5e2813);
+  --accent-tint: #ffffff;
+  --accent-tint-strong: #f0cab8;
+  --focus-ring: #12100d;
+
+  --source: var(--sage-700);
+  --source-bg: #ffffff;
+  --source-border: var(--sage-500);
+
+  --success: var(--sage-700);
+  --warning: var(--ochre-500);
+  --warning-bg: var(--ochre-100);
+  --danger: var(--brick-500);
+  --danger-bg: var(--brick-100);
+
+  --border: rgb(18 16 13 / 0.4);
+  --border-strong: rgb(18 16 13 / 0.7);
+  --border-subtle: rgb(18 16 13 / 0.24);
+
+  /* outlines instead of soft shadows: a shadow carries no information here */
+  --shadow-1: 0 0 0 1px rgb(18 16 13 / 0.45);
+  --shadow-2: 0 0 0 1.5px rgb(18 16 13 / 0.6);
+  --shadow-3: 0 0 0 2px rgb(18 16 13 / 0.8);
+
+  --grain-opacity: 0;
+  --hero-wash: none;
+  --backdrop-blur: 0px;
+}
+
+/* ------------------------------------------------------------------ */
+/* 4. Typography                                                       */
+/* ------------------------------------------------------------------ */
+
+:root {
+  --font-ui: var(--font-sans, "Inter Variable", -apple-system, system-ui, sans-serif);
+  --font-display: var(--font-serif, "Newsreader Variable", Georgia, serif);
+  --font-bn: var(--font-bengali, "Hind Siliguri", system-ui, sans-serif);
+  --font-bn-display: var(--font-bengali-serif, "Noto Serif Bengali", Georgia, serif);
+  --font-ar: var(--font-arabic, "Noto Naskh Arabic", serif);
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
+
+  /* fluid scale — every step is a clamp, so nothing jumps at a breakpoint */
+  --fs-hero: clamp(2.125rem, 1.45rem + 2.9vw, 3.5rem);
+  --fs-h1: clamp(1.625rem, 1.35rem + 1.2vw, 2.125rem);
+  --fs-h2: clamp(1.25rem, 1.13rem + 0.5vw, 1.5rem);
+  --fs-h3: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
+  --fs-lead: 1.0625rem;   /* 17px reply body */
+  --fs-body: 1rem;        /* 16px UI */
+  --fs-sm: 0.875rem;      /* 14px */
+  --fs-xs: 0.8125rem;     /* 13px */
+  --fs-2xs: 0.75rem;      /* 12px, badges only */
+
+  --lh-tight: 1.15;
+  --lh-snug: 1.35;
+  --lh-body: 1.6;
+  --lh-bn: 1.85;          /* Bengali needs more room than Latin */
+
+  --measure: 65ch;        /* reply measure */
+  --measure-wide: 72ch;
+
+  --tracking-tight: -0.015em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.04em;
+
+  --wght-serif: 500;
+  --wght-serif-hero: 400;
+  --wght-sans: 400;
+  --wght-medium: 500;
+  --wght-semibold: 600;
+}
+
+/* Text size preference (settings sheet) scales the REM base, so every clamp
+ * and every ch measure follows without a single component knowing. */
+[data-text-size="sm"] { font-size: 15px; }
+[data-text-size="md"] { font-size: 16px; }
+[data-text-size="lg"] { font-size: 18px; }
+
+/* ------------------------------------------------------------------ */
+/* 5. Space, radii, shadows, blur                                      */
+/* ------------------------------------------------------------------ */
+
+:root {
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.25rem;
+  --sp-6: 1.5rem;
+  --sp-8: 2rem;
+  --sp-10: 2.5rem;
+  --sp-12: 3rem;
+  --sp-16: 4rem;
+  --sp-20: 5rem;
+
+  --r-xs: 6px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 20px;
+  --r-2xl: 24px;
+  --r-3xl: 28px;
+  --r-pill: 999px;
+
+  /* layered, warm, low — three steps only, and each means something */
+  --shadow-1: 0 1px 2px rgb(31 27 22 / 0.06), 0 2px 6px rgb(31 27 22 / 0.05);
+  --shadow-2: 0 2px 6px rgb(31 27 22 / 0.07), 0 8px 20px rgb(31 27 22 / 0.06);
+  --shadow-3: 0 6px 16px rgb(31 27 22 / 0.09), 0 20px 48px rgb(31 27 22 / 0.08);
+
+  --backdrop-blur: 12px;
+  --grain-size: 180px;
+}
+
+/* ------------------------------------------------------------------ */
+/* 6. Motion                                                           */
+/* ------------------------------------------------------------------ */
+
+:root {
+  --dur-instant: 60ms;
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+  --dur-slower: 520ms;
+  --dur-ambient: 24s;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --ease-linear: linear;
+
+  --lift: -2px;
+  --press: 0.98;
+  --stagger: 45ms;
+}
+
+/* Reduced motion: the user's setting, or the OS, or the app's own toggle.
+ * One place turns every duration to ~0 and removes transforms. Components do
+ * not each need to ask. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-instant: 1ms;
+    --dur-fast: 1ms;
+    --dur-base: 1ms;
+    --dur-slow: 1ms;
+    --dur-slower: 1ms;
+    --stagger: 0ms;
+    --lift: 0;
+    --press: 1;
+  }
+}
+
+[data-motion="reduced"] {
+  --dur-instant: 1ms;
+  --dur-fast: 1ms;
+  --dur-base: 1ms;
+  --dur-slow: 1ms;
+  --dur-slower: 1ms;
+  --stagger: 0ms;
+  --lift: 0;
+  --press: 1;
+  --dur-ambient: 0s;
+}
+
+/* ------------------------------------------------------------------ */
+/* 7. Layout                                                           */
+/* ------------------------------------------------------------------ */
+
+:root {
+  --shell-max: 46rem;      /* chat column */
+  --shell-max-wide: 60rem;
+  --rail-w: 17rem;         /* desktop history rail */
+  --header-h: 3.5rem;
+  --tap: 44px;             /* minimum touch target */
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}

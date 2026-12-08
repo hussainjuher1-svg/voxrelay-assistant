@@ -1,174 +1,112 @@
 /* ============================================================
-   VoxRelay Assistant — design tokens + chat surface (Phase UI)
-   One styling system: every value below comes from :root tokens.
-   Light: warm paper. Dark: warm charcoal. Both keep WCAG AA.
+   VoxRelay Assistant — surface styles
+
+   UI-3: COLOUR, TYPE, SPACE, RADIUS, SHADOW AND MOTION TOKENS NOW LIVE IN
+   src/styles/tokens.css — that file is the single source of truth and the
+   only place a value should ever be added.
+
+   The block below is a COMPATIBILITY LAYER. Rounds R12/R13 wrote ~700 rules
+   against names like --ink-soft and --muted; renaming them all in one pass
+   would be a large, unreviewable diff for no pixel of benefit. So the old
+   names are kept as aliases pointing at the new tokens, which means:
+     * every existing rule picks up the new palette automatically,
+     * a component can still be written against the old names without drama,
+     * deleting this block later is a one-line experiment, not a refactor.
+   New code should use the semantic names (--text, --text-secondary, --accent,
+   --surface, --border) documented in docs/design/identity.md.
    ============================================================ */
 
+@import "../styles/tokens.css";
+
+/* --- compatibility aliases (see the note above) ------------------------- */
 :root {
-  /* --- color (light: warm paper) --- */
-  --bg: #f6f1e7;
-  --surface: #fffdf8;
-  --surface-2: #f1eadd;
-  --ink: #2b2622;
-  --ink-soft: #554d44;
-  --muted: #6b6157;
-  --accent: #ad4a24;
-  --accent-strong: #963f1e;
-  --accent-tint: #f3ddd0;
-  --accent-ink: #fff8f3;
-  --border: #e7ddcd;
-  --chip: #efe6d8;
-  --chip-hover: #e7dbc8;
-  --danger: #a63229;
-  --danger-soft: #f8e5e2;
-  --danger-border: #eec4be;
-  --ok: #3e7a4e;
-  --focus: #ad4a24;
+  --surface-2: var(--surface-sunken);
+  --ink: var(--text);
+  --ink-soft: var(--text-secondary);
+  --muted: var(--text-muted);
+  --accent-strong: var(--accent-hover);
+  --accent-ink: var(--text-on-accent);
+  --chip: var(--surface-sunken);
+  --chip-hover: var(--surface-hover);
+  --danger-soft: var(--danger-bg);
+  --danger-border: color-mix(in srgb, var(--danger) 34%, transparent);
+  --ok: var(--success);
+  --focus: var(--focus-ring);
 
-  /* --- R13: semantic tone system ---
-   *
-   * Four states, each with ink / tint / border / accent, so a component never
-   * hard-codes a colour. The mapping is the product's own contract:
-   *
-   *   approved  emerald/teal  a confirmed language, an approved policy answer,
-   *                           a glossary term locked as written
-   *   quoted    blue/indigo   an imported or general-information source
-   *                           (MedlinePlus, a quoted passage)
-   *   risk      amber/red     a clinical refusal, an emergency, or a clause
-   *                           needing human sign-off: dose, negation, consent
-   *   unverified neutral slate an honest abstain, a missing topic, a term the
-   *                           extractor would not guess at
-   *
-   * Colour is never the only signal: every component that uses these also
-   * carries a label, an icon or a border style, because a reader who cannot
-   * separate amber from emerald still has to be able to tell a signed clause
-   * from an unsigned one.
-   */
-  --tone-approved-ink: #1f6b52;
-  --tone-approved-tint: #e4f3ec;
-  --tone-approved-border: #a9d5c3;
-  --tone-quoted-ink: #2b4a8c;
-  --tone-quoted-tint: #e7eefb;
-  --tone-quoted-border: #b6c9ea;
-  --tone-risk-ink: #8f3410;
-  --tone-risk-tint: #fdece1;
-  --tone-risk-border: #efc3a6;
-  --tone-unverified-ink: #5a554d;
-  --tone-unverified-tint: #efece6;
-  --tone-unverified-border: #d5cfc4;
-  --shadow-ink: 58, 44, 32; /* rgb triplet for shadow colors */
-  --card-hi: rgba(255, 255, 255, 0.65);
-  --grain-opacity: 0.045;
-  color-scheme: light;
+  /* spacing: the old scale was denser; keep its numbers as aliases */
+  --sp-5: 1.25rem;
+  --sp-6: 1.5rem;
+  --sp-7: 3rem;
+  --sp-8: 4rem;
 
-  /* --- radii --- */
+  /* radii: the brief asks for 16-28px on surfaces; these are the old names */
   --r-sm: 10px;
   --r-md: 16px;
   --r-lg: 22px;
   --r-xl: 24px;
-  --r-pill: 999px;
 
-  /* --- shadows (layered soft, no hard borders) --- */
-  --shadow-1: 0 1px 2px rgba(var(--shadow-ink), 0.05),
-    0 2px 8px rgba(var(--shadow-ink), 0.05);
-  --shadow-2: 0 2px 4px rgba(var(--shadow-ink), 0.06),
-    0 10px 28px rgba(var(--shadow-ink), 0.09);
-  --shadow-lift: 0 6px 14px rgba(var(--shadow-ink), 0.12),
-    0 14px 34px rgba(var(--shadow-ink), 0.1);
+  /* type aliases */
+  --fs-display: var(--fs-h1);
+  --fs-md: 1.125rem;
+  --fs-lg: 1.375rem;
+
+  /* motion aliases */
+  --dur: var(--dur-base);
+  --ease: var(--ease-out);
+
+  /* shadows: the old names, resolved from the new elevation system */
+  --shadow-lift: var(--shadow-3);
   --shadow-inset: inset 0 1px 0 var(--card-hi);
+  --card-hi: rgb(255 255 255 / 0.65);
 
-  /* --- spacing scale --- */
-  --sp-1: 4px;
-  --sp-2: 8px;
-  --sp-3: 12px;
-  --sp-4: 16px;
-  --sp-5: 24px;
-  --sp-6: 32px;
-  --sp-7: 48px;
-  --sp-8: 64px;
-  /* minimum comfortable target (WCAG 2.5.8 is 24px; 44 is the touch spec) */
-  --tap: 44px;
-
-  /* --- type scale --- */
-  --fs-xs: 12.5px;
-  --fs-sm: 14px;
-  --fs-body: 16.5px;
-  --fs-md: 18px;
-  --fs-lg: 22px;
-  --fs-display: clamp(1.5rem, 4vw, 1.9rem);
-  --lh-body: 1.6;
-  --measure: 65ch;
-
-  /* --- motion --- */
-  --dur-fast: 120ms;
-  --dur: 200ms;
-  --dur-slow: 320ms;
-  --stagger: 60ms;
-  --ease: cubic-bezier(0.25, 0.7, 0.3, 1);
-  --ease-spring: cubic-bezier(0.34, 1.35, 0.5, 1);
-
-  /* --- fonts ---
-   R12: the three faces are no longer downloaded at build time (a build box
-   without outbound access must still build). To self-host, drop the OFL woff2
-   files in `public/fonts/` and uncomment the block at the end of this file;
-   until then the stacks below resolve by family name and then fall back.
-   The layout sets --font-sans, --font-serif and --font-bengali inline on
-   <html>.
-   Those names must NOT be redeclared here: :root and the generated font class
-   have the same specificity, so a later declaration silently wins and the
-   self-hosted faces never get used (that is exactly what was happening before
-   UI-2 — the page rendered in the system stack). Compose the final stacks under
-   our own names instead, with the injected family first and a script-capable
-   fallback after it. */
-  --ui-sans: var(--font-sans, -apple-system), var(--font-bengali, "Noto Sans Bengali"),
-    "Segoe UI", Roboto, "Noto Sans", "Noto Sans Arabic", Helvetica, Arial, sans-serif;
-  --ui-serif: var(--font-serif, Georgia), "Noto Serif Bengali", Georgia,
-    "Times New Roman", serif;
-  --ui-bengali: var(--font-bengali, "Noto Sans Bengali"), "Hind Siliguri",
-    "Noto Sans", sans-serif;
+  /* tone tokens (R13) now derive from the semantic set so a theme change
+   * updates them too, instead of needing a second parallel table */
+  --tone-approved-ink: var(--success);
+  --tone-approved-tint: var(--source-bg);
+  --tone-approved-border: var(--source-border);
+  --tone-quoted-ink: var(--source);
+  --tone-quoted-tint: var(--source-bg);
+  --tone-quoted-border: var(--source-border);
+  --tone-risk-ink: var(--danger);
+  --tone-risk-tint: var(--danger-bg);
+  --tone-risk-border: color-mix(in srgb, var(--danger) 34%, transparent);
+  --tone-unverified-ink: var(--text-muted);
+  --tone-unverified-tint: var(--surface-sunken);
+  --tone-unverified-border: var(--border);
+  --shadow-ink: 58, 44, 32;
 }
 
+/* the old dark block would otherwise re-declare tokens and win at equal
+ * specificity; the theme is now owned entirely by tokens.css */
 [data-theme="dark"] {
-  --bg: #211d1a;
-  --surface: #2a2521;
-  --surface-2: #332d28;
-  --ink: #f0e9df;
-  --ink-soft: #d6cabb;
-  --muted: #a89c8d;
-  --accent: #e07a4f;
-  --accent-strong: #ef8d63;
-  --accent-tint: #43302a;
-  --accent-ink: #241512;
-  --border: #3d362f;
-  --chip: #352e28;
-  --chip-hover: #413a32;
-  --danger: #e08a80;
-  --danger-soft: #402523;
-  --danger-border: #5e3733;
-  --ok: #8fc79d;
-  --focus: #e07a4f;
-
-  --tone-approved-ink: #8fd8bb;
-  --tone-approved-tint: #1d3830;
-  --tone-approved-border: #2f5a4a;
-  --tone-quoted-ink: #a8c2f0;
-  --tone-quoted-tint: #1f2a3d;
-  --tone-quoted-border: #33476b;
-  --tone-risk-ink: #f0b08b;
-  --tone-risk-tint: #3d2620;
-  --tone-risk-border: #6b3d2c;
-  --tone-unverified-ink: #c4bcb0;
-  --tone-unverified-tint: #2f2a25;
-  --tone-unverified-border: #4a423a;
+  --card-hi: rgb(255 255 255 / 0.05);
   --shadow-ink: 0, 0, 0;
-  --card-hi: rgba(255, 255, 255, 0.05);
-  --grain-opacity: 0.05;
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.25), 0 2px 8px rgba(0, 0, 0, 0.22);
-  --shadow-2: 0 2px 4px rgba(0, 0, 0, 0.3), 0 10px 28px rgba(0, 0, 0, 0.32);
-  --shadow-lift: 0 6px 14px rgba(0, 0, 0, 0.38),
-    0 14px 34px rgba(0, 0, 0, 0.34);
-  color-scheme: dark;
+  --tone-approved-ink: var(--success);
+  --tone-approved-tint: var(--source-bg);
+  --tone-approved-border: var(--source-border);
+  --tone-quoted-ink: var(--source);
+  --tone-quoted-tint: var(--source-bg);
+  --tone-quoted-border: var(--source-border);
+  --tone-risk-ink: var(--danger);
+  --tone-risk-tint: var(--danger-bg);
+  --tone-risk-border: color-mix(in srgb, var(--danger) 34%, transparent);
+  --tone-unverified-ink: var(--text-muted);
+  --tone-unverified-tint: var(--surface-sunken);
+  --tone-unverified-border: var(--border);
 }
+
+/* the app used --ui-* names for the font stacks */
+:root {
+  --ui-sans: var(--font-ui);
+  --ui-serif: var(--font-display);
+  --ui-bengali: var(--font-bn);
+}
+
+/* (the colour, spacing, radius, type and motion scales moved to tokens.css;
+   the compatibility aliases above are what the R12/R13 rules consume) */
+
+
+
 
 /* ---------- reset / base ---------- */
 
@@ -1013,6 +951,98 @@ select {
   background: transparent;
 }
 
+/* BUG 0c: the notice is two lines by construction. Each line is its own span so
+ * a narrow viewport wraps text, not sentences — and the second line may never be
+ * hidden behind an ellipsis, because it is the safety instruction. */
+.footer-notice-line {
+  display: block;
+  text-wrap: pretty;
+}
+
+/* The Privacy disclosure. A native <details>: keyboard and screen-reader
+ * behaviour we do not have to write, and it works before hydration. Muted at
+ * rest so it does not compete with the composer, full contrast when open. */
+.footer-privacy {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  text-align: start;
+}
+
+.footer-privacy > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 2px var(--sp-4);
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--r-sm);
+  /* the marker is replaced by our own chevron so it mirrors in RTL */
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+}
+
+.footer-privacy > summary::-webkit-details-marker { display: none; }
+
+.footer-privacy > summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-block-start: -2px;
+  border-inline-end: 1.5px solid currentColor;
+  border-block-end: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.footer-privacy[open] > summary::after { transform: rotate(225deg); }
+
+.footer-privacy > summary:hover { color: var(--ink-soft); }
+
+.footer-privacy > summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+  color: var(--ink-soft);
+}
+
+.footer-privacy > ul {
+  margin: var(--sp-2) auto 0;
+  padding: 0;
+  max-width: 52ch;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.footer-privacy > ul li {
+  position: relative;
+  padding-inline-start: 14px;
+}
+
+.footer-privacy > ul li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0.62em;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+
+.footer-privacy a {
+  color: var(--link);
+  text-underline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-privacy > summary::after { transition: none; }
+}
+
 /* R13: the footer links. In flow, under the notice, so they can never overlap
  * the floating "jump to latest" pill or the mic banner. They are deliberately
  * quiet: small, muted, no underline until hover or keyboard focus. */
@@ -1345,8 +1375,8 @@ select {
   color: var(--ok);
 }
 .badge-processing {
-  background: color-mix(in srgb, #d9a514 20%, var(--surface));
-  color: color-mix(in srgb, #d9a514 70%, var(--ink));
+  background: color-mix(in srgb, var(--warning) 20%, var(--surface));
+  color: color-mix(in srgb, var(--warning) 70%, var(--ink));
 }
 .badge-failed {
   background: var(--danger-soft);
@@ -2820,18 +2850,20 @@ a.brand .chat-title {
   background: color-mix(in srgb, var(--surface-2) 70%, transparent);
   min-width: 0;
   max-width: 100%;
-  /* the row must not grow: a narrow window scrolls the tabs instead */
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.seg-nav::-webkit-scrollbar {
-  display: none;
+  /* No scrolling. See the header contract in site-header.tsx: a silently
+   * scrollable nav is how "Assistant" lost its first letter and "Live notes"
+   * its last one on a 1280px window. A tab that cannot be shown in full gets
+   * room made for it by shrinking something else. */
+  overflow: visible;
+  flex-shrink: 1;
 }
 
 .seg-tab {
   display: inline-flex;
   align-items: center;
+  /* shrink the padding before the text: an ellipsised tab is a broken tab */
+  flex: 0 1 auto;
+  min-width: 0;
   min-height: 32px;
   padding: 0 14px;
   border-radius: var(--r-pill);
@@ -2874,12 +2906,53 @@ a.brand .chat-title {
   flex-wrap: nowrap;
 }
 
-/* Narrow: drop the tab labels' padding, then hide the brand word. */
-@media (max-width: 860px) {
+/* Narrower: give the tabs room by tightening the row, not by clipping them.
+ * The order of surrender is: search label, human label, tab padding, brand word. */
+@media (max-width: 1100px) {
+  .seg-tab { padding: 0 11px; }
+  .site-header, .chat-header { gap: var(--sp-2); }
+}
+
+@media (max-width: 940px) {
   .seg-tab {
-    padding: 0 10px;
+    padding: 0 9px;
     font-size: var(--fs-xs);
   }
+}
+
+/* Below 720px the short tab labels take over. Measured: the row needs ~670px
+ * with the long labels and ~500px with the short ones, so this is the width at
+ * which the switch actually buys something rather than being decorative. */
+.seg-tab-short { display: none; }
+
+@media (max-width: 720px) {
+  .seg-tab-long { display: none; }
+  .seg-tab-short { display: inline; }
+  .seg-tab { padding: 0 10px; }
+}
+
+/* 360-480px: one row cannot hold brand + three tabs + three controls without
+ * someone losing a letter (measured: ~376px of content in a 360px row even with
+ * the short labels). So the header becomes TWO rows rather than a clipped one:
+ * brand and controls on top, tabs centred underneath. A nav that is visible on
+ * its own line beats a nav that fits by being wrong. */
+@media (max-width: 480px) {
+  .site-header,
+  .chat-header {
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      "brand actions"
+      "nav   nav";
+    row-gap: 6px;
+    padding-block: 8px;
+  }
+  a.brand { grid-area: brand; }
+  .seg-nav {
+    grid-area: nav;
+    justify-self: center;
+    max-width: 100%;
+  }
+  .header-actions { grid-area: actions; }
 }
 
 @media (max-width: 620px) {
@@ -3103,3 +3176,959 @@ a.brand .chat-title {
 .ws-restored {
   color: var(--tone-approved-ink);
 }
+
+/* ============================================================
+   UI-3 — HERO (first impression)
+   The greeting is the largest thing on the page; the composer is
+   the second; everything else is quiet support. Nothing else in
+   the product is allowed to compete with those two.
+   ============================================================ */
+
+.hero {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  place-items: start center;
+  /* Tightened from 9vh/--sp-20: at 1280x800 the old padding pushed the topic
+   * cards' second row and the entry points off the first screen, so the hero
+   * looked like a greeting with nothing under it. */
+  padding: clamp(var(--sp-6), 4.5vh, var(--sp-12)) var(--sp-4) var(--sp-6);
+  /* the page texture: grain on the background only, never behind text */
+  background-image: var(--hero-wash);
+  background-repeat: no-repeat;
+}
+
+.hero-wash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: var(--hero-wash);
+  /* very slow ambient drift; --dur-ambient is 0 under reduced motion, which
+     removes the animation entirely instead of merely freezing it */
+  animation: hero-drift var(--dur-ambient) var(--ease-in-out) infinite alternate;
+  opacity: 0.85;
+}
+
+@keyframes hero-drift {
+  from { transform: translate3d(-1.5%, -1%, 0) scale(1.02); }
+  to   { transform: translate3d(1.5%, 1%, 0) scale(1.04); }
+}
+
+.hero-inner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 44rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--sp-4);
+}
+
+.hero-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--text);
+  margin-bottom: var(--sp-2);
+  opacity: 0.9;
+}
+
+/* ---------- wordmark ---------- */
+
+.wordmark {
+  font-family: var(--font-display);
+  font-weight: var(--wght-serif);
+  letter-spacing: var(--tracking-tight);
+  font-optical-sizing: auto;
+  line-height: 1;
+}
+.wordmark-vox { color: var(--text); }
+.wordmark-relay { color: var(--accent); }
+.wordmark-sm { font-size: 1.0625rem; }
+.wordmark-md { font-size: 1.375rem; }
+.wordmark-lg { font-size: 1.875rem; }
+
+/* ---------- greeting ---------- */
+
+.hero-greeting {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--wght-serif-hero);
+  font-size: var(--fs-hero);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--text);
+  font-optical-sizing: auto;
+  text-wrap: balance;
+  /* a long greeting in Bengali needs the serif that actually has the glyphs */
+  max-width: 22ch;
+}
+
+.hero-greeting-line {
+  display: inline-block;
+  animation: hero-line-in var(--dur-slower) var(--ease-out) both;
+}
+
+.hero-greeting-placeholder {
+  /* reserve the line so nothing shifts when the real greeting arrives */
+  display: inline-block;
+  min-width: 12ch;
+}
+
+@keyframes hero-line-in {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.hero-value {
+  margin: 0;
+  max-width: 42ch;
+  color: var(--text-secondary);
+  font-size: var(--fs-lead);
+  line-height: var(--lh-body);
+  text-wrap: pretty;
+}
+
+/* ---------- sample badge ---------- */
+
+/* The fact strip under the value line. Sentence case, not a shouting pill:
+ * "74 languages · deterministic engine" is a claim, and claims are read. */
+.fact-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--fs-xs);
+  font-weight: var(--wght-medium);
+  letter-spacing: 0.01em;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.fact {
+  white-space: nowrap;
+}
+
+/* tabular numerals: the count changes between builds (languages get added),
+ * and a count that reflows the line when it gains a digit is a jitter. */
+.fact-num {
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  font-weight: var(--wght-semibold);
+}
+
+.fact-sep {
+  opacity: 0.5;
+  /* mirror-safe: a middot is direction-neutral but its spacing is not */
+  margin-inline: 1px;
+}
+
+/* The sample qualifier: small, attached, and removable by the same config flag
+ * that governed the old badge. */
+.fact-sample {
+  padding: 1px 7px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--warning) 12%, transparent);
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+
+/* kept for the design page's inventory; unused by the hero now */
+.sample-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 3px 10px 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
+  font-weight: var(--wght-medium);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  line-height: 1.4;
+}
+
+.sample-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--warning);
+}
+
+/* ---------- composer slot in the hero ---------- */
+
+.hero-composer {
+  width: 100%;
+  margin-top: var(--sp-2);
+  /* the hero's composer is a floating surface, so it gets the deeper shadow */
+  --composer-shadow: var(--shadow-3);
+}
+
+.hero-composer .composer-wrap {
+  position: static;
+  padding: 0;
+  background: none;
+  overflow: visible;
+}
+
+/* ---------- suggestion cards ---------- */
+
+.hero-suggestions {
+  width: 100%;
+  margin-top: var(--sp-6);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--sp-3);
+  text-align: start;
+}
+
+.suggestion-tile {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "icon title"
+    "icon hint";
+  column-gap: var(--sp-3);
+  row-gap: 2px;
+  align-items: start;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  /* stagger without layout jumps: transform/opacity only */
+  animation: tile-in var(--dur-slow) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+@keyframes tile-in {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.suggestion-tile:hover:not(:disabled) {
+  transform: translate3d(0, var(--lift), 0);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-2);
+}
+
+.suggestion-tile:active:not(:disabled) {
+  transform: scale(var(--press));
+}
+
+.suggestion-tile:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.suggestion-tile:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.suggestion-tile-icon {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-sm);
+  background: var(--accent-tint);
+  color: var(--accent-active);
+}
+
+.suggestion-tile-title {
+  grid-area: title;
+  font-size: var(--fs-sm);
+  font-weight: var(--wght-medium);
+  line-height: var(--lh-snug);
+  color: var(--text);
+  /* A card title WRAPS. It must never be ellipsised: "How do I book an int…"
+   * is a card that has failed at its only job. */
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.suggestion-tile-hint {
+  grid-area: hint;
+  font-size: var(--fs-xs);
+  line-height: var(--lh-snug);
+  color: var(--text-muted);
+}
+
+/* ---------- entry points ---------- */
+
+.hero-entries {
+  width: 100%;
+  margin-top: var(--sp-2);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2) var(--sp-4);
+}
+
+.entry-point {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.entry-point:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--surface-sunken);
+}
+
+.entry-point:active:not(:disabled) { transform: scale(var(--press)); }
+
+.entry-point:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.entry-point:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* ---------- responsive ---------- */
+
+@media (max-width: 640px) {
+  .hero {
+    padding-top: var(--sp-6);
+    align-content: start;
+  }
+  .hero-inner { gap: var(--sp-3); }
+  .hero-greeting { max-width: 18ch; }
+  /* One card per row on a phone. Two columns of ~170px forced every title onto
+   * three lines and hid the hint — a card too cramped to read is a card that
+   * has been replaced by a button without admitting it. Full-width rows keep
+   * the title on one or two lines and the 44px touch target intact. */
+  .hero-suggestions {
+    grid-template-columns: 1fr;
+    gap: var(--sp-2);
+  }
+  .suggestion-tile { padding: var(--sp-3) var(--sp-4); }
+  .hero-entries { gap: 2px var(--sp-2); }
+  .entry-point { font-size: var(--fs-xs); padding: 6px 8px; }
+}
+
+
+/* RTL: the hero grid is direction-agnostic, but the stagger and the icon
+   column must follow the text. */
+[dir="rtl"] .suggestion-tile {
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "title icon"
+    "hint icon";
+}
+
+/* ============================================================
+   UI-3 — SETTINGS SHEET
+   A modal that reads like a sheet of paper laid on the page:
+   same surface, same radius, one step of elevation.
+   ============================================================ */
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: var(--sp-4);
+  background: rgb(31 27 22 / 0.28);
+  backdrop-filter: blur(3px);
+  animation: fade-in var(--dur-fast) var(--ease-out);
+}
+
+@keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
+
+.settings-sheet {
+  width: min(30rem, 100%);
+  max-height: min(80vh, 40rem);
+  overflow-y: auto;
+  padding: var(--sp-5);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-3);
+  animation: sheet-in var(--dur-base) var(--ease-spring);
+}
+
+@keyframes sheet-in {
+  from { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.99); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-4);
+}
+
+.sheet-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-h2);
+  font-weight: var(--wght-serif);
+  letter-spacing: var(--tracking-tight);
+  color: var(--text);
+}
+
+.sheet-group {
+  margin: 0 0 var(--sp-4);
+  padding: 0;
+  border: 0;
+}
+
+.sheet-group legend,
+.sheet-legend {
+  display: block;
+  margin-bottom: var(--sp-2);
+  padding: 0;
+  font-size: var(--fs-xs);
+  font-weight: var(--wght-semibold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.sheet-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+}
+
+.sheet-options-row { grid-template-columns: repeat(3, 1fr); }
+
+.sheet-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap);
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text-body);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+/* The radio is visually hidden but still focusable and still a radio, so
+ * arrow keys move between options exactly as a user expects. */
+.sheet-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sheet-option:hover { border-color: var(--border-strong); }
+
+.sheet-option:has(input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.sheet-option.is-on {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  color: var(--accent-active);
+  font-weight: var(--wght-medium);
+}
+
+.sheet-option-icon { display: inline-grid; place-items: center; color: currentColor; }
+.sheet-check { margin-left: auto; color: var(--accent); }
+
+.sheet-sample { font-family: var(--font-display); line-height: 1; }
+.sheet-sample-sm { font-size: 0.9rem; }
+.sheet-sample-md { font-size: 1.15rem; }
+.sheet-sample-lg { font-size: 1.45rem; }
+
+.sheet-select {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+
+@media (max-width: 420px) {
+  .settings-sheet { padding: var(--sp-4); border-radius: var(--r-xl); }
+  .sheet-options, .sheet-options-row { grid-template-columns: 1fr 1fr; }
+}
+
+/* ============================================================
+   UI-3 — design inventory page (/design, dev only)
+   ============================================================ */
+
+.design-page {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--sp-8) var(--sp-4) var(--sp-16);
+  color: var(--text);
+}
+
+.design-head h1 {
+  font-family: var(--font-display);
+  font-size: var(--fs-h1);
+  font-weight: var(--wght-serif);
+  margin: var(--sp-4) 0 var(--sp-2);
+}
+
+.design-head p { color: var(--text-secondary); max-width: 60ch; }
+.design-head code { font-family: var(--font-mono); font-size: 0.9em; }
+.design-head figure {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  margin: var(--sp-6) 0;
+  padding: var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  width: fit-content;
+}
+.design-head figcaption { color: var(--text-muted); font-size: var(--fs-sm); }
+
+.design-theme {
+  margin-top: var(--sp-10);
+  padding: var(--sp-6);
+  border-radius: var(--r-2xl);
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.design-theme-title {
+  margin: 0 0 var(--sp-4);
+  font-family: var(--font-display);
+  font-size: var(--fs-h2);
+  font-weight: var(--wght-serif);
+  text-transform: capitalize;
+}
+
+.design-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--sp-3);
+}
+
+.design-swatch {
+  display: grid;
+  gap: 2px;
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+}
+
+.design-swatch-chip {
+  height: 2.5rem;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-strong);
+}
+
+.design-swatch code { font-family: var(--font-mono); color: var(--text); }
+.design-swatch small { color: var(--text-muted); line-height: 1.4; }
+
+.design-type { margin-top: var(--sp-6); display: grid; gap: var(--sp-3); }
+.design-type-row {
+  margin: 0;
+  line-height: var(--lh-tight);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.design-type-name {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--fs-2xs);
+  color: var(--text-muted);
+  margin-bottom: 4px;
+  letter-spacing: 0;
+}
+
+.design-components {
+  margin-top: var(--sp-6);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.design-banners { margin-top: var(--sp-4); }
+
+/* ============================================================
+   UI-3 — TOOLTIP
+   Fixed position, so no ancestor's overflow can clip it. This
+   is the bug from the screenshot: the Dictate tooltip rendered
+   as "…type." because it lived inside a clipping composer.
+   ============================================================ */
+
+.mic-tip-anchor {
+  display: inline-flex;
+  /* the anchor itself carries no box; the tooltip is positioned against the
+     button's own rect (measured in JS), not against this span */
+  position: static;
+}
+
+.mic-tooltip {
+  position: fixed;
+  z-index: 120;
+  transform: translate(-50%, -100%);
+  max-width: min(18rem, calc(100vw - 16px));
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  white-space: nowrap;
+  box-shadow: var(--shadow-2);
+  pointer-events: none;
+  animation: tip-in var(--dur-fast) var(--ease-out);
+}
+
+/* a small caret, drawn with a rotated square so it needs no extra element */
+.mic-tooltip::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  transform: rotate(45deg);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+@keyframes tip-in {
+  from { opacity: 0; transform: translate(-50%, calc(-100% - 2px)); }
+  to   { opacity: 1; transform: translate(-50%, -100%); }
+}
+
+/* On a touch screen there is no hover, and a tooltip that appears on tap and
+ * never leaves is worse than none: the button's aria-label carries the same
+ * words for assistive tech. */
+@media (hover: none) {
+  .mic-tooltip { display: none; }
+}
+
+/* ============================================================
+   UI-3 — COMMAND PALETTE (Ctrl/Cmd+K)
+   ============================================================ */
+
+.palette-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: start center;
+  padding: min(14vh, 7rem) var(--sp-4) var(--sp-4);
+  background: rgb(31 27 22 / 0.3);
+  backdrop-filter: blur(3px);
+  animation: fade-in var(--dur-fast) var(--ease-out);
+}
+
+.palette {
+  width: min(38rem, 100%);
+  max-height: min(70vh, 34rem);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-3);
+  animation: sheet-in var(--dur-base) var(--ease-out);
+}
+
+.palette-field {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.palette-field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-lead);
+  line-height: 1.4;
+}
+
+.palette-field input::placeholder { color: var(--text-muted); }
+
+.palette-kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-2xs);
+  line-height: 1.5;
+}
+
+.palette-list {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--sp-2);
+}
+
+.palette-group { margin-bottom: var(--sp-2); }
+
+.palette-group-label {
+  margin: var(--sp-2) var(--sp-2) 4px;
+  font-size: var(--fs-2xs);
+  font-weight: var(--wght-semibold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.palette-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: var(--tap);
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: start;
+  cursor: pointer;
+}
+
+.palette-item.is-active { background: var(--accent-tint); color: var(--accent-active); }
+
+.palette-item:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.palette-item-icon { display: grid; place-items: center; color: currentColor; opacity: 0.8; }
+.palette-item-title { min-width: 0; overflow-wrap: anywhere; }
+.palette-item-hint {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 40%;
+}
+
+.palette-empty { padding: var(--sp-6) var(--sp-4); text-align: center; }
+.palette-empty-title { margin: 0 0 4px; color: var(--text); font-weight: var(--wght-medium); }
+.palette-empty-hint { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+
+.palette-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4);
+  padding: 8px var(--sp-4);
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
+}
+
+.palette-foot span { display: inline-flex; align-items: center; gap: 4px; }
+
+@media (max-width: 560px) {
+  .palette-backdrop { padding-top: var(--sp-4); }
+  .palette-foot { display: none; }
+}
+
+/* the visible way into the command palette for people who never guess a
+ * shortcut: the word "Search", with the chord on a keyboard as a hint */
+.quiet-btn.search-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  /* icon-only: a fixed square keeps the three action buttons on one rhythm */
+  padding-inline: 8px;
+  min-width: 34px;
+  justify-content: center;
+}
+
+/* The shortcut is a hint, not a label: monospace, muted, inside a hairline. */
+.search-btn-kbd {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 1px 4px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+}
+
+/* Windows/Linux say Ctrl; the glyph follows the platform via :lang? no —
+ * a media query cannot see the OS, so the label is text that both reads fine. */
+[dir="rtl"] .search-btn-kbd { order: -1; }
+
+@media (max-width: 620px) {
+  /* On a phone there is no keyboard shortcut to advertise. */
+  .search-btn-kbd { display: none; }
+}
+
+/* ============================================================
+   UI-3 — SCRIPT SUPPORT (Bengali, Arabic/Urdu, RTL)
+   These are not decoration: a Bengali reply that clips its
+   ascenders is unreadable, and a mirrored Arabic layout that
+   keeps LTR padding looks broken to the reader we built it for.
+   ============================================================ */
+
+/* Bengali needs more vertical room than Latin at the same size: the glyphs have
+ * above- and below-baseline marks that collide at 1.6. Hind Siliguri is
+ * designed for it; Noto Serif Bengali carries the headings. */
+:lang(bn) {
+  font-family: var(--font-bn);
+  line-height: var(--lh-bn);
+  /* Bengali has no italic tradition worth faking, and a synthesised oblique
+   * moves the marks off the baseline. */
+  font-style: normal;
+}
+
+:lang(bn) h1,
+:lang(bn) h2,
+:lang(bn) .hero-greeting,
+:lang(bn) .welcome-title,
+:lang(bn) .answer-lead {
+  font-family: var(--font-bn-display);
+  line-height: 1.7;
+}
+
+/* Arabic: Naskh, with the taller line-height the marks need and a slightly
+ * larger size, because Naskh sets optically smaller than Inter at the same
+ * point size. */
+:lang(ar),
+:lang(ur) {
+  font-family: var(--font-ar);
+  line-height: 1.8;
+  font-size: 1.05em;
+}
+
+/* RTL: mirror the things direction actually changes. Logical properties do the
+ * rest for free, which is why the components were written with padding-inline
+ * and margin-inline wherever the direction matters. */
+[dir="rtl"] .mic-tooltip { transform: translate(50%, -100%); }
+[dir="rtl"] .mic-tooltip::after { left: 50%; }
+
+[dir="rtl"] .entry-point svg,
+[dir="rtl"] .suggestion-tile svg { transform: scaleX(-1); }
+
+/* Chevrons and arrows that point "forward" must point the other way. */
+[dir="rtl"] .jump-latest,
+[dir="rtl"] .palette-item-icon svg { transform: scaleX(-1); }
+
+/* The composer grows from the correct edge, and the send button sits on the
+ * side the reading starts from. */
+[dir="rtl"] .chat-composer { direction: rtl; }
+
+/* Text that is unambiguously not the page language (a quoted English question
+ * inside an Arabic page) keeps its own direction. */
+[dir="rtl"] .chip,
+[dir="rtl"] .suggestion-tile-title { unicode-bidi: plaintext; }
+
+/* Numbers, times and reference ids never mirror: they are read left-to-right in
+ * both directions, and tabular figures keep a column of times aligned. */
+.time-value,
+.reference-id,
+code,
+kbd,
+[data-numeric] {
+  font-variant-numeric: tabular-nums;
+  unicode-bidi: isolate;
+  direction: ltr;
+}
+
+/* Bengali and Arabic both need their focus rings visible against a warm page,
+ * and neither should inherit the Latin letter-spacing (which breaks conjuncts
+ * by pushing the glyphs apart). */
+:lang(bn) *,
+:lang(ar) *,
+:lang(ur) * {
+  letter-spacing: normal;
+}
+
+/* WCAG AA in every theme, including high contrast: never rely on colour alone.
+ * Under a forced-colours (Windows high contrast) environment the browser throws
+ * our palette away, so the borders that carry meaning must survive it. */
+@media (forced-colors: active) {
+  .answer-card,
+  .suggestion-tile,
+  .sheet-option,
+  .palette-item.is-active {
+    border: 1px solid CanvasText;
+  }
+  .answer-tone { border: 1px solid CanvasText; }
+  .mic-meter div { background: Highlight; }
+}
+
+/* The hero is centred in both directions, but its text alignment must follow
+ * the paragraph direction, not the container's centring. */
+[dir="rtl"] .hero-inner { text-align: center; }
+[dir="rtl"] .suggestion-tile,
+[dir="rtl"] .palette-item { text-align: start; }

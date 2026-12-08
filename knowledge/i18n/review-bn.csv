@@ -28,7 +28,15 @@ ui:composer.placeholder,ui,bn,Message the assistant…,সহায়ককে 
 ui:composer.send,ui,bn,Send,পাঠান,false,,,Interface label. Keep it short — it sits in a button or a footer.
 ui:composer.stop,ui,bn,Stop,থামান,false,,,Interface label. Keep it short — it sits in a button or a footer.
 ui:error.retry,ui,bn,Retry this message,আবার পাঠান,false,,,Interface label. Keep it short — it sits in a button or a footer.
-ui:footer.notice,ui,bn,"Automated assistant — replies come from a bot, not a person. This chat is stored so the team can review quality, and is deleted after {days} days. Do not paste patient names or record numbers.","স্বয়ংক্রিয় সহায়ক — উত্তর আসে একটি বট থেকে, কোনো ব্যক্তি থেকে নয়। গুণমান যাচাইয়ের জন্য এই চ্যাট সংরক্ষণ করা হয় এবং {days} দিন পরে মুছে ফেলা হয়। রোগীর নাম বা রেকর্ড নম্বর লিখবেন না।",false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:footer.admin,ui,bn,Team sign-in,টিম সাইন-ইন,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:footer.delete,ui,bn,Delete my data,আমার তথ্য মুছুন,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:footer.links,ui,bn,Site links,সাইট লিংক,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:footer.notice,ui,bn,"Automated assistant — replies come from a bot, not a person. / Don't paste patient names or record numbers.","স্বয়ংক্রিয় সহায়ক — উত্তর আসে একটি বট থেকে, কোনো ব্যক্তি থেকে নয়। / রোগীর নাম বা রেকর্ড নম্বর লিখবেন না।",false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:footer.privacy,ui,bn,Privacy,গোপনীয়তা,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:footer.privacy.control,ui,bn,You can delete all of it at any time.,আপনি যেকোনো সময় সবকিছু মুছে ফেলতে পারেন।,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:footer.privacy.stored,ui,bn,"This chat is stored so the team can review quality, and deleted after {days} days.",গুণমান যাচাইয়ের জন্য এই চ্যাট সংরক্ষণ করা হয় এবং {days} দিন পরে মুছে ফেলা হয়।,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:footer.privacy.voice,ui,bn,"Dictation is processed by your browser vendor, not by us — no audio reaches our servers.","ডিক্টেশন আপনার ব্রাউজার প্রস্তুতকারকের কাছে প্রক্রিয়া হয়, আমাদের কাছে নয় — কোনো অডিও আমাদের সার্ভারে পৌঁছায় না।",false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:footer.privacy.who,ui,bn,Only the quality team can read a stored chat. We never sell it or share it for advertising.,শুধু গুণমান দল একটি সংরক্ষিত চ্যাট পড়তে পারে। আমরা এটি বিক্রি করি না বা বিজ্ঞাপনের জন্য শেয়ার করি না।,false,,,Interface label. Keep it short — it sits in a button or a footer.
 ui:header.human,ui,bn,Talk to a human,মানুষের সাথে কথা বলুন,false,,,Interface label. Keep it short — it sits in a button or a footer.
 ui:header.human.sent,ui,bn,Request saved ✓,অনুরোধ সংরক্ষিত ✓,false,,,Interface label. Keep it short — it sits in a button or a footer.
 ui:header.language,ui,bn,Language,ভাষা,false,,,Interface label. Keep it short — it sits in a button or a footer.
@@ -36,6 +44,13 @@ ui:header.subtitle,ui,bn,Sample assistant — replies come from the local rules 
 ui:header.theme.toDark,ui,bn,Switch to dark theme,ডার্ক থিমে যান,false,,,Interface label. Keep it short — it sits in a button or a footer.
 ui:header.theme.toLight,ui,bn,Switch to light theme,লাইট থিমে যান,false,,,Interface label. Keep it short — it sits in a button or a footer.
 ui:header.title,ui,bn,VoxRelay Assistant,VoxRelay সহায়ক,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:nav.assistant,ui,bn,Assistant,সহকারী,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:nav.assistant.short,ui,bn,Assistant,সহকারী,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:nav.label,ui,bn,Tools,সরঞ্জাম,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:nav.notes,ui,bn,Live notes,লাইভ নোট,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:nav.notes.short,ui,bn,Notes,নোট,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:nav.sight,ui,bn,Sight translation,দৃষ্টি অনুবাদ,false,,,Interface label. Keep it short — it sits in a button or a footer.
+ui:nav.sight.short,ui,bn,Sight,দৃষ্টি,false,,,Interface label. Keep it short — it sits in a button or a footer.
 ui:trace.howIAnswered,ui,bn,How I answered,আমি কীভাবে উত্তর দিলাম,false,,,Interface label. Keep it short — it sits in a button or a footer.
 ui:trace.thinking,ui,bn,Thinking…,ভাবছি…,false,,,Interface label. Keep it short — it sits in a button or a footer.
 ui:welcome.card.book,ui,bn,How do I book an interpreter?,দোভাষী কীভাবে বুক করব?,false,,,Interface label. Keep it short — it sits in a button or a footer.
@@ -72,10 +87,3 @@ example:cancel_request:3,romanized-example,bn,tomorrow er i want to cancel the b
 example:human_request:1,romanized-example,bn,i want to talk to a human,manush er sathe kotha bolte chai,false,,,"Romanised spelling taught as ""human_request"". README: english column is the normalised form."
 example:human_request:2,romanized-example,bn,ekjon human person need,ekjon manush dorkar,false,,,"Romanised spelling taught as ""human_request"". README: english column is the normalised form."
 example:human_request:3,romanized-example,bn,i want to talk to a human,manush bolte chai,false,,,"Romanised spelling taught as ""human_request"". README: english column is the normalised form."
-ui:nav.label,ui,bn,Tools,সরঞ্জাম,false,,,Navigation group label for the tools menu. Keep it to one word.
-ui:nav.sight,ui,bn,Sight translation,দৃষ্টি অনুবাদ,false,,,Link to the /sight-translation workspace. Keep it short.
-ui:nav.notes,ui,bn,Live notes,লাইভ নোট,false,,,Link to the /live-notes workspace. Keep it short.
-ui:nav.assistant,ui,bn,Assistant,সহকারী,false,,,Sidebar tab to the chat page.
-ui:footer.links,ui,bn,Site links,সাইট লিংক,false,,,Navigation label for the footer link group.
-ui:footer.delete,ui,bn,Delete my data,আমার তথ্য মুছুন,false,,,Link to the self-service data deletion page. Short.
-ui:footer.admin,ui,bn,Team sign-in,টিম সাইন-ইন,false,,,Link to the team sign-in page. Short.

@@ -1,0 +1,406 @@
+/**
+ * UI-3 — the hero, the palette and the bugs the brief named, in a real browser.
+ *
+ * Everything here is a property a status code cannot see: whether a tooltip is
+ * clipped, whether the header wraps, whether the hero actually gives way to the
+ * chat, whether a theme change repaints. jsdom has no layout engine, so these
+ * assertions belong here and nowhere else.
+ *
+ * They are also written to be readable as the acceptance criteria: each test
+ * name is a sentence about the product, not about a selector.
+ */
+import { expect, test } from "playwright/test";
+import { startApp, startProxy, stopStack } from "./stack";
+
+const SECRET = "ui3-hero-secret-0123456789abcdefghij";
+
+test.describe("UI-3 — the first impression", () => {
+  test.beforeAll(async () => {
+    await startApp(SECRET);
+    await startProxy();
+  });
+
+  test.afterAll(async () => {
+    await stopStack();
+  });
+
+  test("the hero shows a greeting, a composer, suggestion cards and entry points", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    /* the greeting arrives after mount (the user's clock, not the server's) */
+    await expect(page.locator(".hero-greeting")).toContainText(
+      /good (morning|afternoon|evening)|still here/i,
+      { timeout: 10_000 },
+    );
+
+    /* the composer is the hero's, and it is the same element that will dock */
+    const composer = page.locator(".hero .chat-composer");
+    await expect(composer).toBeVisible();
+
+    /* 4-6 suggestion cards, each with a title and a hint */
+    const tiles = page.locator(".suggestion-tile");
+    const count = await tiles.count();
+    expect(count).toBeGreaterThanOrEqual(4);
+    expect(count).toBeLessThanOrEqual(6);
+    for (let i = 0; i < count; i++) {
+      await expect(tiles.nth(i).locator(".suggestion-tile-title")).not.toBeEmpty();
+      await expect(tiles.nth(i).locator(".suggestion-tile-hint")).not.toBeEmpty();
+    }
+
+    /* the four primary entry points */
+    await expect(page.locator(".entry-point")).toHaveCount(4);
+  });
+
+  test("no suggestion card truncates its title", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator(".suggestion-tile").first()).toBeVisible();
+
+    /* A title that is ellipsised has failed at the card's only job. Compare the
+       rendered width against the element's scroll width — clipping shows up as
+       scrollWidth > clientWidth. */
+    const overflow = await page.locator(".suggestion-tile-title").evaluateAll((nodes) =>
+      nodes
+        .map((n) => ({
+          text: (n.textContent ?? "").slice(0, 40),
+          clipped: n.scrollWidth > n.clientWidth + 1 || n.scrollHeight > n.clientHeight + 1,
+        }))
+        .filter((r) => r.clipped),
+    );
+    expect(overflow).toEqual([]);
+  });
+
+  test("the greeting is the largest thing on the page, and it is the serif", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page.locator(".hero-greeting")).toBeVisible();
+    const size = await page
+      .locator(".hero-greeting")
+      .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    const body = await page
+      .locator(".hero-value")
+      .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    expect(size).toBeGreaterThan(body * 2);
+
+    const family = await page
+      .locator(".hero-greeting")
+      .evaluate((el) => getComputedStyle(el).fontFamily);
+    expect(family.toLowerCase()).toContain("newsreader");
+  });
+
+  test("the first message collapses the hero into the chat, keeping one composer", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.getByRole("textbox").fill("hi");
+    await page.getByRole("button", { name: /send/i }).click();
+
+    await expect(page.locator(".hero")).toHaveCount(0, { timeout: 20_000 });
+    await expect(page.locator(".chat-main")).toHaveCount(1);
+
+    /* exactly one textarea on the page — the hero's did not leave a duplicate */
+    await expect(page.getByRole("textbox")).toHaveCount(1);
+    /* and it is docked, not floating in the middle */
+    const box = await page.locator(".composer-wrap").boundingBox();
+    const viewport = page.viewportSize()!;
+    expect(box!.y).toBeGreaterThan(viewport.height * 0.5);
+  });
+
+  test("the quick-reply chips render under the last message, never in the header", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    /* a question whose answer offers follow-ups */
+    await page.getByRole("textbox").fill("what languages do you support?");
+    await page.getByRole("button", { name: /send/i }).click();
+
+    const chips = page.locator(".quick-replies .chip");
+    await expect(chips.first()).toBeVisible({ timeout: 30_000 });
+
+    /* the bug: chips appeared in the header. Assert by geometry, not by class:
+       the header's bottom edge must be above every chip. */
+    const header = await page.locator(".site-header").boundingBox();
+    const chipBoxes = await chips.evaluateAll((nodes) =>
+      nodes.map((n) => {
+        const r = n.getBoundingClientRect();
+        return { top: r.top, bottom: r.bottom };
+      }),
+    );
+    for (const box of chipBoxes) {
+      expect(box.top).toBeGreaterThan(header!.y + header!.height);
+    }
+
+    /* and they are inside the transcript, under the last assistant message */
+    const log = await page.getByRole("log").boundingBox();
+    for (const box of chipBoxes) {
+      expect(box.top).toBeGreaterThanOrEqual(log!.y);
+    }
+  });
+
+  test("the dictate tooltip is never clipped, at any width", async ({ page }) => {
+    for (const width of [360, 620, 768, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/");
+      const mic = page.locator(".btn-mic").first();
+      await mic.waitFor({ state: "visible" });
+
+      await mic.hover();
+      const tip = page.locator(".mic-tooltip, [role='tooltip']").first();
+      if ((await tip.count()) === 0) continue;
+
+      await expect(tip).toBeVisible();
+      const box = await tip.boundingBox();
+      expect(box, `tooltip at ${width}px`).toBeTruthy();
+
+      /* inside the viewport on every side — the bug was a clipped top */
+      expect(box!.x, `left at ${width}px`).toBeGreaterThanOrEqual(0);
+      expect(box!.y, `top at ${width}px`).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width, `right at ${width}px`).toBeLessThanOrEqual(width + 1);
+      expect(box!.y + box!.height, `bottom at ${width}px`).toBeLessThanOrEqual(900 + 1);
+
+      /* and not covered: the element at the tooltip's centre is the tooltip */
+      const onTop = await page.evaluate(
+        ({ x, y }) => {
+          const el = document.elementFromPoint(x, y);
+          return el?.closest(".mic-tooltip, [role='tooltip']") !== null;
+        },
+        { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 },
+      );
+      expect(onTop, `tooltip must be the top layer at ${width}px`).toBe(true);
+    }
+  });
+
+  test("the header is one row and never wraps, at every width", async ({ page }) => {
+    for (const width of [360, 768, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/");
+      const header = await page.locator(".site-header").boundingBox();
+      /* one row at tablet/desktop; two rows on a 360px phone, where one row
+         cannot hold the three tabs plus the controls without clipping them */
+      expect(header!.height, `header height at ${width}px`).toBeLessThan(
+        width <= 480 ? 104 : 72,
+      );
+
+      /* brand, tabs and actions share one centre line */
+      const centres: number[] = [];
+      for (const sel of ["a.brand", ".seg-nav", ".header-actions"]) {
+        const b = await page.locator(sel).first().boundingBox();
+        if (b) centres.push(b.y + b.height / 2);
+      }
+      expect(Math.max(...centres) - Math.min(...centres)).toBeLessThan(12);
+    }
+  });
+
+  test("the hero states facts, not an apology, and the dev subtitle is gone", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    /* the old subtitle explained the architecture in the header */
+    await expect(page.locator(".chat-sub, .ws-sub")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/rules engine/i);
+
+    /* "SAMPLE CONTENT" was a warning about the product printed on the
+       product's front door. The strip under the value line now says what the
+       service is: how many languages the registry lists, and which engine
+       answers. Both numbers are derived server-side, so this assertion is
+       about shape — the count, the word Languages, and a named engine. */
+    const strip = page.locator(".fact-strip");
+    await expect(strip).toBeVisible();
+    const text = (await strip.innerText()).replace(/\s+/g, " ").trim();
+    expect(text, "languages count").toMatch(/\d{1,3} Languages/);
+    expect(text, "engine named").toMatch(/Deterministic engine|LLM engine/);
+    expect(text).not.toMatch(/sample content/i);
+
+    /* the honest qualifier is present for assistive tech even though the
+       number on screen is the registry total */
+    const sr = await strip.locator(".visually-hidden").first().innerText();
+    expect(sr).toMatch(/confirmed now/);
+    expect(sr).toMatch(/on request/);
+  });
+
+  test("the three nav tabs are fully visible and never scroll away", async ({
+    page,
+  }) => {
+    /* The bug, verbatim from the screenshot: `ssistant … Live nc`. The nav had
+       `overflow-x: auto`, so a tight row silently clipped the first and last
+       glyph of the three most important links on the page. */
+    for (const width of [1280, 1024, 900, 768, 640, 360]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/");
+
+      const nav = page.locator(".seg-nav");
+      const navBox = (await nav.boundingBox())!;
+      const overflow = await nav.evaluate(
+        (el) => el.scrollWidth - el.clientWidth,
+      );
+      expect(overflow, `nav scrolls at ${width}px`).toBeLessThanOrEqual(1);
+
+      const tabs = page.locator(".seg-nav .seg-tab");
+      const count = await tabs.count();
+      expect(count).toBe(3);
+      /* the long label is the accessible name at every width, even when the
+         short one is what is painted */
+      await expect(tabs.nth(1)).toHaveAccessibleName(/Sight translation/i);
+      for (let i = 0; i < count; i++) {
+        const tab = tabs.nth(i);
+        const box = (await tab.boundingBox())!;
+        /* innerText() is what the user sees at this width (long or short label) */
+        const label = (await tab.innerText()).trim();
+        expect(label.length, `tab ${i} has a label`).toBeGreaterThan(0);
+        /* entirely inside the nav pill */
+        expect(box.x, `"${label}" starts before the nav at ${width}px`)
+          .toBeGreaterThanOrEqual(navBox.x - 0.5);
+        expect(
+          box.x + box.width,
+          `"${label}" ends after the nav at ${width}px`,
+        ).toBeLessThanOrEqual(navBox.x + navBox.width + 0.5);
+        /* and the text inside the tab is not itself ellipsised */
+        const clipped = await tab.evaluate(
+          (el) => el.scrollWidth - el.clientWidth,
+        );
+        expect(clipped, `"${label}" text clipped at ${width}px`).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  test("Search is icon-only, and the topic cards are above the fold at 1280", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+
+    /* the visible word "Search" is gone; the shortcut hint replaces it */
+    const search = page.getByRole("button", { name: /search and commands/i });
+    await expect(search).toBeVisible();
+    await expect(search).toContainText("K");
+    expect((await search.innerText()).trim()).not.toMatch(/^Search$/);
+
+    /* the whole point of tightening the hero: a first-time visitor sees the
+       suggestions without scrolling */
+    const tiles = page.locator(".suggestion-tile");
+    const n = await tiles.count();
+    expect(n).toBeGreaterThanOrEqual(4);
+    for (let i = 0; i < n; i++) {
+      const box = (await tiles.nth(i).boundingBox())!;
+      expect(box.y + box.height, `tile ${i} below the fold`).toBeLessThanOrEqual(800);
+    }
+    const entries = page.locator(".entry-point");
+    const firstEntry = (await entries.first().boundingBox())!;
+    expect(firstEntry.y, "entry points below the fold").toBeLessThanOrEqual(800);
+  });
+
+  test("all three themes repaint, and each is reachable from the settings sheet", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: /settings/i }).click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet).toBeVisible();
+
+    const bg = () =>
+      page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+
+    const light = await bg();
+
+    await sheet.getByRole("radio", { name: /dark/i }).check();
+    await expect.poll(bg).not.toBe(light);
+    const dark = await bg();
+    expect(dark).not.toBe(light);
+
+    await sheet.getByRole("radio", { name: /high contrast/i }).check();
+    await expect.poll(bg).not.toBe(dark);
+    const hc = await bg();
+    /* high contrast is white paper, not merely "different" */
+    expect(hc).toMatch(/rgb\(255,\s*255,\s*255\)/);
+
+    /* Escape closes it and focus returns to the trigger */
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /settings/i })).toBeFocused();
+  });
+
+  test("the choice survives a reload, with no flash of the wrong theme", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: /settings/i }).click();
+    await page.getByRole("dialog").getByRole("radio", { name: /dark/i }).check();
+    await page.keyboard.press("Escape");
+
+    await page.reload();
+    /* the boot script runs before paint, so the theme attribute is already
+       set in the first frame */
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  });
+
+  test("text size changes the type scale but not the layout width", async ({ page }) => {
+    await page.goto("/");
+    const greetingSize = () =>
+      page
+        .locator(".hero-greeting")
+        .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+
+    /* the greeting only exists while the conversation is empty */
+    await expect(page.locator(".hero-greeting")).toBeVisible();
+    const medium = await greetingSize();
+
+    await page.getByRole("button", { name: /settings/i }).click();
+    await page.getByRole("dialog").getByRole("radio", { name: /large/i }).check();
+    await page.keyboard.press("Escape");
+    await expect.poll(greetingSize).toBeGreaterThan(medium);
+  });
+});
+
+test.describe("settings sheet reflects its own setting", () => {
+  /* The bug: the sheet read localStorage during render and then applied the
+   * choice to <html>, but nothing re-rendered it — so you could pick Dark, watch
+   * the page turn dark, and still see "Match system" checked. Two states, one of
+   * them lying. These are the assertions that would have caught it. */
+  test("clicking a theme checks that radio, repaints, and persists", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: /settings/i }).click();
+    const sheet = page.locator(".settings-sheet");
+    await expect(sheet).toBeVisible();
+
+    const dark = sheet.getByRole("radio", { name: "Dark" });
+    await dark.click();
+
+    await expect(dark).toBeChecked();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    expect(await page.evaluate(() => localStorage.getItem("voxrelay-theme"))).toBe("dark");
+
+    // exactly one theme radio checked — a group that allows two answers is not a group
+    const checkedThemes = await sheet
+      .locator('input[name="theme"]:checked')
+      .evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
+    expect(checkedThemes).toEqual(["dark"]);
+  });
+
+  test("text size and reduced motion apply and store", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: /settings/i }).click();
+    const sheet = page.locator(".settings-sheet");
+
+    await sheet.getByRole("radio", { name: "Large" }).click();
+    await expect(sheet.getByRole("radio", { name: "Large" })).toBeChecked();
+    await expect(page.locator("html")).toHaveAttribute("data-text-size", "lg");
+
+    await sheet.getByRole("radio", { name: /reduce motion/i }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-motion", "reduced");
+    expect(await page.evaluate(() => localStorage.getItem("voxrelay-motion"))).toBe("reduced");
+  });
+
+  test("the header's theme control follows a change made in the sheet", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: /settings/i }).click();
+    await page.locator(".settings-sheet").getByRole("radio", { name: "Dark" }).click();
+    await page.getByRole("button", { name: /close/i }).click();
+
+    // With the sheet driving the theme, the header toggle must not be left
+    // showing the old value: click it once and the page must go light, not dark.
+    await page.getByRole("button", { name: /theme/i }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  });
+});

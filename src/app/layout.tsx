@@ -1,6 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import "./globals.css";
+import { fontVariables } from "@/styles/fonts";
+import { themeBootScript } from "@/components/theme-store";
 
 /**
  * Fonts.
@@ -20,27 +22,44 @@ import "./globals.css";
  * (--font-sans, --font-serif, --font-bengali) keep their names and their
  * fallbacks, so a page never waits on a network font to be readable.
  */
-const fontVariables = {
-  "--font-sans": "'Inter', -apple-system, system-ui, sans-serif",
-  "--font-serif": "'Newsreader', Georgia, serif",
-  "--font-bengali": "'Noto Sans Bengali', 'Hind Siliguri', system-ui, sans-serif",
-} as Record<string, string>;
+/* UI-3: the font stacks now live with their @font-face imports in
+ * src/styles/fonts.ts — self-hosted OFL files, no build-time network call. */
+
+
+/* Next 15 moved themeColor out of metadata; putting it there is a warning in
+ * every route that inherits the layout, which is how a real warning gets
+ * ignored. */
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F4F0E6" },
+    { media: "(prefers-color-scheme: dark)", color: "#1C1A17" },
+  ],
+};
 
 export const metadata: Metadata = {
   title: "VoxRelay Assistant",
   description:
-    "AI helper for the VoxRelay remote-interpreting operations platform",
+    "Ask about booking, languages or medical terms — or talk to a human.",
+  /* UI-3: the icon set. app/icon.svg and app/apple-icon.png are Next's file
+   * conventions and are picked up automatically; the manifest carries the
+   * 192/512 PNGs for an installed app. */
+  manifest: "/manifest.webmanifest",
+  applicationName: "VoxRelay",
+  icons: {
+    icon: [
+      { url: "/icons/favicon.svg", type: "image/svg+xml" },
+      { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
 };
 
-/* Apply the saved theme (or the system setting) before first paint. */
-const themeScript = `try {
-  var t = localStorage.getItem("voxrelay-theme");
-  if (t !== "light" && t !== "dark") {
-    t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  }
-  document.documentElement.dataset.theme = t;
-} catch (e) { document.documentElement.dataset.theme = "light"; }`;
-
+/* Apply the saved theme, text size and motion choice before first paint, so a
+ * dark-theme reader never sees a white flash. The script is GENERATED from the
+ * same constants the settings sheet writes (src/components/theme-store.ts), so
+ * a key name cannot drift between the two. */
 export default async function RootLayout({
   children,
 }: {
@@ -64,7 +83,7 @@ export default async function RootLayout({
         <meta name="csrf-token" content={csrfToken} />
       </head>
       <body>
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeBootScript() }} />
         {children}
       </body>
     </html>

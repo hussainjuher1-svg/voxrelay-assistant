@@ -55,9 +55,15 @@
     "embed:index": "tsx scripts/embed-index.ts"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource-variable/newsreader": "^5.3.1",
+    "@fontsource/hind-siliguri": "^5.3.1",
+    "@fontsource/noto-naskh-arabic": "^5.3.1",
+    "@fontsource/noto-serif-bengali": "^5.3.1",
     "@huggingface/transformers": "^3.8.1",
     "drizzle-orm": "^0.45.4",
     "libphonenumber-js": "^1.13.18",
+    "lucide-react": "^1.89.0",
     "mammoth": "^1.13.1",
     "next": "^15.3.0",
     "nodemailer": "^10.6.4",
