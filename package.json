@@ -14,6 +14,7 @@
     "import:sources": "tsx scripts/import-source.ts",
     "sheets:topics": "tsx scripts/export-topic-sheets.ts",
     "sheets:topics:check": "tsx scripts/export-topic-sheets.ts --check",
+    "knowledge:parity": "tsx scripts/check-token-parity.ts",
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",

@@ -139,19 +139,35 @@ export function structureBlock(lines: string[]): string {
 export function flattenBlock(structured: string): string {
   const lines = structured.split("\n");
   const out: string[] = [];
-  /* Consecutive list items are joined as PROSE, with commas — not with spaces.
-   * Joining with a space produced "Sessions cover these: intake history taking
-   * examination consent orders and instructions discharge", which is not a
-   * sentence and reads as a fault. The list keeps its commas in the paragraph
-   * form, so the flattened reply is readable even where the structured one is
-   * not being served. */
+  /* Consecutive list items are joined as PROSE, the way the reviewer wrote the
+   * paragraph before it was a list: commas between items, "and" before the last.
+   *
+   * Two things this fixes.
+   *
+   * 1. Readability. Joining with bare spaces produced "intake history taking
+   *    examination consent orders and instructions discharge", which is not a
+   *    sentence and reads as a fault rather than as a list that has been
+   *    flattened.
+   *
+   * 2. Retrieval parity. The flat form is the only form indexed (see the
+   *    comment at the index build), so a structured rewrite is only safe when
+   *    its flat form tokenises to exactly the tokens of the paragraph it
+   *    replaced. Prose has three commas in a six-item list; a bullet list has
+   *    markers where the commas were. Comma-joining restores them, which is why
+   *    a bulleted entry can now be token-identical to its original paragraph
+   *    instead of dropping three words from the index.
+   *
+   * A single "and" between the last two items is emitted only when the list has
+   * three or more entries: "intake, and history" reads like an afterthought,
+   * "discharge, and follow-up, and referral" reads like a list written by a
+   * committee. */
   let run: string[] = [];
   const flushRun = () => {
     if (run.length === 0) return;
     const joined =
       run.length === 1
         ? run[0]!
-        : `${run.slice(0, -1).join(", ")}, and ${run[run.length - 1]!}`;
+        : run.slice(0, -1).join(", ") + ", and " + run[run.length - 1]!;
     /* the sentence needs its full stop back: the list carried punctuation as
      * layout, and a paragraph that ends "…and discharge The interpreter…" is
      * two sentences glued together */

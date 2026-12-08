@@ -208,7 +208,7 @@ export function buildKnowledgeReply(
   })();
   if (hit.tier === "high") {
     if (depthWanted && fullEntry && hasStructure(fullEntry)) {
-      return { text: structuredReply(fullEntry, echo), debug };
+      return { text: structuredReply(fullEntry, echo, query), debug };
     }
     return { text: `${echo}${answer}\n\n${source}`, debug };
   }
@@ -414,24 +414,59 @@ const DEPTH_CUE =
 const COMPARE_CUE = /\b(?:compare|comparison|versus|vs\.?|difference)\b/i;
 
 /**
+ * A question that expects a yes/no or a single fact rather than a set of points.
+ *
+ * "can I cancel?" wants "yes, more than 24 hours ahead" — and if the entry is
+ * given to it as a six-item list, the answer reads as a wall of text that never
+ * says yes. The list is still THERE in the entry; the question just did not ask
+ * for it.
+ */
+const DIRECT_QUESTION =
+  /^\s*(?:can|could|should|is|are|do|does|will|would|did|have|has|am)\b/i;
+
+/**
  * Does this question want the entry's multi-point form?
  *
- * Deliberately conservative, because the failure mode of the opposite mistake is
- * worse: serving a nine-line checklist to somebody who asked "can I cancel?" is
- * a wall of text in reply to a yes/no question. So this fires only on an explicit
- * depth or comparison cue, and only when the entry actually HAS more than one
- * point to make.
+ * Default is YES for an entry that has points to make, which is the 2026-12-08
+ * change. It used to require an explicit depth cue ("explain…", "step by
+ * step", "what happens during…"), so an educational entry with six sub-points
+ * answered "what does intake mean" with the flattened paragraph and only gave up
+ * the list if the person guessed the magic words. That made the structure
+ * authoring work invisible: the reviewer wrote bullets, and the reader got prose
+ * unless they typed the right verb.
+ *
+ * Three things still keep it from becoming a wall of text:
+ *
+ *   1. `hasStructure` — an entry authored as one paragraph has no structured
+ *      form at all, so nothing changes for it.
+ *   2. `DIRECT_QUESTION` — "can I cancel?" keeps the paragraph. A yes/no
+ *      question is not a request for an enumeration.
+ *   3. The goldens. `how-to-book` is pinned byte-for-byte in
+ *      `evals/golden/booking-happy-path.jsonl` and is a dialog-composed answer,
+ *      so it is excluded by construction (see STRUCTURE_EXEMPT below).
  */
 export function wantsStructured(query: string): boolean {
-  const text = String(query ?? "");
-  if (!text.trim()) return false;
-  return DEPTH_CUE.test(text) || COMPARE_CUE.test(text);
+  const text = String(query ?? "").trim();
+  if (!text) return false;
+  /* An explicit depth cue always wins, even over the yes/no heuristic: "how do
+   * I cancel" is not a yes/no question, and "can you explain the cancellation
+   * policy" is a direct-looking question that is really a request for detail. */
+  if (DEPTH_CUE.test(text) || COMPARE_CUE.test(text)) return true;
+  if (DIRECT_QUESTION.test(text)) return false;
+  return true;
 }
 
 /** More than one block, or a block that is already a list. */
 export function hasStructure(entry: { structured?: string }): boolean {
   const block = entry.structured ?? "";
   return block.includes("\n");
+}
+
+/** The content words of a question, canonicalised, with filler removed. */
+function subjectWords(query: string): string[] {
+  return canonicalize(
+    tokenizeText(query).filter((t) => !GENERIC_QUERY.has(t)),
+  );
 }
 
 /**
@@ -441,9 +476,77 @@ export function hasStructure(entry: { structured?: string }): boolean {
  * reviewer's own layout. Nothing is composed here: this function chooses between
  * two forms of the SAME text, which is why it cannot introduce a claim the
  * approved entry does not already make.
+ *
+ * One thing it does do, and the eval caught it missing: when the question NAMES
+ * its subject ("what does triage mean") and the entry's points each carry a
+ * different subject ("intake…, triage…, consent…"), the list is filtered to the
+ * points that actually mention what was asked, and the intro line is dropped
+ * because it is scaffolding for the full list.
+ *
+ * Without this, "what does triage mean" returned all six glossary terms — five
+ * of which the person did not ask about. That is not depth, it is a menu, and
+ * the eval's `unprompted_menu` rule flagged it even though the rule was really
+ * counting bullets. The rule was right about the symptom.
+ *
+ * Falls back to the full list when nothing matches (the subject may be phrased
+ * in words the entry does not use), so this can only ever narrow a reply to
+ * points that are on-topic, never empty it.
  */
-function structuredReply(entry: KbEntry, echo: string): string {
-  return `${echo}${entry.structured}\n\nSource: ${entry.fileTitle}`;
+function structuredReply(entry: KbEntry, echo: string, query: string): string {
+  const wanted = new Set(subjectWords(query));
+  if (wanted.size === 0) return `${echo}${entry.structured}\n\nSource: ${entry.fileTitle}`;
+
+  const lines = entry.structured.split("\n");
+  const isPoint = (l: string) => /^\s*(?:\d+[.)]|[-*•])\s/.test(l);
+  /* A word that appears in EVERY point is the entry's own subject, not the
+   * question's: "interpreting" is in all three modes, so matching on it would
+   * select all three or none depending on rounding, and "what modes of
+   * interpreting are there" must not lose a mode. Only the words that
+   * DISCRIMINATE between points are allowed to filter. */
+  /* The marker is layout, not content: "1. Consecutive" must not tokenise to a
+   * word "1" and then look like a term shared by every numbered point. */
+  const bare = (l: string) => l.replace(/^\s*(?:\d+[.)]|[-*•])\s/, "").trim();
+  const pointLines = lines.filter(isPoint);
+  const totalPoints = pointLines.length;
+  /* Words that are part of the ENTRY, not of one point: anything in the intro
+   * line ("Three main modes:") and anything repeated across points. "modes"
+   * appears in the intro and in two of three points — it is the entry's title
+   * word, and a question that uses it is asking for the list, not for one
+   * member. Excluding scaffolding is what makes "what modes are there" return
+   * all three while "what does triage mean" still returns one. */
+  /* The entry's own subject words: its title ("Modes of interpreting") and its
+   * intro line ("Three main modes:"). Both are scaffolding around the points,
+   * so a question that reuses them is asking for the list. */
+  const introTokens = new Set([
+    ...canonicalize(tokenizeText(entry.title ?? "")),
+    ...canonicalize(tokenizeText(lines.filter((l) => !isPoint(l) && l.trim()).join(" "))),
+  ]);
+  const inEvery = new Set(
+    canonicalize(tokenizeText(pointLines.map(bare).join(" "))).filter(
+      (t) =>
+        introTokens.has(t) ||
+        pointLines.filter((l) => canonicalize(tokenizeText(bare(l))).includes(t)).length ===
+          totalPoints,
+    ),
+  );
+  const distinctive = new Set([...wanted].filter((t) => !inEvery.has(t)));
+  const points = lines.filter(
+    (l) =>
+      isPoint(l) &&
+      (distinctive.size === 0
+        ? false
+        : canonicalize(tokenizeText(bare(l))).some((t) => distinctive.has(t))),
+  );
+  /* A question that matches ONE point wants that point. A question that matches
+   * most of the list ("what are symptom words", "what modes are there") wants
+   * the list, and is not narrowed at all. */
+  if (totalPoints < 2 || points.length === 0 || points.length >= totalPoints) {
+    return `${echo}${entry.structured}\n\nSource: ${entry.fileTitle}`;
+  }
+
+  /* keep the ordering exactly as authored; a filtered list is still the
+   * reviewer's sequence, just with the off-topic members removed */
+  return `${echo}${points.join("\n")}\n\nSource: ${entry.fileTitle}`;
 }
 
 /** Convenience: retrieve + build in one step (used by the provider). */

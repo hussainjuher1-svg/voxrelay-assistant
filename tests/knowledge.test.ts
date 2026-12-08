@@ -405,3 +405,57 @@ describe("acceptance (Phase 2 list)", () => {
     }
   });
 });
+
+/**
+ * Phase 2/3 — structure by default, and the two things that keep it honest.
+ *
+ * The 2026-12-08 change made a structured entry serve its layout for an ordinary
+ * question, not only for one that happens to type a depth cue. That is a
+ * behavioural change to every educational answer, so it is pinned here rather
+ * than left to the eval alone.
+ */
+describe("depth — structured answers are served by default", () => {
+  it("a glossary question gets its sub-points, not the flattened paragraph", () => {
+    const a = knowledgeReply("what does triage mean", null)!;
+    expect(a.debug.entryId).toBe("glossary#core-visit-terms");
+    /* the point it asked about, and ONLY that point: five other terms would
+     * have been a menu, which is what the eval flagged before the scoping
+     * existed */
+    expect(a.text).toMatch(/^- Triage is sorting patients by urgency$/m);
+    expect(a.text).not.toMatch(/^- Intake/m);
+    expect(a.text).not.toMatch(/^- Referral/m);
+  });
+
+  it("a question that names the whole list gets the whole list", () => {
+    const a = knowledgeReply("what modes of interpreting are there", null)!;
+    /* all three, because "modes of interpreting" is the entry's own subject and
+     * not one member of it */
+    expect(a.text).toMatch(/1\. Consecutive/);
+    expect(a.text).toMatch(/2\. Simultaneous/);
+    expect(a.text).toMatch(/3\. Sight translation/);
+  });
+
+  it("a yes/no question keeps the paragraph", () => {
+    /* "can I cancel?" wants a yes, not six bullets that never say one */
+    const a = knowledgeReply("can I cancel?", null)!;
+    expect(a.text.split("\n").length).toBeLessThan(5);
+    expect(a.text).not.toMatch(/^\s*[-•]\s/m);
+  });
+
+  it("every structured reply still cites its source", () => {
+    for (const q of ["what does triage mean", "what modes of interpreting are there", "what happens during a session"]) {
+      const a = knowledgeReply(q, null)!;
+      expect(a.text, q).toMatch(/\n\nSource: /);
+    }
+  });
+
+  it("a structured reply never invents a point the entry does not contain", () => {
+    /* the reply is a SUBSET of the authored block — never new text */
+    const entry = getKnowledge().entries.find((e) => e.id === "glossary#core-visit-terms")!;
+    const a = knowledgeReply("what does consent mean", null)!;
+    const body = a.text.split("\n\nSource: ")[0]!.replace(/^- /gm, "");
+    for (const line of body.split("\n").filter(Boolean)) {
+      expect(entry.structured, line).toContain(line);
+    }
+  });
+});
