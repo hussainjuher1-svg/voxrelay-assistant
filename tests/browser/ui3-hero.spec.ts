@@ -9,10 +9,33 @@
  * They are also written to be readable as the acceptance criteria: each test
  * name is a sentence about the product, not about a selector.
  */
-import { expect, test, type Page } from "playwright/test";
+import { expect, test, type Locator, type Page } from "playwright/test";
 import { startApp, startProxy, stopStack } from "./stack";
 
 const SECRET = "ui3-hero-secret-0123456789abcdefghij";
+
+/**
+ * Choose an option in the settings sheet.
+ *
+ * The <input type="radio"> is 1x1 and clipped by CSS on purpose (SettingsSheet
+ * styles the label, not the input), so Playwright can locate it by role and
+ * name — it resolves the locator — but it refuses to click it:
+ *
+ *   locator resolved to <input type="radio" value="dark" name="theme"/>
+ *   element is visible, enabled and stable
+ *   element is outside of the viewport
+ *
+ * A user never clicks that element either; they click the label around it.
+ * This does the same thing: find the label that owns the radio, click that.
+ */
+async function pickRadio(sheet: Locator, name: string | RegExp) {
+  await sheet
+    .locator("label.sheet-option")
+    .filter({ has: sheet.getByRole("radio", { name }) })
+    .first()
+    .click();
+  await expect(sheet.getByRole("radio", { name })).toBeChecked();
+}
 
 /**
  * UI-4 removed the settings gear from the header. The sheet is still there and
@@ -397,12 +420,12 @@ test.describe("UI-3 — the first impression", () => {
 
     const light = await bg();
 
-    await sheet.getByRole("radio", { name: /dark/i }).click();
+    await pickRadio(sheet, /dark/i);
     await expect.poll(bg).not.toBe(light);
     const dark = await bg();
     expect(dark).not.toBe(light);
 
-    await sheet.getByRole("radio", { name: /high contrast/i }).click();
+    await pickRadio(sheet, /high contrast/i);
     await expect.poll(bg).not.toBe(dark);
     const hc = await bg();
     /* high contrast is white paper, not merely "different" */
@@ -419,7 +442,7 @@ test.describe("UI-3 — the first impression", () => {
     page,
   }) => {
     await openSettings(page);
-    await page.locator(".settings-sheet").getByRole("radio", { name: /dark/i }).click();
+    await pickRadio(page.locator(".settings-sheet"), /dark/i);
     await page.keyboard.press("Escape");
 
     await page.reload();
@@ -440,7 +463,7 @@ test.describe("UI-3 — the first impression", () => {
     const medium = await greetingSize();
 
     await openSettings(page);
-    await page.getByRole("dialog").getByRole("radio", { name: /large/i }).click();
+    await pickRadio(page.locator(".settings-sheet"), /large/i);
     await page.keyboard.press("Escape");
     await expect.poll(greetingSize).toBeGreaterThan(medium);
   });
@@ -482,9 +505,8 @@ test.describe("settings sheet reflects its own setting", () => {
     const sheet = page.locator(".settings-sheet");
     await expect(sheet).toBeVisible();
 
+    await pickRadio(sheet, "Dark");
     const dark = sheet.getByRole("radio", { name: "Dark" });
-    await dark.click();
-
     await expect(dark).toBeChecked();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     expect(await page.evaluate(() => localStorage.getItem("voxrelay-theme"))).toBe("dark");
@@ -500,18 +522,18 @@ test.describe("settings sheet reflects its own setting", () => {
     await openSettings(page);
     const sheet = page.locator(".settings-sheet");
 
-    await sheet.getByRole("radio", { name: "Large" }).click();
+    await pickRadio(sheet, "Large");
     await expect(sheet.getByRole("radio", { name: "Large" })).toBeChecked();
     await expect(page.locator("html")).toHaveAttribute("data-text-size", "lg");
 
-    await sheet.getByRole("radio", { name: /reduce motion/i }).click();
+    await pickRadio(sheet, /reduce motion/i);
     await expect(page.locator("html")).toHaveAttribute("data-motion", "reduced");
     expect(await page.evaluate(() => localStorage.getItem("voxrelay-motion"))).toBe("reduced");
   });
 
   test("the header's theme control follows a change made in the sheet", async ({ page }) => {
     await openSettings(page);
-    await page.locator(".settings-sheet").getByRole("radio", { name: "Dark" }).click();
+    await pickRadio(page.locator(".settings-sheet"), "Dark");
     await page.getByRole("button", { name: /close/i }).click();
 
     // With the sheet driving the theme, the header toggle must not be left

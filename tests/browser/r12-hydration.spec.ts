@@ -75,6 +75,18 @@ test.describe("R12 — the page is interactive, and the workspaces are reachable
   test("Talk to a human responds to a click", async ({ page }) => {
     await page.goto("/");
 
+    /* Prove attachment before clicking. This is the same file whose first test
+       is the hydration proof, and this test could still fire its click against
+       a server-rendered button with no listener attached — the click lands,
+       nothing happens, and the failure looks like a broken handoff. One state
+       change that only React can make is enough to know the page is live. */
+    const box = page.getByRole("textbox").first();
+    await box.fill("x");
+    await expect(page.getByRole("button", { name: /send/i })).toBeEnabled({
+      timeout: 20_000,
+    });
+    await box.fill("");
+
     /* UI-4 moved the header's "Talk to a human" button to the hero entry point
        (and to the composer's escalation, and the palette). The hero's is the
        one a first-time visitor sees, so that is the one this hydrates. */
