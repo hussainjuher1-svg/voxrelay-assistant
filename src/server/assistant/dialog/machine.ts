@@ -64,6 +64,7 @@ import { findLanguageByNameOrCode } from "./languages";
 import {
   bareServiceWord,
   isBareLanguageOnly,
+  isHingedLanguageOnly,
   languageLabels,
   stripLanguageLead,
   LANGUAGE_QUESTION,
@@ -1897,7 +1898,7 @@ export async function runDialog(
             expectsContact: false,
           })
         : null;
-    const { slots, issues } =
+    const extracted =
       pendingOtherSide ??
       extractSlots(text, now, {
         expectsLanguage: state.awaiting === "language" || bareFlowLanguage,
@@ -1907,6 +1908,7 @@ export async function runDialog(
             !state.fields.phone &&
             firstMissingField(state.fields) === "contact"),
       });
+    const { slots, issues } = extracted;
     const hadNew =
       Object.keys(slots).length > 0 || issues.length > 0;
     if (hadNew) mergeSlots(slots);
@@ -3851,12 +3853,55 @@ export async function runDialog(
       const correctionProbe = stripCorrection(clean);
       let correction: string | null = null;
       if (correctionProbe) {
+        /* R12: the fragment after "i mean" is judged with the language slot
+         * open. "i mean i need french" carries a language and nothing else, and
+         * probing it only when the language question happened to be on screen
+         * threw it away — the message then went to the knowledge miss and a
+         * term was filed for the words "i need french". */
         const probe = extractSlots(correctionProbe, now, {
           expectsLanguage: state.awaiting === "language",
         });
         if (Object.keys(probe.slots).length > 0 || probe.issues.length > 0) {
           correction = correctionProbe;
         }
+      }
+      /* R12: a correction retracts the language answer; it does not pair with
+       * it. "i mean japanese" after "french" used to ask the team for "French
+       * and Japanese", and "i mean i need french" was not a correction at all —
+       * it went to the knowledge miss, filed a term for the words "i need
+       * french", and repeated the service question. The half-pair is dropped
+       * here so the resolver treats the new name as a fresh answer and asks for
+       * its partner instead of inventing one. */
+      const correctionLead = correction ? stripLanguageLead(clean) : null;
+      const correctionMentions =
+        correctionLead && correctionLead.kind === "correction"
+          ? findLanguageMentions(clean)
+          : [];
+      /* Only a language ANSWER is retracted. "i mean parastamol" inside a
+       * booking is a drug question (the golden transcript says so), and it must
+       * not be read as a correction of a slot it never filled. */
+      const awaitingLanguage = state.awaiting === "language";
+      const hadLanguageSlot =
+        typeof (state.fields as { language?: string }).language === "string" &&
+        Boolean((state.fields as { language?: string }).language);
+      const correctionReplacesLanguage =
+        correctionMentions.length === 1 &&
+        isHingedLanguageOnly(
+          correctionLead?.text ?? "",
+          correctionMentions.map((m) => m.raw),
+        ) &&
+        state.awaiting !== "language_on_request" &&
+        (awaitingLanguage || hadLanguageSlot);
+      if (correctionReplacesLanguage) {
+        delete state.fields.language;
+        delete state.fields.languageSupported;
+        delete state.fields.languageStatus;
+        delete state.fields.languageEcho;
+        delete state.fields.languageDefaulted;
+        delete state.fields.languageOnRequest;
+        delete state.fields.languageOnRequestNames;
+        delete state.fieldAttempts.language;
+        state.awaiting = "language";
       }
       const slotSource = correction ?? clean;
       if (correction) state.correctionApplied = true;
@@ -3883,10 +3928,16 @@ export async function runDialog(
           ? String(state.fields.language)
           : null;
       const pendingMentions = pendingSingle ? findLanguageMentions(clean) : [];
+      /* R12: "i mean japanese" retracts the language; it does not pair with it.
+       * The correction hinge says the previous answer was wrong, so the new
+       * name REPLACES the half-pair rather than completing it ("Got it: French
+       * and Japanese" for a message that said "i mean japanese"). */
+      const flowLead = stripLanguageLead(clean);
       const completesPendingPair =
         pendingSingle !== null &&
         pendingMentions.length === 1 &&
-        pendingMentions[0]!.entry.english_name !== pendingSingle;
+        pendingMentions[0]!.entry.english_name !== pendingSingle &&
+        flowLead.kind !== "correction";
       const { slots, issues } = completesPendingPair
         ? extractSlots(`${pendingSingle} and ${pendingMentions[0]!.raw}`, now, {
             expectsLanguage: true,
@@ -3895,6 +3946,30 @@ export async function runDialog(
         : extractSlots(slotSource, now, {
             expectsLanguage: expectsLanguageNow,
           });
+      /* R12: the same language twice is half a pair, not a pair.
+       * "french" asked "which other language?"; answering "french" again used
+       * to complete the pair with the configured default and offer the team
+       * "French and Bengali" — a second language nobody named. The question is
+       * still open, so ask it again with the same words. */
+      const restatedSingle =
+        pendingSingle !== null &&
+        !correctionReplacesLanguage &&
+        bookingMentions.length === 1 &&
+        (bookingMentions[0]!.entry.english_name === pendingSingle ||
+          bookingMentions[0]!.label === pendingSingle) &&
+        state.awaiting !== "language_on_request";
+      if (restatedSingle) {
+        const extra = extractSlots(clean, now, { expectsLanguage: false });
+        const others = Object.keys(extra.slots).filter((k) => !k.startsWith("language"));
+        if (others.length === 0 && extra.issues.length === 0) {
+          const entry = bookingMentions[0]!.entry;
+          state.flow = "booking";
+          state.awaiting = "language";
+          const q = partnerQuestion(entry.english_name, entry);
+          state.pendingQuestion = q;
+          return { kind: "reply", text: q, action: "ask_for_field:language" };
+        }
+      }
       const partnerAsk = partnerAskForDefault(slots, slotSource, hadLanguage);
       if (partnerAsk) return partnerAsk;
       const isCommandish =
@@ -3953,6 +4028,44 @@ export async function runDialog(
        * language". Ask for the term, then put the question back. */
       if (/^(?:what\s+is|what's|whats|what\s+does|what\s+are|explain|define|definition\s+of|tell\s+me\s+about)[\s?.!]*$/i.test(clean.trim())) {
         return offTopicDecision();
+      }
+      /* R12: a language answer wearing a hinge — "i mean i need french",
+       * "what about spanish", "actually japanese" — inside a booking.
+       *
+       * `stripCorrection` only knows a fragment after "i mean", so
+       * "i need french" was probed with the language slot NOT expected, matched
+       * nothing, and the whole message went to the knowledge miss — "I don't
+       * have an entry for “i need french” yet" — with the service question
+       * repeated underneath. The language was dropped and a term was invented
+       * for the team's review queue. Read the hinge off with the language slot
+       * expected, and pass the fragment that carries the language. */
+      const bookingLead = stripLanguageLead(clean);
+      const leadMentions =
+        bookingLead.kind === "plain" ? [] : findLanguageMentions(clean);
+      const leadLanguageTurn =
+        bookingLead.kind !== "plain" &&
+        leadMentions.length > 0 &&
+        isHingedLanguageOnly(bookingLead.text, leadMentions.map((m) => m.raw)) &&
+        state.awaiting !== "language_on_request";
+      if (leadLanguageTurn) {
+        const { slots: pairSlots, issues: pairIssues } = extractSlots(
+          pendingSingle
+            ? `${pendingSingle} and ${leadMentions[0]!.raw}`
+            : bookingLead.text,
+          now,
+          { expectsLanguage: true },
+        );
+        const askDefault = partnerAskForDefault(pairSlots, bookingLead.text, hadLanguage);
+        if (askDefault) return askDefault;
+        if (pairIssues.length > 0) return bookingTurn(null);
+        if (Object.keys(pairSlots).length > 0) {
+          mergeSlots(pairSlots);
+          state.flow = "booking";
+          const prompt = languagePrompt(pairSlots, true);
+          if (prompt) return prompt;
+          const nextMissing = firstMissingField(state.fields);
+          return nextMissing === "none" ? askField("language") : askField(nextMissing);
+        }
       }
       if (!isCommandish) {
         return offTopicDecision();

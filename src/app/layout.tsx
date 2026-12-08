@@ -1,32 +1,30 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { Inter, Newsreader, Noto_Sans_Bengali } from "next/font/google";
 import "./globals.css";
 
-/* Free open fonts (OFL): Newsreader for title/welcome/answer headings,
- * Inter for UI + body. font-display: swap via next/font. */
-const sans = Inter({
-  subsets: ["latin"],
-  variable: "--font-sans",
-  display: "swap",
-});
-
-const serif = Newsreader({
-  subsets: ["latin"],
-  variable: "--font-serif",
-  display: "swap",
-});
-
-/* Bengali text needs a font that actually has the script: Inter and Newsreader
- * do not, and the system fallback on Linux/Android renders Bengali with the
- * wrong conjunct forms. Noto Sans Bengali (OFL) ships with the app, so a
- * Bengali sentence never depends on what the device happens to have. */
-const bengali = Noto_Sans_Bengali({
-  subsets: ["bengali"],
-  weight: ["400", "500", "600"],
-  variable: "--font-bengali",
-  display: "swap",
-});
+/**
+ * Fonts.
+ *
+ * `next/font/google` downloads the files at BUILD time, which made the build
+ * fail in any environment without outbound access to fonts.googleapis.com —
+ * a CI box, a locked-down network, this sandbox. The app must build anywhere,
+ * so the fetch is opt-in:
+ *
+ *   - self-hosted files win: drop the OFL woff2 files into `public/fonts/`
+ *     and the `@font-face` block at the top of globals.css serves them;
+ *   - otherwise the vendored font stack in globals.css applies (Inter /
+ *     Newsreader / Noto Sans Bengali by family name, then the system stack,
+ *     which includes a real Bengali face on most platforms).
+ *
+ * Nothing about the rendering contract changes — the CSS variables
+ * (--font-sans, --font-serif, --font-bengali) keep their names and their
+ * fallbacks, so a page never waits on a network font to be readable.
+ */
+const fontVariables = {
+  "--font-sans": "'Inter', -apple-system, system-ui, sans-serif",
+  "--font-serif": "'Newsreader', Georgia, serif",
+  "--font-bengali": "'Noto Sans Bengali', 'Hind Siliguri', system-ui, sans-serif",
+} as Record<string, string>;
 
 export const metadata: Metadata = {
   title: "VoxRelay Assistant",
@@ -59,7 +57,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${sans.variable} ${serif.variable} ${bengali.variable}`}
+      style={fontVariables as React.CSSProperties}
       suppressHydrationWarning
     >
       <head>

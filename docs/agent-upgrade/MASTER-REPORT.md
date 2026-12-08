@@ -609,6 +609,10 @@ with the reason written in the diff and in `r9-report.md`.
 | Source importer, licence gate, verbatim serving, term repair | `scripts/import-source.ts`, `tests/r7-import.test.ts` |
 | Topic registry, no-dead-end menus, missing-topic queueing | `data/topics.yaml`, `tests/r9-topics.test.ts`, 3 browser tests |
 | Review sheets for empty topics (all draft, all blank) | `knowledge/review-sheets/r9/`, CI freshness check |
+| Canned detection that asks whether the answer names the question's subject | `scripts/question-bank.ts` `servesItsTopic`, `entryNamesSubject()` — R12 |
+| Sight-translation review (segment, lock glossary, flag risks, named sign-off, print) | `/sight-translation`, `/api/sight-translate`, `tests/r12-workspaces*.test.ts` |
+| Live notes (medications, numbers, negations, verify — 0.6 ms, no model) | `/live-notes`, `/api/notes/extract`, `src/server/workspaces/live-notes.ts` |
+| Voice input in the composer (browser Web Speech + Web Audio, 0 MB server) | `src/components/chat/mic-input.tsx`, `microphone=(self)` |
 | Admin: documents, queue, export, audit | `/api/admin/*`, admin pages |
 | i18n: 5 locales, RTL, romanised input | `tests/r4-language.test.ts`, screenshots in `docs/agent-upgrade/ui2-shots` |
 | Ops: health, startup gate, migrations, purge, outbox sending | `scripts/assert-startup.ts`, `outbox-worker.ts` |
@@ -629,7 +633,8 @@ with the reason written in the diff and in `r9-report.md`.
 
 | item | why it matters |
 |---|---|
-| **R8 — retrieval-first rebuild** | only the baseline exists (11.98%). Spec in 20.1. This is the biggest open item. |
+| **R8 — retrieval-first rebuild** | done through R12: corpus level, BM25F, sentence reader, second chance with subject anchoring. See `r8-report.md` §A–E. |
+| **Splitting `dialog/machine.ts`** | R12 §2: measured, not attempted. The branch set is one shared mutable state — a rename would be drift. Do it alone, with `npm run bank` before/after. |
 | R6 items 5–12 | dropped by owner decision, except the outbox watchdog + rate limit |
 | Content for the 20 empty topics | blocked on a human (section 17) |
 | Payments, calendars, interpreter assignment | out of scope so far |
@@ -915,6 +920,7 @@ Everything else from R6 items 5–12 is **dropped** by owner decision.
 | what did each phase deliver? | `docs/agent-upgrade/r0…r9-report.md` |
 | how do I add a bot capability? | new intent YAML + `machine.ts` branch + test + golden; see section 18.3 |
 | how do I add content? | section 17.3 — and never without a human |
+| where is the sight-translation / live-notes code? | `src/server/workspaces/*.ts` (pure), `src/app/{sight-translation,live-notes}/page.tsx`, `src/app/api/{sight-translate,notes/extract}/route.ts` |
 
 ---
 
@@ -937,7 +943,7 @@ Everything else from R6 items 5–12 is **dropped** by owner decision.
 
 ---
 
-## 24. Appendix — snapshot at `a7314e7`
+## 24. Appendix — snapshot at `a7314e7`, with R10–R12 noted
 
 ```
 commits            55 (b3cefe6 … a7314e7)
@@ -950,15 +956,17 @@ review sheets      5 legacy (~989 rows, all [NEEDS EXPERT]) + r9 (7 files, 20 to
 question bank      8,929 rows
 eval suite         63 frozen cases (222 turns in the files; runner reports 260 turns / 64 cases)
 goldens            3 files, 43 turns
-tests              43 vitest files, 738 passed + 4 expected-fail; 3 Playwright specs, 17 tests
+tests              53 vitest files, 869 passed + 1 expected-fail; 3 Playwright specs, 19 tests
 db                 17 tables, pgvector present but unused by the answer path
-api                15 routes, 4 pages
+api                17 routes, 6 pages (+ /sight-translation, /live-notes since R12)
 i18n               5 locales (en, bn, hi, ar, ur), romanised bn/hi input
 gates              all green: typecheck · tests · lint · goldens · eval · bank · heldout · http/browser · sheets
-numbers            overall in-scope 11.98% (1,070/8,929) · approved-topics 93.06% (268/288)
-                   wrong route 2.36% · canned 1.10% · safety 0% · placeholder 0%
-open                R8 rebuild · outbox watchdog+rate limit · 20 empty topics · 1 licensed source
-                   4 it.fails · 2 pending golden rows · defects 16.1–16.10
+numbers (R12)      overall in-scope 11.39% (1,017/8,929) · approved-topics 93.75% (270/288)
+                   wrong route 2.28% · canned 0.53% · safety 0% · placeholder 0%
+                   identical with R8_CORPUS=1 — the corpus changes how, never what
+open               machine.ts split · outbox watchdog+rate limit · 20 empty topics
+                   1 licensed source · 1 it.fails · 2 pending golden rows
+                   Playwright unrun here (no browser binary, CDN blocked)
 off by design       Supabase · LLM providers · embeddings · runtime network calls
 ```
 
@@ -985,7 +993,7 @@ Earlier phases, in one line each:
 
 - `M0` scaffold (Next 15, TS strict, Drizzle, Postgres/pgvector) · `M1` chat page with SSE + persistence + health · `M2` admin ingestion (upload, parse, chunk, embed, version) with 11 sample docs.
 - `Phase 0` audit — `Phase 1` real LLM providers behind the interface — `Phase 2` knowledge retrieval — `Phase 3` deterministic dialog engine — `3B` offers/continuation/style — `3C` handoff lifecycle — `3D` interruption composition — `3E` clarify + buttons — `Phase 4` NLU/sentiment/romanised — `Phase 5` eval + goldens + launch checks.
-- `R0` security pass (origin, CSRF, session, rate limit) · `R1` harden (admin auth, crypto, purge, outbox, startup gate) · `R2` composer + router · `R3` knowledge states + topics.csv + bank gate + review sheets · `R4` languages + 5-locale UI · `R5` HTTP e2e + frozen held-out + CI order · `R6` booking flow fixes (1–4) · `R7` transcript-driven fixes + source import · `R8` baseline · `R9` topic registry + no-dead-end menus.
+- `R0` security pass (origin, CSRF, session, rate limit) · `R1` harden (admin auth, crypto, purge, outbox, startup gate) · `R2` composer + router · `R3` knowledge states + topics.csv + bank gate + review sheets · `R4` languages + 5-locale UI · `R5` HTTP e2e + frozen held-out + CI order · `R6` booking flow fixes (1–4) · `R7` transcript-driven fixes + source import · `R8` baseline · `R9` topic registry + no-dead-end menus · `R10` language registry + one-word answers · `R11` text-speak + the "no" that means yes · `R12` subject-anchored canned detection, composer/mic, sight translation + live notes.
 
 ---
 

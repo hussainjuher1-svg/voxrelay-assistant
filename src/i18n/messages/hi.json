@@ -19,5 +19,8 @@
   "welcome.card.consecutive": "कंसेक्युटिव इंटरप्रिटिंग क्या है?",
   "welcome.card.languages": "आप कौन-कौन सी भाषाएँ देते हैं?",
   "welcome.subtitle": "बुकिंग, भाषाओं या दुभाषिए के काम के बारे में पूछिए — या इनमें से एक से शुरू कीजिए:",
-  "welcome.title": "नमस्ते — मैं VoxRelay सहायक हूँ।"
+  "welcome.title": "नमस्ते — मैं VoxRelay सहायक हूँ।",
+  "nav.sight": "दृष्टि अनुवाद",
+  "nav.notes": "लाइव नोट्स",
+  "nav.label": "उपकरण"
 }

@@ -19,5 +19,8 @@
   "welcome.card.consecutive": "কনসিকিউটিভ ইন্টারপ্রিটিং কী?",
   "welcome.card.languages": "আপনারা কোন কোন ভাষা সাপোর্ট করেন?",
   "welcome.subtitle": "বুকিং, ভাষা বা দোভাষী কীভাবে কাজ করে — যেকোনোটা জিজ্ঞেস করুন, অথবা নিচের একটা দিয়ে শুরু করুন:",
-  "welcome.title": "হ্যালো — আমি VoxRelay সহায়ক।"
+  "welcome.title": "হ্যালো — আমি VoxRelay সহায়ক।",
+  "nav.sight": "দৃষ্টি অনুবাদ",
+  "nav.notes": "লাইভ নোট",
+  "nav.label": "সরঞ্জাম"
 }

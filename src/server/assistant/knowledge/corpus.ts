@@ -413,6 +413,13 @@ export function repairQuery(query: string, corpus: Corpus = getCorpus()): QueryR
      * rewriting one into the other changes the question. Long words are where
      * typos actually live: translaton, simultanoeus, interpreating. */
     if (word.length < 6) continue;
+    /* R12: a frame word is never a misspelling to repair. It says HOW to answer
+     * ("what terminology or CONTEXT should an interpreter know about X"), it
+     * does not name a subject — and "context" is one edit from "content", so the
+     * repair used to rewrite it and echo `“content” for “context”` on every row
+     * that used the phrase. The question was then searched as something the
+     * person never asked. */
+    if (FRAME_TERMS.has(word)) continue;
     if (corpus.vocabulary.has(word)) {
       /* A REAL word that is one edit from a domain word ("site" → "sight") is
        * repaired only inside an interpreting phrase, where the corpus has no
@@ -500,7 +507,13 @@ export function repairQuery(query: string, corpus: Corpus = getCorpus()): QueryR
     }
   }
 
-  return { query: words.join(""), applied, ambiguous };
+  /* R12: one repair per word. The loop walks the query as it is being
+   * rewritten, so a word that was already repaired can be visited again and
+   * pushed a second (and third) time — the echo then read `“cancel” for
+   * “cancer”, “cancel” for “cancer”`. Only the first occurrence of each
+   * (from, to) pair is kept; the rewritten query itself is unaffected. */
+  const deduped = [...new Map(applied.map((r) => [`${r.from}\u0000${r.to}`, r])).values()];
+  return { query: words.join(""), applied: deduped, ambiguous };
 }
 
 /* ------------------------------------------------------------------ */
@@ -574,10 +587,22 @@ const FRAME_TERMS = new Set([
   "definitions", "meaning", "mean", "means", "know", "knows", "information",
   "info", "fact", "facts", "detail", "details", "overview", "background",
   "example", "examples", "usage", "use", "uses", "basics", "summary", "explain",
+  /* R12: the tail of "…and what is it used for?" — an anaphor plus the filler
+   * verb around it, never a subject */
+  "it", "used", "for", "that", "this", "those", "these", "one", "ones",
+  "someone", "somebody", "anything", "something", "mean", "meant", "does", "do",
 ]);
 
 /** The prepositions that introduce a subject rather than the frame. */
 const SUBJECT_LEAD = /\b(?:about|regarding|concerning|for|on)\b/i;
+
+/**
+ * R12: an entry that is ABOUT the frame itself — a glossary's "how to render a
+ * term" section, a "terms used on this page" list. Such an entry can be the
+ * right answer to a how-to-render question and is never the right answer to a
+ * question about a clinical subject.
+ */
+const META_ENTRY_TITLE = /\b(?:glossary|terminology|terms?|how\s+to|render)/i;
 
 /**
  * The HEAD of the question's subject: the last content word of the phrase that
@@ -588,14 +613,50 @@ const SUBJECT_LEAD = /\b(?:about|regarding|concerning|for|on)\b/i;
  * question that is only frame ("what terminology should an interpreter use") is
  * decided by the older rules, not by this one.
  */
+/**
+ * R12: the entry an answer belongs to must NAME the subject — its title or its
+ * keyword list. This is the rule the corpus second chance is held to, and it is
+ * exported so the question-bank classifier can hold an ANSWERED_WITH_SOURCE row
+ * to the same bar: "What does privacy notice mean?" answered with the
+ * confidentiality paragraph shares no subject with the entry it came from, and
+ * that is a canned reply however few 50-row buckets it lands in.
+ */
+export function entryNamesSubject(entry: CorpusEntry, subject: string | null): boolean {
+  if (!subject) return false;
+  const headline = canonicalize(
+    tokenizeText(`${entry.fields.title} ${entry.fields.keywords} ${entry.fields.tags}`),
+  );
+  if (headline.includes(subject)) return true;
+  /* one edit for a long subject: "interpertation" is "interpretation" */
+  if (subject.length < 6) return false;
+  const allowed = subject.length >= 8 ? 2 : 1;
+  return headline.some(
+    (w) =>
+      w[0] === subject[0] &&
+      Math.abs(w.length - subject.length) <= allowed &&
+      /* the same bounded-distance function the rest of the module uses */
+      damerau(subject, w) <= allowed,
+  );
+}
+
 export function subjectHeadOf(text: string): string | null {
   const raw = String(text ?? "");
-  const lead = SUBJECT_LEAD.exec(raw);
-  const phrase = lead ? raw.slice(lead.index + lead[0].length) : raw;
-  const words = canonicalize(tokenizeText(phrase)).filter(
-    (t) => !isGenericToken(t) && !CORPUS_GENERIC.has(t) && !FRAME_TERMS.has(t),
-  );
-  return words.length > 0 ? words[words.length - 1]! : null;
+  const content = (phrase: string) =>
+    canonicalize(tokenizeText(phrase)).filter(
+      (t) => !isGenericToken(t) && !CORPUS_GENERIC.has(t) && !FRAME_TERMS.has(t),
+    );
+  /* R12: the FIRST preposition that actually introduces a subject wins.
+   * "…and what is it used for?" ends on a preposition too, so taking the last
+   * match left an empty phrase and the head went missing exactly on the long
+   * composed questions this rule exists to check. */
+  const lead = new RegExp(SUBJECT_LEAD.source, "gi");
+  let candidate: RegExpExecArray | null;
+  while ((candidate = lead.exec(raw)) !== null) {
+    const words = content(raw.slice(candidate.index + candidate[0].length));
+    if (words.length > 0) return words[words.length - 1]!;
+  }
+  const all = content(raw);
+  return all.length > 0 ? all[all.length - 1]! : null;
 }
 
 /**
@@ -784,6 +845,13 @@ export type CorpusAnswer = {
   phrase: boolean;
   /** R11: only the words the repair actually changed, so the echo can say so. */
   repairedWords?: Array<{ from: string; to: string }>;
+  /**
+   * R12: the question's subject is a word of the headline (or of the heading
+   * of the section) the served span actually comes from. This is the strictest
+   * honest form of "the answer is about the question", and it is what the
+   * corpus second chance requires before it may speak.
+   */
+  selfAnchored: boolean;
 };
 
 /**
@@ -868,6 +936,17 @@ export function corpusAnswer(
    * entry no longer decides the answer. */
   const subjectHead = subjectHeadOf(options.coverageText ?? query);
   if (subjectHead) {
+    /* R12: an entry whose headline advertises itself as a META entry — "how to
+     * render a term", "terms about X" — is frame, not subject. A question the
+     * corpus cannot answer ("what is medical terminology equivalence") came back
+     * with the glossary's rendering rule because *terminology* is in its title;
+     * the head of the question's subject was never what the entry is about. The
+     * only exception is a question that is itself about the frame ("how should
+     * I render a term"), where the frame IS the subject. */
+    const metaEntry =
+      META_ENTRY_TITLE.test(top.entry.fields.title) &&
+      (FRAME_TERMS.has(subjectHead) || top.matched.every((t) => FRAME_TERMS.has(t)));
+    if (metaEntry) return null;
     const spanPreview = extractSpan(top.entry, top.matched);
     const sectionHeadline = sectionFor(top.entry, spanPreview);
     const namesHead = sectionHeadline
@@ -884,10 +963,21 @@ export function corpusAnswer(
 
   const span = extractSpan(top.entry, top.matched);
   if (!span.trim()) return null;
+  /* R12: what the served span is actually about. The subject has to be named
+   * by that section's own heading/keywords (or the entry headline when the
+   * entry has no sections). Without it a question the corpus cannot answer is
+   * answered with a neighbour that shares a generic word. */
+  const servedSection = sectionFor(top.entry, span);
+  const selfAnchored = subjectHead
+    ? servedSection
+      ? servedSection.has(subjectHead)
+      : headlineTerms.has(subjectHead)
+    : false;
   return {
     text: span,
     entry: top.entry,
     span,
+    selfAnchored,
     score: top.score,
     semantic: top.semantic,
     matched: top.matched,

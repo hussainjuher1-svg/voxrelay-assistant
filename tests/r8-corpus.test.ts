@@ -17,6 +17,7 @@ import {
   getCorpus,
   repairQuery,
   searchCorpus,
+  subjectHeadOf,
   type Corpus,
   type CorpusEntry,
 } from "@/server/assistant/knowledge/corpus";
@@ -188,4 +189,51 @@ describe("R8 — the reranker flag", () => {
     env.KNOWLEDGE_RERANK = "off";
     expect(rerankWanted()).toBe(false);
   });
+describe("R12 — the frame is not the subject", () => {
+  it("never repairs a frame word, so no reply echoes \"content\" for \"context\"", () => {
+    for (const q of [
+      "What terminology or context should an interpreter know about dose?",
+      "What terminology or context should an interpreter know about CT scan?",
+    ]) {
+      const out = repairQuery(q);
+      expect({ q, applied: out.applied }).toEqual({ q, applied: [] });
+    }
+  });
+
+  it("repairs a word once, however many times it is met", () => {
+    /* the echo read "“cancel” for “cancer”, “cancel” for “cancer”" — the loop
+     * walked its own rewrite and pushed the same repair again */
+    const out = repairQuery("difference by tumor vs cancer");
+    const seen = new Set<string>();
+    for (const r of out.applied) {
+      const key = `${r.from}>${r.to}`;
+      expect(seen.has(key)).toBe(false);
+      seen.add(key);
+    }
+  });
+
+  it("finds the head of the subject even when a second preposition follows", () => {
+    /* "…and what is it used for?" ends on a preposition; taking the LAST match
+     * left an empty phrase and the head vanished on exactly the long composed
+     * questions this rule exists to check */
+    expect(subjectHeadOf("What is medical terminology equivalence, and what is it used for?")).toBe(
+      "equivalence",
+    );
+    expect(
+      subjectHeadOf("What terminology or context should an interpreter know about vaginal discharge?"),
+    ).toBe("discharge");
+  });
+
+  it("abstains when the question's subject is only the frame of a meta entry", () => {
+    /* the glossary's rendering rule used to answer "medical terminology
+     * equivalence" because the word *terminology* is in its title */
+    for (const q of [
+      "What is medical terminology equivalence, and what is it used for?",
+      "What terminology or context should an interpreter know about vaginal discharge?",
+    ]) {
+      const found = corpusAnswer(q, { coverageText: q });
+      expect({ q, found: found === null }).toEqual({ q, found: true });
+    }
+  });
+});
 });

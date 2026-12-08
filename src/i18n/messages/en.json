@@ -19,5 +19,8 @@
   "welcome.card.consecutive": "What is consecutive interpreting?",
   "welcome.card.languages": "What languages do you support?",
   "welcome.subtitle": "Ask me about booking, languages, or how interpreting works — or start with one of these:",
-  "welcome.title": "Hi — I'm the VoxRelay Assistant."
+  "welcome.title": "Hi — I'm the VoxRelay Assistant.",
+  "nav.sight": "Sight translation",
+  "nav.notes": "Live notes",
+  "nav.label": "Tools"
 }

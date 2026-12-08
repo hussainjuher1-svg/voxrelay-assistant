@@ -471,6 +471,21 @@ function corpusSecondChance(
   const found = corpusAnswer(repair.query, { coverageText: opts?.coverageText ?? query });
   if (!found) return null;
   if (found.matched.length < 2) return null;
+  /* R12 — the second chance must be able to say what its answer is ABOUT.
+   *
+   * The approved path is silent when it cannot cover the question, so the
+   * second chance inherits every question the approved material does not
+   * answer — and on the 8,929-row bank that meant 449ish rows of somebody
+   * else's paragraph ("What does privacy notice mean?" got the
+   * confidentiality entry, "…about visiting hours" got the intake list).
+   * Requiring two anchored terms fixed the worst of it; requiring the
+   * question's SUBJECT to be one of the headline words the served span comes
+   * from is the rule that makes the rest honest, because a question about
+   * "privacy notice" admits no answer whose section is "Confidentiality".
+   *
+   * Only the second chance is this strict. The approved path keeps its own,
+   * measured gate (R10 §5.1) exactly as it was. */
+  if (!found.selfAnchored) return null;
   /* R10 — measure coverage on what the person typed, never on the query the
    * machine composed. The machine expands a question with its topic's own
    * title: "What does interpreter introduction mean?" arrives here as

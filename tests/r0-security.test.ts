@@ -177,6 +177,33 @@ describe("R0.2 — headers, origin and CSRF", () => {
     expect(res.headers.get("permissions-policy")).toMatch(/camera=\(\)/);
   });
 
+  /* R12 — the bug that made every button dead.
+   *
+   * `next dev` compiles the client with eval-based source maps (171 `eval(`
+   * calls in main-app.js alone). Without `'unsafe-eval'` the browser refuses to
+   * execute them, so `__next_f.push` never runs and React never hydrates: the
+   * server-rendered HTML and the CSS are perfect and *nothing* responds to a
+   * click. A status-code-only sweep cannot see this, which is how it shipped —
+   * so the policy is now asserted in both directions, here. */
+  it("never allows unsafe-eval in a production build", async () => {
+    const before = process.env.NODE_ENV;
+    env.NODE_ENV = "production";
+    const csp = (await mw({})).headers.get("content-security-policy") ?? "";
+    expect(csp).not.toMatch(/unsafe-eval/);
+    env.NODE_ENV = before;
+  });
+
+  it("allows unsafe-eval in development, because next dev needs it to hydrate", async () => {
+    const before = process.env.NODE_ENV;
+    env.NODE_ENV = "development";
+    const csp = (await mw({})).headers.get("content-security-policy") ?? "";
+    expect(csp).toMatch(/script-src[^;]*'unsafe-eval'/);
+    /* and it is still nonce-based: eval is the only thing dev relaxes */
+    expect(csp).toMatch(/'nonce-[a-f0-9]+'/);
+    expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/);
+    env.NODE_ENV = before;
+  });
+
   it("sends HSTS only in production", async () => {
     const before = process.env.NODE_ENV;
     env.NODE_ENV = "development";

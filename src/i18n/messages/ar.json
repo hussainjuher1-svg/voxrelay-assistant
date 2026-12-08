@@ -19,5 +19,8 @@
   "welcome.card.consecutive": "ما هي الترجمة التتابعية؟",
   "welcome.card.languages": "ما اللغات التي تدعمونها؟",
   "welcome.subtitle": "اسألني عن الحجز أو اللغات أو كيفية عمل الترجمة الفورية — أو ابدأ بأحد هذه:",
-  "welcome.title": "مرحبًا — أنا مساعد VoxRelay."
+  "welcome.title": "مرحبًا — أنا مساعد VoxRelay.",
+  "nav.sight": "الترجمة المرئية",
+  "nav.notes": "ملاحظات مباشرة",
+  "nav.label": "الأدوات"
 }

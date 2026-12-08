@@ -38,6 +38,35 @@ const LANGUAGE_FILLER = new Set([
  * spanish interpreter" is a booking request that fills the language slot, and
  * treating "book" as padding made it a cold-start language question instead. */
 
+/**
+ * A hinge already tells us the person is naming a language ("i mean …",
+ * "what about …"), so the words a REQUEST is made of do not turn the fragment
+ * into a different kind of message: "i mean i need french" is still a language,
+ * and reading the hinge without this vocabulary dropped the language and filed
+ * a missing-term ticket for the words "i need french".
+ */
+const LANGUAGE_REQUEST_WORDS = new Set([
+  "i", "need", "want", "would", "like", "prefer", "get", "have", "do", "does",
+  "can", "could", "may", "please", "thanks", "thank", "you", "we", "my", "me",
+  "us", "a", "an", "the", "it", "that", "this", "there", "is", "are", "be",
+  "for", "with", "in", "on", "at", "to", "of", "and", "or", "also", "just",
+  "now", "instead", "actually", "sorry", "no", "yes", "ok", "okay", "sure",
+]);
+
+/** `isBareLanguageOnly`, but tolerant of the request frame around a hinge. */
+export function isHingedLanguageOnly(text: string, raws: string[]): boolean {
+  if (isBareLanguageOnly(text, raws)) return true;
+  const nameTokens = new Set(raws.join(" ").toLowerCase().split(WORD_SPLIT).filter(Boolean));
+  const tokens = String(text ?? "").toLowerCase().split(WORD_SPLIT).filter(Boolean);
+  if (tokens.length === 0 || nameTokens.size === 0) return false;
+  return (
+    tokens.some((t) => nameTokens.has(t)) &&
+    tokens.every(
+      (t) => nameTokens.has(t) || LANGUAGE_FILLER.has(t) || LANGUAGE_REQUEST_WORDS.has(t),
+    )
+  );
+}
+
 const WORD_SPLIT =
   /[^a-z\u00c0-\u024f\u0370-\u03ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0900-\u0dff]+/;
 
