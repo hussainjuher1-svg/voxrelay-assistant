@@ -499,3 +499,203 @@ r8-baseline.ts --print       bank 1083/8929 = 12.13% · forty: 18 with source ·
 
 The bank moved by one row (+1 answered) and every gate threshold held: the
 sixteen `16.2` locale frames did not turn a single bank row into a wrong route.
+
+---
+
+# R10 — three measured defects (languages, §5.1 anchoring, `R8_CORPUS`)
+
+## 1. The language registry: the count, and what was actually broken
+
+`data/languages.yaml` parses to **74 entries**: `supported` = English, Bengali,
+Arabic (**3**), `on_request` = **71**. So "71+ requestable languages" is true, and
+the file is the single source of truth for every one of them.
+
+French exists **once**, and that is correct:
+
+```yaml
+- code: fr
+  english_name: French
+  endonym: Français
+  aliases: [french, francais, francophone, francés]
+  common_misspellings: [frnch, french, frensh, franch, frenc]
+  status: on_request
+```
+
+Every spelling round-trips to the same row — an audit script walked all 74
+entries and all their names, endonyms, aliases and misspellings (**518 probes**)
+through the resolver: **0 failures**. `French`, `french`, `français`, `francais`,
+`Français`, `FRANCAIS`, `francophone` → `fr` (`on_request`).
+
+One real data bug did turn up. The Kannada row carried `canada?` in its alias
+list (a rejected alias left in the data, next to the note *"'Canada' is a country
+— never alias it here"*), so **"can I get a Canada interpreter" resolved to
+Kannada**, and the `?` made the file fail a strict YAML parser (PyYAML raised at
+line 333). Both fixed: `aliases: [kannada, kannad]`, and `yaml.safe_load` now
+parses the file. Pinned by `tests/r10-language-anchor.test.ts`.
+
+## 2. French that never worked: one language named, at cold start and mid-flow
+
+Three separate faults, all reproduced on the real dialog machine:
+
+| input | before | now |
+|---|---|---|
+| `french` (cold start) | `I didn't catch that. Try a word or two, like "book".` | French status + partner question |
+| `i need french` (after an FAQ turn) | same nudge, language dropped | same answer, mid-conversation |
+| `french` inside a booking | `I didn't follow that one` + the service question again, language dropped | language stored, flow continues |
+
+Causes: (a) `isGibberish()` counted a bare language name as noise, so it never
+reached the registry answer; (b) the cold-start language branch required a verb
+("do you support…") or two languages; (c) the booking flow only parsed a language
+when the open question happened to be the language one.
+
+Now: any message whose only content words are a language name is a language
+question (`isBareLanguageOnly`), the registry answers it,
+`partnerQuestion()` asks for the other half of the pair instead of silently
+defaulting it, and the language is remembered in `state.fields.language` so the
+next turn completes the pair. Real transcript from
+`tests/r9-live-transcript.test.ts`:
+
+```
+### cold start: 'french'
+> french
+  I don't have French interpreters confirmed yet. I can send a request and the
+  team will check. Which other language should I pair with French (for example English)?
+  flow=none  lang="French"
+
+### mid-conversation after an FAQ
+> what is your cancellation policy
+  Currently listed as: cancellation is free more than 24 hours before the start time, …
+> i need french
+  I don't have French interpreters confirmed yet. I can send a request and the
+  team will check. Which other language should I pair with French (for example English)?
+  flow=none  lang="French"
+
+### inside a booking flow
+> i need to book
+  What do you need — an on-site, phone, or video interpreter?
+> french
+  Got it: French and Bengali. I don't have French interpreters confirmed yet. I can
+  send a request and the team will check. Want that?
+  flow=booking  lang="French to Bengali"
+> yes
+  What do you need — an on-site, phone, or video interpreter?
+> video
+  What date works for you? (for example: tomorrow, next Monday, or 12 Dec)
+```
+
+`can i get a french interpreter` still starts the booking (a booking request owns
+its slots) and states the status in the same breath: *"I don't have French
+interpreters confirmed yet…"*. The regression test asserts all three entry
+points plus the pair completion (`french` → `english` → `French and English`).
+
+## 3. §5.1 — one word can no longer answer an unrelated paragraph
+
+`heart` and `seizure` were answered with the confidentiality paragraph. The
+mechanism was fuzzy vocabulary repair: **`heart` → `heard`** (one edit) and
+**`seizure` → `secure`** (one edit, and `secure` is one of that entry's
+keywords). The coverage gate allowed a single content word on any match at all.
+
+The rule now (`coverageSufficient` + `subjectAnchorFor` in
+`knowledge/retriever.ts`):
+
+* one content word is served when it is **the corpus's own word as typed**, or
+* when a repaired spelling is **the entry's own title/keyword** (one edit, two
+  for words of 8+ letters, same first letter, never on words under 6 letters —
+  `ward` is not `word`);
+* otherwise it abstains. Multi-word questions keep the two-matched-terms rule.
+
+Evidence from the 8,929-row dump (`worst-30.csv` in
+`docs/agent-upgrade/r8-validation/` no longer contains either topic):
+
+```
+VX-1305 heart   ABSTAINED  What does heart mean?
+  I don't have an entry for that term yet. Which term do you mean — for example
+  "interpreting", "cancellation" or "price"? I can also book an interpreter…
+VX-1306 heart   ABSTAINED  Explain heart in simple English.
+  I don't have that term yet — "heart" isn't in the approved material, and I won't guess.
+```
+
+and the same queries that *should* answer still do: `confidentiality`,
+`what is confidentiality`, `interpreter confidentiality` → the confidentiality
+entry with its `Source:` line; `what about cost` → the pricing entry;
+`whst r ur hours` → the hours entry; `wat is interpertation` → the definition it
+was asked for (with the repair echo).
+
+Two further leaks of the same family were found on the way and closed:
+`context` was being repaired to `content` inside the coverage measurement (85
+rows), and the coverage gate was counting the topic title the machine bolts onto
+a question — so an entry could cover itself (92 rows).
+
+## 4. Turning `R8_CORPUS=1` on safely
+
+`data/sources/` holds only `README.md`; `data/sources/medlineplus/` is empty, so
+the corpus path currently has nothing beyond the approved level. The measured
+state before this round: switching it on took approved coverage from 93.06% to
+90.28% and tripled canned replies. That was not an index problem — it was the
+coverage gate measuring the wrong string.
+
+**The precision fix, implemented:** `corpusSecondChance()` now measures coverage
+on the words the person typed (`opts.coverageText`), the same way the approved
+path always has; an ellipsis rewrite is the one exception, and it passes the
+rewritten question instead. `corpusAnswer()` additionally refuses an entry whose
+title, keywords and tags contain no word from the question's subject — in all 92
+of the leaked rows the subject (*introduction*, *positioning*, *fatigue*,
+*medical advice request*) appeared nowhere in the winning entry, only the generic
+word *interpreter* did.
+
+Measured on the full bank, same code, only the flag changed:
+
+```
+                        R8_CORPUS=0        R8_CORPUS=1
+ANSWERED_WITH_SOURCE    1035               1053
+ABSTAINED               7659               7641
+WRONG_ROUTE             205 (2.30%)        205 (2.30%)
+CANNED_OR_EMPTY         30  (0.34%)        30  (0.34%)
+approved topics         276/288 = 95.83%   276/288 = 95.83%
+```
+
+Eighteen rows move, all `ABSTAINED → ANSWERED`, and nothing else moves: the
+93.06% gate is not weakened (it is 95.83% in both modes after the §5.1 work) and
+`CANNED` does not rise.
+
+What is still needed *before it is on by default*, once
+`data/sources/medlineplus/` is populated:
+
+1. **Head-term anchoring.** The 18 rows it newly answers are questions whose
+   subject has no entry (*"what terminology or context should an interpreter know
+   about vaginal discharge"*), answered by the glossary's meta-entry because the
+   words *terminology* / *context* are in its title. Require the **head** of the
+   noun phrase after "about" to be anchored, not any word in the sentence.
+2. **Repair echo.** Those same 18 replies echo `“vaginal discharge vaginal
+   discharge What terminology…”` — the repair is duplicating an already-present
+   phrase. The echo must show only the words it changed.
+3. **The `source_quoted` rules stay exactly as they are** for real source text:
+   verbatim only, `From <source>. General information, not medical advice.` plus
+   the link, trimmed to definitional sentences when dosing or treatment appears,
+   `needs_review` set. None of that is exercised today because no source file
+   exists — it is the part that has never run on real medical text.
+4. Re-run this table on the populated corpus, and keep the rule that
+   `source_quoted` is served only when the approved level abstains.
+
+## 5. Gates after R10
+
+```
+npm run typecheck            clean
+npx vitest run               50 files · 828 passed · 1 expected fail
+npm run eval                 100.0% of 260 turns · 64 cases · 0 must-never
+npm run goldens:check        OK — 3 files, 43 turns, every reply identical
+npm run lint:replies         clean — 5 rules, 40 transcript turns
+npm run bank                 PASS · ANSWERED 1035 = 11.59% · WRONG_ROUTE 2.30%
+                             · CANNED 0.34% · approved 276/288 = 95.83%
+R8_CORPUS=1 npm run bank     PASS · ANSWERED 1053 = 11.79% · WRONG_ROUTE 2.30%
+                             · CANNED 0.34% · approved 276/288 = 95.83%
+npm run test:http            17 passed
+npx playwright test          19 passed
+npm run sheets:topics:check  sheets OK — 7 files, 20 topics
+r8-validate.ts               p50 3.84 / p95 7.04 / p99 11.41 ms (n=500)
+```
+
+The bank's approved-topic rate moved **93.06% → 95.83%** and canned fell
+**0.83% → 0.34%**; both directions come from the same change — fewer single fuzzy
+words are allowed to answer, and the ones that are allowed are answered by the
+entry that names them.

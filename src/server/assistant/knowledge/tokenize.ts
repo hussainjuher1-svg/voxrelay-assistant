@@ -128,6 +128,20 @@ export function tokenizeText(text: string): string[] {
     .map((t) => stem(t));
 }
 
+/**
+ * R10 (§5.1): the query's content words exactly as typed (lowercased, not
+ * stemmed, not fuzzy-repaired). Used to decide whether a one-word question is
+ * anchored on an entry's own title or keywords — "heart" is not "heard".
+ */
+export function typedContentWords(text: string): string[] {
+  return String(text ?? "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+    .split(" ")
+    .filter((t) => Boolean(t) && !STOPWORDS.has(t) && !QUERY_FILLER.has(t));
+}
+
 /** Stem (idempotent) then map through the synonym groups (first member wins). */
 export function canonicalize(tokens: string[]): string[] {
   const syn = getSynonymMap();
@@ -207,7 +221,7 @@ function nearStopword(token: string): boolean {
 export function coverageTerms(
   text: string,
   rawVocab: ReadonlySet<string>,
-): Array<{ raw: string; canonical: string }> {
+): Array<{ raw: string; canonical: string; exact: boolean }> {
   const words = tokenizeText(text).filter(
     (t) =>
       !QUERY_FILLER.has(t) &&
@@ -218,12 +232,18 @@ export function coverageTerms(
       !nearStopword(t),
   );
   const syn = getSynonymMap();
-  const out: Array<{ raw: string; canonical: string }> = [];
+  const out: Array<{ raw: string; canonical: string; exact: boolean }> = [];
   const seen = new Set<string>();
   for (const t of words) {
     let resolved: string | null = null;
-    if (rawVocab.has(t)) resolved = t;
-    else {
+    /* R10 (§5.1): `exact` records whether the word the user typed is in the
+     * corpus as itself. A fuzzy repair ("heart" -> "hear", "seizure" ->
+     * "secure") must never be the only thing supporting an answer. */
+    let exact = false;
+    if (rawVocab.has(t)) {
+      resolved = t;
+      exact = true;
+    } else {
       const fuzzy = bestVocabMatch(t, rawVocab as Set<string>, assistantConfig.rules.fuzzy);
       if (fuzzy && fuzzy.term[0] === t[0]) resolved = fuzzy.term;
     }
@@ -231,7 +251,7 @@ export function coverageTerms(
     const canonical = syn.get(base) ?? base;
     if (seen.has(canonical)) continue;
     seen.add(canonical);
-    out.push({ raw: t, canonical });
+    out.push({ raw: t, canonical, exact });
   }
   return out;
 }

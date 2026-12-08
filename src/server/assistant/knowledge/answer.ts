@@ -11,7 +11,7 @@
  *             otherwise null (caller falls back to the intent reply).
  */
 import { retrieve, type RetrievalHit } from "./retriever";
-import { tokenizeText } from "./tokenize";
+import { canonicalize, tokenizeText } from "./tokenize";
 import { getKnowledge } from "./loader";
 import { editDistance } from "../rules/fuzzy";
 import {
@@ -112,8 +112,17 @@ export function coverageSufficient(hit: {
   overlap: number;
   matchedTerms: number;
   contentTerms: number;
+  /** R10 (§5.1): one word, spelled exactly as an entry title/keyword word */
+  anchored?: boolean;
 }): boolean {
-  if (hit.contentTerms <= 1) return hit.overlap >= MIN_OVERLAP;
+  if (hit.contentTerms <= 1) {
+    /* R10 (§5.1): one word is enough only when it is the entry's own word. A
+     * single fuzzy match answered "heart" (-> heard) and "seizure" (-> secure)
+     * with the confidentiality paragraph. Multi-word questions still need the
+     * two-matched-terms rule below. */
+    if (hit.anchored === false) return false;
+    return hit.overlap >= MIN_OVERLAP;
+  }
   return hit.overlap >= MIN_OVERLAP && hit.matchedTerms >= 2;
 }
 /** …unless the score is very high (a near-exact phrase match). */
@@ -142,6 +151,7 @@ export function buildKnowledgeReply(
     overlap: hit.overlap,
     matchedTerms: hit.matchedTerms,
     contentTerms: hit.contentTerms,
+    anchored: hit.anchored,
     alternatives: hit.alternatives.map((a) => a.entryId),
   };
 
@@ -458,9 +468,27 @@ function corpusSecondChance(
   if (/\b(?:vs\.?|versus)\b|\bdifference\b|\bcompare\b|\bcomparison\b/i.test(query)) {
     return null;
   }
-  const found = corpusAnswer(repair.query);
+  const found = corpusAnswer(repair.query, { coverageText: opts?.coverageText ?? query });
   if (!found) return null;
   if (found.matched.length < 2) return null;
+  /* R10 — measure coverage on what the person typed, never on the query the
+   * machine composed. The machine expands a question with its topic's own
+   * title: "What does interpreter introduction mean?" arrives here as
+   * "Booking an interpreter in five steps interpreter introduction". Measured
+   * against that composed string, the entry covers itself, and the gate waves
+   * through a span that shares nothing with the question — 92 rows of the
+   * 8,929-row bank were answered this way ("Open the booking form…" 62 times,
+   * "Sessions cover intake…" 25 times). The approved path has always passed
+   * `coverageText` for exactly this reason; the second chance now does too. */
+  const ownText = opts?.coverageText ?? query;
+  const ownRepair = ownText === query ? repair : repairQuery(ownText);
+  const ownContent = new Set(
+    canonicalize(tokenizeText(ownRepair.query).filter((t) => !GENERIC_QUERY.has(t))),
+  );
+  if (ownContent.size === 0) return null;
+  const ownMatched = [...ownContent].filter((t) => found.matched.includes(t)).length;
+  if (ownMatched / ownContent.size < 0.6) return null;
+  if (ownMatched < 2 && ownContent.size > 1) return null;
   const contentCount = new Set(
     tokenizeText(repair.query).filter((t) => !GENERIC_QUERY.has(t)),
   ).size;

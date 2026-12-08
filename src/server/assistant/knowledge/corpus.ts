@@ -549,6 +549,18 @@ const SEMANTIC_WEIGHT = 0.4;
 /** BM25F saturation: a score of this size is "about half" the lexical evidence */
 const LEXICAL_SATURATION = 6;
 /** A cosine this high is evidence on its own, even with no shared word. */
+/**
+ * R10: words that appear in almost every entry of this corpus, so sharing one
+ * of them says nothing about what a question is about. They can still count as
+ * anchored terms (two are required), but they can never be the only reason an
+ * entry is chosen — the subject has to be in the entry's own headline.
+ */
+const CORPUS_GENERIC = new Set([
+  "interpreter", "interpreters", "interpreting", "interpretation", "language",
+  "languages", "service", "services", "session", "sessions", "booking", "book",
+  "patient", "patients", "request", "requests", "communication", "team",
+]);
+
 export const SEMANTIC_STRONG = 0.5;
 /** Below this cosine, a lexically-anchored match is a coincidence, not a subject. */
 export const SEMANTIC_CONFIRM = 0.35;
@@ -690,7 +702,10 @@ export type CorpusAnswer = {
  * quote the best span. Returns null when the evidence is thin — the caller's
  * existing abstain is better than a guess.
  */
-export function corpusAnswer(query: string, options: { minTerms?: number } = {}): CorpusAnswer | null {
+export function corpusAnswer(
+  query: string,
+  options: { minTerms?: number; coverageText?: string } = {},
+): CorpusAnswer | null {
   const corpus = getCorpus();
   const hits = searchCorpus(query, corpus, { limit: 5 });
   if (hits.length === 0) return null;
@@ -707,6 +722,16 @@ export function corpusAnswer(query: string, options: { minTerms?: number } = {})
   const headline = `${top.entry.fields.title} ${top.entry.fields.keywords} ${top.entry.fields.tags}`;
   const headlineTerms = new Set(canonicalize(tokenizeText(headline)));
   const anchored = top.matched.filter((term) => headlineTerms.has(term));
+  /* R10: at least one anchored term must be the entry's SUBJECT, not a word
+   * every entry in a 30-entry corpus contains. Measured on the 8,929-row bank
+   * with R8_CORPUS=1: 92 rows were answered with the same span ("Open the
+   * booking form, pick the language pair…" 62 times, "Sessions cover intake…"
+   * 25 times) for questions like "What does interpreter introduction mean?".
+   * In every one of those rows the question's subject — introduction,
+   * positioning, fatigue, medical advice request — appears nowhere in the
+   * winning entry's title, keywords or tags; only "interpreter" is shared.
+   * One shared word is a coincidence, so the subject has to be there. */
+  const anchoredSubject = anchored.filter((t) => !CORPUS_GENERIC.has(t));
   /* TWO anchored terms, or the exact phrase. One shared word between a question
    * and an entry's keyword list is the "note-taking answered by history taking"
    * failure; requiring the phrase or two headline words is what makes the
@@ -721,6 +746,19 @@ export function corpusAnswer(query: string, options: { minTerms?: number } = {})
    * question. Embeddings now RANK the candidates that passed the lexical gate;
    * they do not create candidates. */
   if (anchored.length < 2 && !top.phrase) return null;
+  if (anchoredSubject.length === 0 && !top.phrase) return null;
+  /* R10: the same rule when the match came in as a phrase. A phrase that the
+   * entry happens to contain is not a subject either — "what terminology should
+   * an interpreter know about vaginal discharge" matched the glossary's own
+   * how-to-read-this-glossary paragraph on a repeated phrase. The question's
+   * subject still has to be one of the entry's headline words. */
+  if (anchoredSubject.length === 0) {
+    const subjectWords = canonicalize(tokenizeText(options.coverageText ?? query)).filter(
+      (t) => !CORPUS_GENERIC.has(t),
+    );
+    if (subjectWords.length === 0) return null;
+    if (!subjectWords.some((t) => headlineTerms.has(t))) return null;
+  }
   /* Confirmation, not admission: when the semantic layer is live, the winning
    * entry must also be *near* the question. This is what separates "the booking
    * steps mention interpreters" from "the booking steps are what you asked

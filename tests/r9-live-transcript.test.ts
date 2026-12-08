@@ -105,6 +105,66 @@ describe("R9 — the live transcript", () => {
     expect(turns[3]!.state.flow).toBe("booking");
   });
 
+  /* R10: French. The registry has had a French row all along (`on_request`),
+   * but a single language named on its own ("french") was treated as noise —
+   * the reply was "I didn't catch that. Try a word or two, like \"book\"." —
+   * and mid-conversation it was dropped, or silently paired with Bengali.
+   * These three transcripts are the ones that failed. */
+  it("answers French at turn 1, with no other turn before it", async () => {
+    const turns = await play(["french"]);
+    const reply = turns[0]!.reply;
+    expect(reply).not.toMatch(/didn't catch that|didn't follow|keep missing/i);
+    /* the status comes from data/languages.yaml: French is on_request */
+    expect(reply).toMatch(/French/);
+    expect(reply).toMatch(/confirmed yet|I can send a request/i);
+    /* and it asks for the other half of the pair instead of inventing one */
+    expect(reply).toMatch(/Which other language should I pair with French/i);
+    expect(turns[0]!.state.fields.language).toBe("French");
+  });
+
+  it("answers French mid-conversation, after an FAQ turn", async () => {
+    const turns = await play(["what is your cancellation policy", "i need french"]);
+    /* turn 1 is the FAQ answer and must stay an answer */
+    expect(turns[0]!.reply).toMatch(/cancellation/i);
+    const reply = turns[1]!.reply;
+    expect(reply).not.toMatch(/didn't catch that|didn't follow|keep missing/i);
+    expect(reply).toMatch(/French/);
+    expect(reply).toMatch(/Which other language should I pair with French/i);
+    expect(turns[1]!.state.fields.language).toBe("French");
+  });
+
+  it("keeps a French request alive inside a booking flow", async () => {
+    /* The flow has optional questions (timezone, specialty, notes), so the tail
+     * is driven until the request is submitted — the point is that a bare
+     * "french" mid-booking is understood, kept, and never ends the flow. */
+    const turns = await play([
+      "i need to book",
+      "french",
+      "yes",
+      "video",
+      "tomorrow at 3pm",
+      "someone@example.com",
+    ]);
+    expect(turns[1]!.reply).toMatch(/French/);
+    expect(turns[1]!.reply).not.toMatch(/didn't catch that|didn't follow/i);
+    expect(turns[1]!.state.flow).toBe("booking");
+    expect(turns[1]!.state.fields.language).toMatch(/French/);
+    expect(turns[1]!.state.awaiting).toBe("language_on_request");
+    expect(turns[2]!.reply).toMatch(/on-site, phone, or video/i);
+    expect(turns[3]!.state.fields.setting).toBe("video");
+    expect(turns[4]!.state.fields.date).toBeTruthy();
+    expect(turns[5]!.reply).not.toMatch(/didn't catch that|didn't follow/i);
+    expect(turns[5]!.state.fields.language).toMatch(/French/);
+    expect(turns[5]!.state.flow).toBe("booking");
+  });
+
+  it("completes the pair when the second language arrives on the next turn", async () => {
+    const turns = await play(["french", "english"]);
+    expect(turns[1]!.reply).toMatch(/English is confirmed/i);
+    expect(turns[1]!.reply).toMatch(/French/);
+    expect(turns[1]!.state.fields.language).toBe("French and English");
+  });
+
   it("keeps the language answer out of the way of a real booking request", async () => {
     /* "book a spanish interpreter" is a booking, and must not be answered with
      * the availability paragraph instead of starting the flow */

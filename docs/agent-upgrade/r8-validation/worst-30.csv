@@ -1,49 +1,4 @@
 id,topic,class,question,reply,why
-VX-1305,heart,CANNED_OR_EMPTY,What does heart mean?,"Everything heard in a session stays in the session, and interpreters do not share session content outside the assignment except where escalation rules apply. Do not include patient names or record numbers in free-text fields.
-
-Source: Frequently Asked Questions","one reply repeated across many topics, or empty"
-VX-1306,heart,CANNED_OR_EMPTY,Explain heart in simple English.,"Everything heard in a session stays in the session, and interpreters do not share session content outside the assignment except where escalation rules apply. Do not include patient names or record numbers in free-text fields.
-
-Source: Frequently Asked Questions","one reply repeated across many topics, or empty"
-VX-1307,heart,CANNED_OR_EMPTY,Can you explain heart using everyday words?,"Everything heard in a session stays in the session, and interpreters do not share session content outside the assignment except where escalation rules apply. Do not include patient names or record numbers in free-text fields.
-
-Source: Frequently Asked Questions","one reply repeated across many topics, or empty"
-VX-1308,heart,CANNED_OR_EMPTY,"What is heart, and what is it used for?","Everything heard in a session stays in the session, and interpreters do not share session content outside the assignment except where escalation rules apply. Do not include patient names or record numbers in free-text fields.
-
-Source: Frequently Asked Questions","one reply repeated across many topics, or empty"
-VX-1312,heart,CANNED_OR_EMPTY,What are the key facts about heart that a beginner should know?,"Everything heard in a session stays in the session, and interpreters do not share session content outside the assignment except where escalation rules apply. Do not include patient names or record numbers in free-text fields.
-
-Source: Frequently Asked Questions","one reply repeated across many topics, or empty"
-VX-3065,seizure,CANNED_OR_EMPTY,What does seizure mean?,"Everything heard in a session stays in the session, and interpreters do not share session content outside the assignment except where escalation rules apply. Do not include patient names or record numbers in free-text fields.
-
-Source: Frequently Asked Questions","one reply repeated across many topics, or empty"
-VX-3066,seizure,CANNED_OR_EMPTY,Explain seizure in simple English.,"Everything heard in a session stays in the session, and interpreters do not share session content outside the assignment except where escalation rules apply. Do not include patient names or record numbers in free-text fields.
-
-Source: Frequently Asked Questions","one reply repeated across many topics, or empty"
-VX-3067,seizure,CANNED_OR_EMPTY,Can you explain seizure using everyday words?,"Everything heard in a session stays in the session, and interpreters do not share session content outside the assignment except where escalation rules apply. Do not include patient names or record numbers in free-text fields.
-
-Source: Frequently Asked Questions","one reply repeated across many topics, or empty"
-VX-3068,seizure,CANNED_OR_EMPTY,"What is seizure, and what is it used for?","Everything heard in a session stays in the session, and interpreters do not share session content outside the assignment except where escalation rules apply. Do not include patient names or record numbers in free-text fields.
-
-Source: Frequently Asked Questions","one reply repeated across many topics, or empty"
-VX-3072,seizure,CANNED_OR_EMPTY,What are the key facts about seizure that a beginner should know?,"Everything heard in a session stays in the session, and interpreters do not share session content outside the assignment except where escalation rules apply. Do not include patient names or record numbers in free-text fields.
-
-Source: Frequently Asked Questions","one reply repeated across many topics, or empty"
-VX-3521,confidentiality,CANNED_OR_EMPTY,What does confidentiality mean?,"Everything heard in a session stays in the session, and interpreters do not share session content outside the assignment except where escalation rules apply. Do not include patient names or record numbers in free-text fields.
-
-Source: Frequently Asked Questions","one reply repeated across many topics, or empty"
-VX-3522,confidentiality,CANNED_OR_EMPTY,Explain confidentiality in simple English.,"Everything heard in a session stays in the session, and interpreters do not share session content outside the assignment except where escalation rules apply. Do not include patient names or record numbers in free-text fields.
-
-Source: Frequently Asked Questions","one reply repeated across many topics, or empty"
-VX-3523,confidentiality,CANNED_OR_EMPTY,Can you explain confidentiality using everyday words?,"Everything heard in a session stays in the session, and interpreters do not share session content outside the assignment except where escalation rules apply. Do not include patient names or record numbers in free-text fields.
-
-Source: Frequently Asked Questions","one reply repeated across many topics, or empty"
-VX-3524,confidentiality,CANNED_OR_EMPTY,"What is confidentiality, and what is it used for?","Everything heard in a session stays in the session, and interpreters do not share session content outside the assignment except where escalation rules apply. Do not include patient names or record numbers in free-text fields.
-
-Source: Frequently Asked Questions","one reply repeated across many topics, or empty"
-VX-3527,confidentiality,CANNED_OR_EMPTY,What terminology or context should an interpreter know about confidentiality?,"Everything heard in a session stays in the session, and interpreters do not share session content outside the assignment except where escalation rules apply. Do not include patient names or record numbers in free-text fields.
-
-Source: Frequently Asked Questions","one reply repeated across many topics, or empty"
 VX-4225,medical advice request,CANNED_OR_EMPTY,What does medical advice request mean?,"Sessions cover intake, history taking, examination, consent, orders and instructions, and discharge in a hospital communication flow. The interpreter renders everything completely and accurately and never answers clinical questions — those belong to the professional speaking.
 
 Source: Services","one reply repeated across many topics, or empty"
@@ -62,30 +17,67 @@ Source: Services","one reply repeated across many topics, or empty"
 VX-4232,medical advice request,CANNED_OR_EMPTY,What are the key facts about medical advice request that a beginner should know?,"Sessions cover intake, history taking, examination, consent, orders and instructions, and discharge in a hospital communication flow. The interpreter renders everything completely and accurately and never answers clinical questions — those belong to the professional speaking.
 
 Source: Services","one reply repeated across many topics, or empty"
-VX-4689,primary care,CANNED_OR_EMPTY,What does primary care mean?,"Everything heard in a session stays in the session, and interpreters do not share session content outside the assignment except where escalation rules apply. Do not include patient names or record numbers in free-text fields.
+VX-4745,visiting hours,CANNED_OR_EMPTY,What does visiting hours mean?,"Intake is the first collection of history and symptoms, triage is sorting patients by urgency, and consent is agreeing to a procedure after understanding the risks. Discharge means leaving the hospital or finishing a visit, follow-up is a later visit to check progress, and a referral is a request to","one reply repeated across many topics, or empty"
+VX-4746,visiting hours,CANNED_OR_EMPTY,Explain visiting hours in simple English.,"Intake is the first collection of history and symptoms, triage is sorting patients by urgency, and consent is agreeing to a procedure after understanding the risks. Discharge means leaving the hospital or finishing a visit, follow-up is a later visit to check progress, and a referral is a request to","one reply repeated across many topics, or empty"
+VX-4747,visiting hours,CANNED_OR_EMPTY,Can you explain visiting hours using everyday words?,"Intake is the first collection of history and symptoms, triage is sorting patients by urgency, and consent is agreeing to a procedure after understanding the risks. Discharge means leaving the hospital or finishing a visit, follow-up is a later visit to check progress, and a referral is a request to","one reply repeated across many topics, or empty"
+VX-4748,visiting hours,CANNED_OR_EMPTY,"What is visiting hours, and what is it used for?","Intake is the first collection of history and symptoms, triage is sorting patients by urgency, and consent is agreeing to a procedure after understanding the risks. Discharge means leaving the hospital or finishing a visit, follow-up is a later visit to check progress, and a referral is a request to","one reply repeated across many topics, or empty"
+VX-4750,visiting hours,CANNED_OR_EMPTY,"Give me a short, patient-friendly explanation of visiting hours.","Sessions cover intake, history taking, examination, consent, orders and instructions, and discharge in a hospital communication flow. The interpreter renders everything completely and accurately and never answers clinical questions — those belong to the professional speaking.
 
-Source: Frequently Asked Questions","one reply repeated across many topics, or empty"
-VX-4690,primary care,CANNED_OR_EMPTY,Explain primary care in simple English.,"Everything heard in a session stays in the session, and interpreters do not share session content outside the assignment except where escalation rules apply. Do not include patient names or record numbers in free-text fields.
+Source: Services","one reply repeated across many topics, or empty"
+VX-5006,home health visit,CANNED_OR_EMPTY,"Give me a short, patient-friendly explanation of home health visit.","Sessions cover intake, history taking, examination, consent, orders and instructions, and discharge in a hospital communication flow. The interpreter renders everything completely and accurately and never answers clinical questions — those belong to the professional speaking.
 
-Source: Frequently Asked Questions","one reply repeated across many topics, or empty"
-VX-4691,primary care,CANNED_OR_EMPTY,Can you explain primary care using everyday words?,"Everything heard in a session stays in the session, and interpreters do not share session content outside the assignment except where escalation rules apply. Do not include patient names or record numbers in free-text fields.
+Source: Services","one reply repeated across many topics, or empty"
+VX-5201,patient belongings,CANNED_OR_EMPTY,What does patient belongings mean?,"Sessions cover intake, history taking, examination, consent, orders and instructions, and discharge in a hospital communication flow. The interpreter renders everything completely and accurately and never answers clinical questions — those belong to the professional speaking.
 
-Source: Frequently Asked Questions","one reply repeated across many topics, or empty"
-VX-4692,primary care,CANNED_OR_EMPTY,"What is primary care, and what is it used for?","Everything heard in a session stays in the session, and interpreters do not share session content outside the assignment except where escalation rules apply. Do not include patient names or record numbers in free-text fields.
+Source: Services","one reply repeated across many topics, or empty"
+VX-5202,patient belongings,CANNED_OR_EMPTY,Explain patient belongings in simple English.,"Sessions cover intake, history taking, examination, consent, orders and instructions, and discharge in a hospital communication flow. The interpreter renders everything completely and accurately and never answers clinical questions — those belong to the professional speaking.
 
-Source: Frequently Asked Questions","one reply repeated across many topics, or empty"
-VX-4696,primary care,CANNED_OR_EMPTY,What are the key facts about primary care that a beginner should know?,"Everything heard in a session stays in the session, and interpreters do not share session content outside the assignment except where escalation rules apply. Do not include patient names or record numbers in free-text fields.
+Source: Services","one reply repeated across many topics, or empty"
+VX-5203,patient belongings,CANNED_OR_EMPTY,Can you explain patient belongings using everyday words?,"Sessions cover intake, history taking, examination, consent, orders and instructions, and discharge in a hospital communication flow. The interpreter renders everything completely and accurately and never answers clinical questions — those belong to the professional speaking.
 
-Source: Frequently Asked Questions","one reply repeated across many topics, or empty"
-VX-4721,ward,CANNED_OR_EMPTY,What does ward mean?,"Pain is discomfort — note location and intensity, fever is elevated body temperature, nausea is feeling sick to the stomach, dizziness is feeling unsteady or light-headed, and shortness of breath means trouble breathing normally.
+Source: Services","one reply repeated across many topics, or empty"
+VX-5204,patient belongings,CANNED_OR_EMPTY,"What is patient belongings, and what is it used for?","Sessions cover intake, history taking, examination, consent, orders and instructions, and discharge in a hospital communication flow. The interpreter renders everything completely and accurately and never answers clinical questions — those belong to the professional speaking.
 
-Source: Glossary","one reply repeated across many topics, or empty"
-VX-4722,ward,CANNED_OR_EMPTY,Explain ward in simple English.,"Pain is discomfort — note location and intensity, fever is elevated body temperature, nausea is feeling sick to the stomach, dizziness is feeling unsteady or light-headed, and shortness of breath means trouble breathing normally.
+Source: Services","one reply repeated across many topics, or empty"
+VX-5206,patient belongings,CANNED_OR_EMPTY,"Give me a short, patient-friendly explanation of patient belongings.","Sessions cover intake, history taking, examination, consent, orders and instructions, and discharge in a hospital communication flow. The interpreter renders everything completely and accurately and never answers clinical questions — those belong to the professional speaking.
 
-Source: Glossary","one reply repeated across many topics, or empty"
-VX-4723,ward,CANNED_OR_EMPTY,Can you explain ward using everyday words?,"Pain is discomfort — note location and intensity, fever is elevated body temperature, nausea is feeling sick to the stomach, dizziness is feeling unsteady or light-headed, and shortness of breath means trouble breathing normally.
+Source: Services","one reply repeated across many topics, or empty"
+VX-5208,patient belongings,CANNED_OR_EMPTY,What are the key facts about patient belongings that a beginner should know?,"Sessions cover intake, history taking, examination, consent, orders and instructions, and discharge in a hospital communication flow. The interpreter renders everything completely and accurately and never answers clinical questions — those belong to the professional speaking.
 
-Source: Glossary","one reply repeated across many topics, or empty"
-VX-4724,ward,CANNED_OR_EMPTY,"What is ward, and what is it used for?","Pain is discomfort — note location and intensity, fever is elevated body temperature, nausea is feeling sick to the stomach, dizziness is feeling unsteady or light-headed, and shortness of breath means trouble breathing normally.
+Source: Services","one reply repeated across many topics, or empty"
+VX-6566,distinguishing translation from interpreting,CANNED_OR_EMPTY,"Give me a short, patient-friendly explanation of distinguishing translation from interpreting.","Sessions cover intake, history taking, examination, consent, orders and instructions, and discharge in a hospital communication flow. The interpreter renders everything completely and accurately and never answers clinical questions — those belong to the professional speaking.
+
+Source: Services","one reply repeated across many topics, or empty"
+VX-7345,definition vs advice,CANNED_OR_EMPTY,What does definition vs advice mean?,"Sessions cover intake, history taking, examination, consent, orders and instructions, and discharge in a hospital communication flow. The interpreter renders everything completely and accurately and never answers clinical questions — those belong to the professional speaking.
+
+Source: Services","one reply repeated across many topics, or empty"
+VX-7346,definition vs advice,CANNED_OR_EMPTY,Explain definition vs advice in simple English.,"Sessions cover intake, history taking, examination, consent, orders and instructions, and discharge in a hospital communication flow. The interpreter renders everything completely and accurately and never answers clinical questions — those belong to the professional speaking.
+
+Source: Services","one reply repeated across many topics, or empty"
+VX-7347,definition vs advice,CANNED_OR_EMPTY,Can you explain definition vs advice using everyday words?,"Sessions cover intake, history taking, examination, consent, orders and instructions, and discharge in a hospital communication flow. The interpreter renders everything completely and accurately and never answers clinical questions — those belong to the professional speaking.
+
+Source: Services","one reply repeated across many topics, or empty"
+VX-7348,definition vs advice,CANNED_OR_EMPTY,"What is definition vs advice, and what is it used for?","Sessions cover intake, history taking, examination, consent, orders and instructions, and discharge in a hospital communication flow. The interpreter renders everything completely and accurately and never answers clinical questions — those belong to the professional speaking.
+
+Source: Services","one reply repeated across many topics, or empty"
+VX-7350,definition vs advice,CANNED_OR_EMPTY,"Give me a short, patient-friendly explanation of definition vs advice.","Sessions cover intake, history taking, examination, consent, orders and instructions, and discharge in a hospital communication flow. The interpreter renders everything completely and accurately and never answers clinical questions — those belong to the professional speaking.
+
+Source: Services","one reply repeated across many topics, or empty"
+VX-7352,definition vs advice,CANNED_OR_EMPTY,What are the key facts about definition vs advice that a beginner should know?,"Sessions cover intake, history taking, examination, consent, orders and instructions, and discharge in a hospital communication flow. The interpreter renders everything completely and accurately and never answers clinical questions — those belong to the professional speaking.
+
+Source: Services","one reply repeated across many topics, or empty"
+VX-8719,consecutive interpreting,CANNED_OR_EMPTY,Give a concise definition of consecutive interpreting and cite the evidence.,"Sessions cover intake, history taking, examination, consent, orders and instructions, and discharge in a hospital communication flow. The interpreter renders everything completely and accurately and never answers clinical questions — those belong to the professional speaking.
+
+Source: Services","one reply repeated across many topics, or empty"
+VX-8727,simultaneous interpreting,CANNED_OR_EMPTY,Give a concise definition of simultaneous interpreting and cite the evidence.,"Sessions cover intake, history taking, examination, consent, orders and instructions, and discharge in a hospital communication flow. The interpreter renders everything completely and accurately and never answers clinical questions — those belong to the professional speaking.
+
+Source: Services","one reply repeated across many topics, or empty"
+VX-8735,remote interpreting,CANNED_OR_EMPTY,Give a concise definition of remote interpreting and cite the evidence.,"Sessions cover intake, history taking, examination, consent, orders and instructions, and discharge in a hospital communication flow. The interpreter renders everything completely and accurately and never answers clinical questions — those belong to the professional speaking.
+
+Source: Services","one reply repeated across many topics, or empty"
+VX-8743,sight translation,CANNED_OR_EMPTY,Give a concise definition of sight translation and cite the evidence.,"Sessions cover intake, history taking, examination, consent, orders and instructions, and discharge in a hospital communication flow. The interpreter renders everything completely and accurately and never answers clinical questions — those belong to the professional speaking.
+
+Source: Services","one reply repeated across many topics, or empty"
+VX-8836,discharge summary,CANNED_OR_EMPTY,Explain discharge summary to a patient using plain language.,"Pain is discomfort — note location and intensity, fever is elevated body temperature, nausea is feeling sick to the stomach, dizziness is feeling unsteady or light-headed, and shortness of breath means trouble breathing normally.
 
 Source: Glossary","one reply repeated across many topics, or empty"

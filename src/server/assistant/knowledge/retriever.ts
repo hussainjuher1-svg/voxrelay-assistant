@@ -5,7 +5,8 @@
  */
 import { assistantConfig } from "../config";
 import { getKnowledge, type KbEntry } from "./loader";
-import { coverageTerms, tokenizeQuery, tokenizeText } from "./tokenize";
+import { coverageTerms, stem, tokenizeQuery, tokenizeText, typedContentWords } from "./tokenize";
+import { editDistance } from "../rules/fuzzy";
 import { repairQuery } from "./corpus";
 
 const cfg = assistantConfig.knowledge;
@@ -33,6 +34,14 @@ export type RetrievalHit = {
   /** R3: matched / total content words behind `overlap` (see coverageSufficient) */
   matchedTerms: number;
   contentTerms: number;
+  /**
+   * R10 (§5.1): a one-word question is served only when that word is one of the
+   * entry's own title/keyword words, spelled exactly as the user typed it.
+   * Without this, "heart" fuzzy-matched "heard" in the confidentiality
+   * paragraph and "seizure" fuzzy-matched "secure" in its keywords, so both
+   * were answered with a lecture about confidentiality.
+   */
+  anchored?: boolean;
   /** normalized confidence 0..1 (raw / (raw + saturationK)) */
   score: number;
   rawScore: number;
@@ -55,6 +64,7 @@ function emptyHit(): RetrievalHit {
     overlap: 0,
     matchedTerms: 0,
     contentTerms: 0,
+    anchored: false,
     top: null,
     alternatives: [],
   };
@@ -120,6 +130,51 @@ export function tierForConfidence(
  * e.g. "how to book" right after "phone interpreting" favors the
  * phone-booking entry.
  */
+/**
+ * R10 (§5.1): does this entry NAME the question's subject?
+ *
+ * The subject words are the ones the person typed (stemmed, minus stopwords and
+ * filler). An entry names the subject when one of those words is in its title
+ * or keywords — exactly, or one edit away with the same first letter, which is
+ * what a misspelled subject looks like ("interpertation" -> "interpretation").
+ * "heart" is not one edit from any word in the confidentiality entry's headline
+ * ("heard" lives in its body, not its title), so that entry cannot claim it.
+ */
+function subjectAnchorFor(
+  contentTerms: Array<{ raw: string; exact: boolean }>,
+  coverageSource: string,
+): (entry: KbEntry) => boolean {
+  const subjectWords =
+    contentTerms.length > 0
+      ? contentTerms.map((t) => t.raw)
+      : typedContentWords(coverageSource);
+  return (entry: KbEntry): boolean => {
+    if (subjectWords.length === 0) return false;
+    const anchors = new Set(
+      `${entry.title} ${entry.keywords.join(" ")}`
+        .toLowerCase()
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter(Boolean)
+        .map((w) => stem(w)),
+    );
+    return subjectWords.some((w) => {
+      const s1 = stem(w);
+      if (anchors.has(s1)) return true;
+      /* One edit on a short word is a different word: "ward" is not "word".
+       * A long word gets two: "interpertation" is "interpretation" with two
+       * letters swapped, and that is what a mistyped subject looks like. */
+      if (s1.length < 6) return false;
+      const allowed = s1.length >= 8 ? 2 : 1;
+      for (const a of anchors) {
+        if (a[0] !== s1[0]) continue;
+        if (Math.abs(a.length - s1.length) > allowed) continue;
+        if (editDistance(s1, a) <= allowed) return true;
+      }
+      return false;
+    });
+  };
+}
+
 export function retrieve(
   query: string,
   previousUserText?: string | null,
@@ -199,7 +254,20 @@ export function retrieve(
    * "know" live there, while the glossary entry that actually defines nausea
    * came second. Ranking by how much of the question an entry covers, and only
    * then by score, answers the question that was asked. */
-  const contentTerms = coverageTerms(opts?.coverageText ?? searchText, data.rawVocab);
+  /* R10: coverage is measured on the user's own words, exactly as typed. It is
+   * deliberately NOT spelled-repaired: repairQuery rewrites words the corpus
+   * lacks, and "context" is one edit from "content", so a repaired coverage
+   * text turned "what terminology or context should an interpreter know…" into
+   * the confidentiality paragraph 85 times on the 8,929-row bank. Typo
+   * tolerance belongs in the anchor test below, where it is bounded by the
+   * winning entry's own title and keywords. */
+  const coverageSource = opts?.coverageText ?? searchText;
+  /* Coverage is measured on what the person typed, never on a query the machine
+   * composed around it (a topic title added to the front of a question let an
+   * entry cover itself). The one exception is a message with no content words of
+   * its own — "what does that mean", "and the hours?" — where the ellipsis
+   * rewrite IS the question. */
+  const contentTerms = coverageTerms(coverageSource, data.rawVocab);
   const coverageOf = (entry: KbEntry): number => {
     const denom = contentTerms.length > 0 ? contentTerms.map((t) => t.canonical) : qTerms.map((t) => t.canonical);
     if (denom.length === 0) return 0;
@@ -234,7 +302,39 @@ export function retrieve(
         b.raw - a.raw ||
         a.entry.id.localeCompare(b.entry.id),
   );
-  const best = scored[0]!;
+  /* R10 (§5.1): a one-word question must land on the entry that NAMES that
+   * word. Context carry-over can promote an entry that merely mentions it —
+   * "wat is interpertation" after "whst r ur hours" promoted the booking-steps
+   * entry over the one that defines interpretation, because the previous turn
+   * boosted it. Among the candidates, take the highest-scoring one whose own
+   * title or keywords contain the subject; fall back to the leader when no
+   * candidate does (the coverage gate below then abstains honestly).
+   */
+  /* Only a definition question is re-anchored: "what is X" / "what does X
+   * mean" asks about a subject, and the answer has to be the entry that names
+   * it. "what language pairs do you offer" is a list question — reordering it
+   * by headline words moved it off the languages entry entirely. */
+  const definitionShape =
+    /^\s*(?:what|whats|what's|wat|waht|whst|wht)\s+(?:is|are|does|do)\b|^\s*(?:define|explain|tell me about|meaning of)\b/i.test(
+      String(coverageSource ?? ""),
+    );
+  /* …and only to rescue a misspelled subject. A correctly spelled one-word
+   * definition already has its best answer; re-anchoring those moved approved
+   * answers off their own entry across the bank. */
+  const oneWord =
+    contentTerms.length === 1 && definitionShape && !contentTerms[0]!.exact;
+  let best = scored[0]!;
+  if (oneWord) {
+    const subjectAnchor = subjectAnchorFor(contentTerms, coverageSource);
+    const leader = scored[0]!;
+    /* Only a near-tie is re-anchored. A clearly better entry keeps the answer:
+     * context carry-over is not a reason to overrule a strong match. */
+    const norm = (raw: number): number => raw / (raw + cfg.saturationK);
+    const anchoredCandidate = scored.find(
+      (c) => c.raw > 0 && norm(c.raw) >= norm(leader.raw) * 0.85 && subjectAnchor(c.entry),
+    );
+    if (anchoredCandidate) best = anchoredCandidate;
+  }
   if (best.raw <= 0) return emptyHit();
 
   const confidence = best.raw / (best.raw + cfg.saturationK);
@@ -269,6 +369,26 @@ export function retrieve(
   let matchedCount = 0;
   for (const t of denomTerms) if (best.entry.terms.has(t)) matchedCount += 1;
 
+  /* R10 (§.5.1): is a one-word question anchored on this entry's own words?
+   * Compared as typed, against the title and keywords as written — no stemming,
+   * no synonym folding, no fuzzy repair. Multi-word questions are not affected:
+   * `anchored` is only consulted when there is a single content word. */
+  /* R10 (§5.1): a one-word question is served when the word is the corpus's own
+   * word (no fuzzy repair) or is spelled (nearly) exactly in this entry's title
+   * or keywords. Fuzzy support alone is not enough: "heart" is not "heard", and
+   * "context" is not "content" unless the entry itself says so. */
+  /* Three ways a one-word question is allowed to be answered:
+   *   1. the word is the corpus's own word as typed (no fuzzy repair) — "cost",
+   *      "privacy", "confidentiality";
+   *   2. the query had no content word of its own ("whst r ur hours"), so the
+   *      anchors are read off the words that were typed;
+   *   3. the word needed a repair, and the repaired word is this entry's own
+   *      title/keyword — "interpertation" is "interpretation".
+   * A fuzzy word that is NOT the entry's own word is never enough: that is the
+   * "heart" -> "heard", "seizure" -> "secure", "ward" -> "word" failure. */
+  const exactAll = contentTerms.length > 0 && contentTerms.every((t) => t.exact);
+  const anchored = exactAll || subjectAnchorFor(contentTerms, coverageSource)(best.entry);
+
   return {
     tier: tierForConfidence(confidence),
     score: Number(confidence.toFixed(3)),
@@ -276,6 +396,7 @@ export function retrieve(
     overlap: Number(overlap.toFixed(3)),
     matchedTerms: matchedCount,
     contentTerms: denomTerms.length,
+    anchored,
     ...(repair.applied.length > 0
       ? { repairedFrom: searchText, repairedWords: repair.applied }
       : {}),

@@ -11,6 +11,7 @@ import { canonicalize } from "../knowledge/tokenize";
 import { normalize } from "./normalize";
 import { loadComplaintLexicon, loadIntents, loadVocab } from "./load";
 import { ROMANIZED_WORDS } from "../understand/language";
+import { allLanguages } from "../dialog/languages";
 
 /** Words that address the assistant rather than answer its question. */
 const COMMAND_WORDS = [
@@ -52,6 +53,15 @@ export function isGibberish(text: string): boolean {
    * it ("I didn't catch that." + the date question), and "help" and "again"
    * went the same way. */
   for (const w of COMMAND_WORDS) anchor.add(w);
+  /* R10: a language name is a real word, not noise. Bare "french" (and
+   * "francais", "kannada", ...) used to hit the nudge — "I didn't catch that.
+   * Try a word or two, like \"book\"." — instead of the language answer. */
+  for (const lang of allLanguages()) {
+    add(lang.english_name);
+    if (lang.endonym) add(lang.endonym);
+    for (const a of lang.aliases) add(a);
+    for (const m of lang.common_misspellings) add(m);
+  }
   const real = (w: string): boolean =>
     anchor.has(w) || anchor.has(canonicalize([w])[0]);
   if (words.length === 1) return !(words[0].length >= 2 && real(words[0]));

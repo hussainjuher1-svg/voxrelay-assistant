@@ -330,7 +330,7 @@ languages:
   - code: kn
     english_name: Kannada
     endonym: ಕನ್ನಡ
-    aliases: [kannada, kannad, canada?]
+    aliases: [kannada, kannad]
     common_misspellings: [kanada, kannad, kannda]
     script: Kannada
     rtl: false

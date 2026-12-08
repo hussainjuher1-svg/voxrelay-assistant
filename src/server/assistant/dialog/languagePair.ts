@@ -385,6 +385,18 @@ export function languageQuestion(): string {
   return `Which two languages? For example English and Bengali, or type any other language and I'll check.`;
 }
 
+/**
+ * R10: exactly one language named. We do not guess the other side of the pair
+ * (the flow used to answer "Got it: French and Bengali" for a request that
+ * only said French). Name the one we heard and ask for the other, with a
+ * confirmed language as the example.
+ */
+export function partnerQuestion(name: string, exclude?: LanguageEntry | null): string {
+  const example = exclude ? otherSupported(exclude) : otherSupported({ code: "" } as LanguageEntry);
+  const exampleName = example?.english_name ?? supportedNames()[0] ?? "English";
+  return `Which other language should I pair with ${name} (for example ${exampleName})?`;
+}
+
 /** Re-ask with the confirmed languages as suggestions (§B, low confidence). */
 export function languageReask(reason?: string): string {
   const lead = reason ? `${reason} ` : "";
