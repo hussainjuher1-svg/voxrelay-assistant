@@ -1754,6 +1754,22 @@ export default function Chat({
         </>
       )}
 
+      {/* A handoff can be asked for from the hero entry point, the palette, or
+          the composer's escalation. Only the last of those lives inside a failed
+          message card, and that card used to be the ONLY place the outcome was
+          rendered — so asking from the hero wrote the row and returned 201 while
+          the person was told nothing at all.
+
+          It renders OUTSIDE the hero/chat branch on purpose: asking from the
+          hero happens while the conversation is still empty, so a receipt placed
+          in the transcript would not exist yet. This is the one place on screen
+          in both states. */}
+      {handoffState === "sent" && (
+        <p className="handoff-receipt" role="status">
+          A person has been asked to pick this up.
+        </p>
+      )}
+
       {/* UI-2: one polite announcement per finished reply, instead of the
           screen reader re-reading the message on every streamed token. It
           lives outside both branches so a reply finishes announcing even as

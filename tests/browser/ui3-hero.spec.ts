@@ -26,12 +26,16 @@ const SECRET = "ui3-hero-secret-0123456789abcdefghij";
  *   element is outside of the viewport
  *
  * A user never clicks that element either; they click the label around it.
- * This does the same thing: find the label that owns the radio, click that.
+ *
+ * The filter is keyed on the label's own visible text rather than on `has:`,
+ * because `has` takes a locator rooted INSIDE the candidate and a sheet-rooted
+ * locator matches nothing — which is how this helper first burned a 90s timeout
+ * instead of failing with a reason.
  */
 async function pickRadio(sheet: Locator, name: string | RegExp) {
   await sheet
     .locator("label.sheet-option")
-    .filter({ has: sheet.getByRole("radio", { name }) })
+    .filter({ hasText: name })
     .first()
     .click();
   await expect(sheet.getByRole("radio", { name })).toBeChecked();
