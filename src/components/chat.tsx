@@ -121,7 +121,11 @@ const HERO_COPY: Record<
       evening: "Good evening. How can I help?",
       night: "Still here. How can I help?",
     },
-    value: "Ask about booking, languages or medical terms — or talk to a human.",
+    /* UI-4: one line, and a line the product can stand behind. The old one
+       ended "— or talk to a human", which promised an escalation the header's
+       own button used to offer; the composer carries it now, so naming it here
+       twice was the same sentence pointing at two places. */
+    value: "Ask about booking, languages, or medical interpreting.",
     sample: "Sample content",
     suggestionsLabel: "Suggested questions",
     entriesLabel: "Where to start",
@@ -1409,27 +1413,23 @@ export default function Chat({
         labels={L}
         actions={
           <>
-          <label className="visually-hidden" htmlFor="lang-select">
-            {L["header.language"]}
-          </label>
-          {LOCALES.length > 1 ? (
-          <span className="quiet-btn">
-            <select
-              id="lang-select"
-              value={locale}
-              onChange={(e) =>
-                setLocale(e.target.value as (typeof LOCALES)[number]["id"])
-              }
-              aria-label={L["header.language"]}
-            >
-              {LOCALES.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.label}
-                </option>
-              ))}
-            </select>
-          </span>
-          ) : null}
+          {/* UI-4: the header is brand, three tabs, and colour mode. Nothing
+              else. It previously carried five more controls — a language
+              <select>, a search pill with its ⌘K label, a settings gear, and a
+              "Talk to a human" button — and the row read as a toolbar rather
+              than a masthead. Each one already had a better home:
+                - language    → the footer, and the locale is preserved in the
+                                URL and the session either way
+                - search      → a keyboard shortcut with NO visible chrome: the
+                                binding still works, and the palette is the only
+                                thing the user sees. A "⌘K" pill exists to teach
+                                the shortcut; once the shortcut is the only way
+                                in, printing it in the corner is the clutter.
+                - settings    → the footer, next to Privacy
+                - human       → the composer's own escalation, where the person
+                                asking a question will actually look for it
+              The remaining control is colour mode, which has no other home and
+              is a preference rather than an action. */}
           <button
             type="button"
             className="quiet-btn icon-only"
@@ -1442,42 +1442,9 @@ export default function Chat({
               {theme === "dark" ? <SunIcon /> : <MoonIcon />}
             </span>
           </button>
-          {/* Icon + shortcut, no word. The header's job is to say where you
-              are; "Search" was 70px of label competing with three nav tabs for
-              the same row, and the shortcut alone is both shorter and more
-              informative once you know what ⌘K does. The accessible name still
-              spells it out. */}
-          <button
-            type="button"
-            className="quiet-btn search-btn"
-            onClick={() => setPaletteOpen(true)}
-            aria-label="Search and commands"
-            aria-keyshortcuts="Meta+K Control+K"
-            title="Search and commands (Ctrl/⌘ K)"
-          >
-            <SearchIcon />
-            <kbd className="search-btn-kbd" aria-hidden="true">
-              <span className="kbd-mod">⌘</span>K
-            </kbd>
-          </button>
-          <button
-            type="button"
-            className="quiet-btn icon-only"
-            onClick={() => setSettingsOpen(true)}
-            aria-label="Settings"
-            aria-haspopup="dialog"
-            aria-expanded={settingsOpen}
-          >
-            <SettingsIcon />
-          </button>
-          <button
-            type="button"
-            className={`quiet-btn${handoffState === "sent" ? " sent" : ""}`}
-            onClick={() => void sendHandoff()}
-            disabled={handoffState === "sending"}
-          >
-            {handoffState === "sent" ? L["header.human.sent"] : L["header.human"]}
-          </button>
+          {/* The palette has no button. It is opened by the ⌘K / Ctrl-K binding
+              registered on the document (below), so removing the pill removed
+              only the advertisement, never the feature. */}
           </>
         }
       />

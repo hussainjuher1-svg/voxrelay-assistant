@@ -193,7 +193,7 @@ test.describe("UI-3 — the first impression", () => {
     }
   });
 
-  test("the hero states facts, not an apology, and the dev subtitle is gone", async ({
+  test("the hero is a greeting, one line, and the composer — nothing else", async ({
     page,
   }) => {
     await page.goto("/");
@@ -201,23 +201,34 @@ test.describe("UI-3 — the first impression", () => {
     await expect(page.locator(".chat-sub, .ws-sub")).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText(/rules engine/i);
 
-    /* "SAMPLE CONTENT" was a warning about the product printed on the
-       product's front door. The strip under the value line now says what the
-       service is: how many languages the registry lists, and which engine
-       answers. Both numbers are derived server-side, so this assertion is
-       about shape — the count, the word Languages, and a named engine. */
-    const strip = page.locator(".fact-strip");
-    await expect(strip).toBeVisible();
-    const text = (await strip.innerText()).replace(/\s+/g, " ").trim();
-    expect(text, "languages count").toMatch(/\d{1,3} Languages/);
-    expect(text, "engine named").toMatch(/Deterministic engine|LLM engine/);
-    expect(text).not.toMatch(/sample content/i);
+    /* UI-4 spec change, deliberate: the fact strip ("74 Languages ·
+       Deterministic engine · SAMPLE CONTENT") is gone.
+     *
+     * It replaced a worse thing — a "SAMPLE CONTENT" warning on the product's
+     * front door — but it was still a row of provenance sitting between the
+     * greeting and the box you type in, and it restated what the footer's
+     * Privacy disclosure already covers. Decluttering the header on the same
+     * pass and leaving a three-fact strip in the hero would have moved the
+     * clutter down 120px, not removed it.
+     *
+     * What has to stay true is what a first-time visitor needs: the greeting,
+     * ONE line saying what they can ask, and somewhere to type. The engine
+     * name and the language count live on /about and in the footer. */
+    await expect(page.locator(".fact-strip")).toHaveCount(0);
+    await expect(page.locator(".hero-brand")).toHaveCount(0);
 
-    /* the honest qualifier is present for assistive tech even though the
-       number on screen is the registry total */
-    const sr = await strip.locator(".visually-hidden").first().innerText();
-    expect(sr).toMatch(/confirmed now/);
-    expect(sr).toMatch(/on request/);
+    const value = page.locator(".hero-value");
+    await expect(value).toBeVisible();
+    const line = (await value.innerText()).trim();
+    expect(line, "one line, not a paragraph").toBe(
+      "Ask about booking, languages, or medical interpreting.",
+    );
+    expect(line.split(/\n/).length).toBe(1);
+
+    /* the greeting is the h1, and the duplicate logo above it is gone */
+    await expect(page.locator("#hero-greeting")).toBeVisible();
+    await expect(page.locator(".hero-composer").locator("textarea, input").first())
+      .toBeVisible();
   });
 
   test("the three nav tabs are fully visible and never scroll away", async ({

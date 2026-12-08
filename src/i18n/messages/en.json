@@ -7,7 +7,7 @@
   "footer.admin": "Team sign-in",
   "footer.delete": "Delete my data",
   "footer.links": "Site links",
-  "footer.notice": "Automated assistant — replies come from a bot, not a person.\nDon't paste patient names or record numbers.",
+  "footer.notice": "Automated assistant — do not paste patient names or record numbers.",
   "footer.privacy": "Privacy",
   "footer.privacy.control": "You can delete all of it at any time.",
   "footer.privacy.stored": "This chat is stored so the team can review quality, and deleted after {days} days.",

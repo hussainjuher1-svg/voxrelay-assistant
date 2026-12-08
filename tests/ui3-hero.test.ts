@@ -166,3 +166,94 @@ describe("UI-3 — token contract", () => {
     }
   });
 });
+
+/**
+ * UI-4 — the declutter, asserted so it cannot quietly come back.
+ *
+ * The brief was "calm, minimalist": header is brand + three tabs + colour mode,
+ * hero is greeting + one line + composer. Every element below was removed on
+ * purpose, and each one had a specific reason. A test that only checked the new
+ * layout would happily pass if someone re-added a fourth header control, so
+ * these assert the ABSENCE, with the reason next to it.
+ */
+describe("UI-4 — the header and hero stay decluttered", () => {
+  const CHAT = readFileSync("src/components/chat.tsx", "utf8");
+  const HERO = readFileSync("src/components/chat/hero.tsx", "utf8");
+
+  /** the JSX passed to <SiteHeader actions={...}>, and nothing else */
+  const headerActions = (() => {
+    const start = CHAT.indexOf("actions={");
+    const end = CHAT.indexOf("<Hero", start);
+    return CHAT.slice(start, end);
+  })();
+
+  it("the header carries the colour-mode toggle and nothing else", () => {
+    /* colour mode is the one header control with no other home: it is a
+     * preference, not an action, and it has to be reachable from every page. */
+    expect(headerActions).toContain("toggleTheme");
+
+    /* Removed, each with its home:
+     *  - "Talk to a human" → the composer's own escalation
+     *  - the language <select> → the footer; locale also rides in the URL
+     *  - the ⌘K search pill → a keyboard binding with no chrome
+     *  - the settings gear → the footer, beside Privacy
+     * A button for any of these in the masthead is the toolbar we removed. */
+    expect(headerActions).not.toContain("lang-select");
+    expect(headerActions).not.toContain("search-btn");
+    expect(headerActions).not.toContain("sendHandoff");
+    expect(headerActions).not.toContain("SettingsIcon");
+    expect(headerActions).not.toContain("header.human");
+  });
+
+  it("⌘K still opens the palette even though its button is gone", () => {
+    /* the binding lives on the document, so deleting the pill removes the
+     * advertisement and not the feature */
+    expect(CHAT).toMatch(/metaKey|ctrlKey/);
+    expect(CHAT).toContain("setPaletteOpen");
+    expect(CHAT).toContain("\"k\"");
+  });
+
+  it("the hero has no second logo and no fact strip", () => {
+    /* the header says VoxRelay in the same viewport; a second mark 30px below
+     * it was the same word twice and pushed the greeting toward the fold */
+    expect(HERO).not.toContain("hero-brand");
+    expect(HERO).not.toContain("LogoMark");
+    /* the strip restated provenance between the greeting and the composer;
+     * the language count and engine name live on /about and in the footer */
+    expect(HERO).not.toContain("fact-strip");
+    expect(HERO).not.toContain("SAMPLE CONTENT");
+  });
+
+  it("the subtitle is one short line", () => {
+    const value = /value: "([^"]+)"/.exec(CHAT)?.[1] ?? "";
+    expect(value).toBe("Ask about booking, languages, or medical interpreting.");
+    expect(value.length).toBeLessThanOrEqual(60);
+    expect(value).not.toMatch(/\n/);
+  });
+
+  it("dictation is an icon-only button with an accessible name", () => {
+    const MIC = readFileSync("src/components/chat/mic-input.tsx", "utf8");
+    /* no visible word — the composer's width belongs to what you are typing */
+    expect(MIC).not.toContain("mic-label");
+    /* but never an unlabelled control: a glyph alone is invisible to a screen
+     * reader and to anyone who does not recognise a microphone */
+    expect(MIC).toContain("aria-label={label}");
+    /* and the listening state is still perceivable: pulse + level meter, with
+     * the pulse disabled under prefers-reduced-motion */
+    expect(MIC).toContain("MicGlyph listening");
+    expect(MIC).toContain("mic-meter");
+  });
+
+  it("the disclaimer under the composer is one line", () => {
+    const EN = JSON.parse(readFileSync("src/i18n/messages/en.json", "utf8"));
+    const notice: string = EN["footer.notice"];
+    expect(notice).toBe(
+      "Automated assistant — do not paste patient names or record numbers.",
+    );
+    expect(notice).not.toContain("\n");
+    /* it still says the two things that matter: this is a bot, and what not to
+     * paste. A "cleaner" one-liner that dropped either would be a regression. */
+    expect(notice).toMatch(/automated|bot/i);
+    expect(notice).toMatch(/patient names/i);
+  });
+});

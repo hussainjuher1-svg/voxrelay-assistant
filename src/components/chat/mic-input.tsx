@@ -419,7 +419,12 @@ export function MicInput({ locale, disabled, onTranscript, onInterim, labels }: 
         aria-describedby="mic-tip"
       >
         <MicGlyph listening={listening} />
-        <span className="mic-label">{listening ? labels.listening : labels.start}</span>
+        {/* UI-4: icon only. "Dictate" was a three-syllable label next to Send in
+            a composer whose whole width is the text you are trying to write.
+            The glyph is the universally recognised microphone, the accessible
+            name is still the word ("Dictate" / "Stop dictation"), and the
+            listening state is carried by the pulsing ring + the level meter
+            rather than by a second line of text. */}
         {/* the live level bar: always present while listening, so "is it
             hearing me?" is answerable at a glance */}
         {listening && (

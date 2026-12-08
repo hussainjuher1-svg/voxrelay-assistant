@@ -36,7 +36,6 @@ import {
   Stethoscope,
   UserRound,
 } from "lucide-react";
-import { LogoMark, Wordmark } from "@/components/brand/logo";
 import { ENTRY_POINTS, greetingKey, heroCards, type HeroTopic } from "./hero-suggestions";
 
 const ICONS = {
@@ -124,11 +123,9 @@ export function Hero({
       <div className="hero-wash" aria-hidden="true" />
 
       <div className="hero-inner">
-        <div className="hero-brand">
-          <LogoMark size={30} />
-          <Wordmark size="sm" />
-        </div>
-
+        {/* UI-4: no second logo. The header above this already says VoxRelay in
+            the same viewport, so the mark here was the same word twice, thirty
+            pixels apart, and it pushed the greeting down the fold. */}
         {/* `key` on the h1 makes the greeting re-run its entrance when it
             changes, and keeps the text node stable when it does not. */}
         <h1 className="hero-greeting" id="hero-greeting">
@@ -144,41 +141,6 @@ export function Hero({
         </h1>
 
         <p className="hero-value">{copy.value}</p>
-
-        {/* The old badge said "SAMPLE CONTENT" — a warning about the product
-            printed on the product's own front door. This says what the thing
-            actually is, in the same space, at the same size.
-            While the deployment is in sample mode a small qualifier stays
-            attached to it, because both statements are true at once and the
-            config flag still governs it. */}
-        {facts && (
-        <p className="fact-strip">
-          <span
-            className="fact"
-            title={
-              facts.confirmed
-                ? `${facts.confirmed} confirmed now · ${facts.languages - facts.confirmed} more available on request`
-                : undefined
-            }
-          >
-            <span className="fact-num">{facts.languages}</span> Languages
-            {facts.confirmed > 0 && (
-              <span className="visually-hidden">
-                {` (${facts.confirmed} confirmed now, ${facts.languages - facts.confirmed} available on request)`}
-              </span>
-            )}
-          </span>
-          <span className="fact-sep" aria-hidden="true">
-            ·
-          </span>
-          <span className="fact">{facts.engine}</span>
-          {showSample && (
-            <span className="fact-sample" title={copy.sample}>
-              {copy.sample}
-            </span>
-          )}
-        </p>
-        )}
 
         <div className="hero-composer">{composer}</div>
 

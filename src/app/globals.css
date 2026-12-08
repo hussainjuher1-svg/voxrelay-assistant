@@ -2063,9 +2063,14 @@ body,
 .btn-mic {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-width: 0;
-  padding: 8px 12px;
+  justify-content: center;
+  /* UI-4: a square icon button, the same height as Send. It was a pill with a
+     "Dictate" label, which made the composer's right-hand side read as a
+     toolbar; 34px is the send button's height, so the two now sit level. */
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  padding: 0;
   border-radius: var(--r-pill);
   border: 1px solid var(--border);
   background: var(--surface-2);
@@ -2094,10 +2099,6 @@ body,
   height: 16px;
 }
 
-.mic-label {
-  white-space: nowrap;
-}
-
 /* listening: the button itself is the indicator (never a floating overlay) */
 .btn-mic.listening {
   background: color-mix(in srgb, var(--danger) 14%, var(--surface));
@@ -2105,10 +2106,22 @@ body,
   color: color-mix(in srgb, var(--danger) 80%, var(--ink));
 }
 
+/* Icon-only means the state has to live on the button, not on a label.
+   A breathing ring around the circle says "recording" the way a red dot does,
+   and it is disabled for anyone who asked for reduced motion — those users
+   still get the colour change and the level meter. */
 @media (prefers-reduced-motion: no-preference) {
   .btn-mic.listening .mic-glyph {
     animation: mic-pulse 1.4s var(--ease) infinite;
   }
+  .btn-mic.listening {
+    animation: mic-ring 1.8s var(--ease) infinite;
+  }
+}
+
+@keyframes mic-ring {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 45%, transparent); }
+  50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--danger) 0%, transparent); }
 }
 
 @keyframes mic-pulse {
@@ -2284,13 +2297,14 @@ body,
   }
 }
 
-/* On a narrow screen the words are the first thing to go — the glyph says it. */
+/* Icon-only at every width now, so there is no label to drop on a narrow
+ * screen. The button keeps its 34px tap target rather than shrinking. */
 @media (max-width: 520px) {
-  .mic-label {
-    display: none;
-  }
   .btn-mic {
-    padding: 8px 10px;
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    padding: 0;
   }
 }
 
