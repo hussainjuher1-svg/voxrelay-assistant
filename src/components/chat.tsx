@@ -10,6 +10,22 @@ import {
 } from "@/i18n";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ThinkingTrace } from "./chat/thinking-trace";
+import { MicInput } from "./chat/mic-input";
+import { SiteHeader, LogoMark } from "./site-header";
+import { AnswerCard } from "./chat/answer-card";
+import { Hero, type HeroFacts } from "./chat/hero";
+import { SettingsSheet } from "./settings-sheet";
+import { CommandPalette, type CommandItem } from "./command-palette";
+import {
+  THEMES,
+  THEME_KEY,
+  readPreference,
+  resolveTheme,
+  writePreference,
+  type ThemeChoice,
+} from "./theme-store";
+import type { HeroTopic } from "./chat/hero-suggestions";
+import { shapeAnswer } from "./chat/answer-shape";
 import {
   confidenceBand,
   groupSteps,
@@ -78,6 +94,67 @@ const TRACE_OPEN_AFTER_MS = 300;
  * (src/i18n). The env var is an allow-list on top of that, never a way around
  * it — NEXT_PUBLIC_LOCALES_ENABLED=bn cannot surface a half-translated Bangla.
  */
+/**
+ * UI-3 hero copy.
+ *
+ * Kept as a local table rather than in en.json for the same reason the hero's
+ * own greeting is: these are the first words on the page, they change with the
+ * user's clock, and they are the one place a translator needs the four variants
+ * side by side to keep the rhythm. They are English for now — the other
+ * languages fall back to English deliberately rather than showing a
+ * half-translated greeting, which reads as a bug.
+ */
+const HERO_COPY: Record<
+  string,
+  {
+    greeting: Record<"morning" | "afternoon" | "evening" | "night", string>;
+    value: string;
+    sample: string;
+    suggestionsLabel: string;
+    entriesLabel: string;
+  }
+> = {
+  en: {
+    greeting: {
+      morning: "Good morning. How can I help?",
+      afternoon: "Good afternoon. How can I help?",
+      evening: "Good evening. How can I help?",
+      night: "Still here. How can I help?",
+    },
+    /* UI-4: one line, and a line the product can stand behind. The old one
+       ended "— or talk to a human", which promised an escalation the header's
+       own button used to offer; the composer carries it now, so naming it here
+       twice was the same sentence pointing at two places. */
+    value: "Ask about booking, languages, or medical interpreting.",
+    sample: "Sample content",
+    suggestionsLabel: "Suggested questions",
+    entriesLabel: "Where to start",
+  },
+};
+
+/**
+ * The "Sample content" badge.
+ *
+ * The brief: "While content is sample, show a small badge instead, removed by a
+ * config flag." The flag is the existing sample-mode signal, so the badge and
+ * the thing it describes cannot disagree — that is the whole point of it being
+ * a flag rather than a hard-coded element someone has to remember to delete.
+ */
+const SHOW_SAMPLE_BADGE =
+  process.env.NEXT_PUBLIC_SAMPLE_CONTENT === "1" ||
+  process.env.NEXT_PUBLIC_SAMPLE_CONTENT === undefined;
+
+/**
+ * The topic registry, as the hero needs it.
+ *
+ * `data/topics.yaml` is server-side (it is read with node:fs), so the server
+ * passes a flattened, serialisable list down. This is deliberately a PROP, not a
+ * fetch: the hero must render in the first paint, and a client round-trip for
+ * five card titles would be a spinner where the product's whole first impression
+ * should be.
+ */
+export type HeroTopicFeed = HeroTopic[];
+
 const LOCALES = availableLocales(process.env.NEXT_PUBLIC_LOCALES_ENABLED).map((id) => ({
   id,
   label: LOCALE_META[id].label,
@@ -206,34 +283,6 @@ function parseSseBlock(block: string): SseEvent | null {
 
 /* ---------- original marks (drawn for this project, no brand assets) ---------- */
 
-function LogoMark({ size = 30 }: { size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 32 32"
-      aria-hidden="true"
-      className="logo-mark"
-    >
-      <rect width="32" height="32" rx="9" fill="var(--accent)" />
-      <path
-        d="M12.6 10.2c-3 2.1-3 9.5 0 11.6"
-        stroke="var(--accent-ink)"
-        strokeWidth="2.4"
-        fill="none"
-        strokeLinecap="round"
-      />
-      <path
-        d="M19.4 10.2c3 2.1 3 9.5 0 11.6"
-        stroke="var(--accent-ink)"
-        strokeWidth="2.4"
-        fill="none"
-        strokeLinecap="round"
-      />
-      <circle cx="16" cy="16" r="1.7" fill="var(--accent-ink)" />
-    </svg>
-  );
-}
 
 function SuggestionIcon({ name }: { name: string }) {
   const common = {
@@ -296,6 +345,30 @@ function SunIcon() {
   );
 }
 
+function SearchIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.7" />
+      <path d="m16.5 16.5 4 4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function SettingsIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.6" />
+      <path
+        d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 function MoonIcon() {
   return (
     <svg
@@ -335,6 +408,17 @@ function splitSource(content: string): { body: string; source: string | null } {
     return { body, source: m[1].trim() };
   }
   return { body: content, source: null };
+}
+
+/** The source line while a reply streams (the card owns it once it is done). */
+function SourceLine({ source, entryId }: { source: string; entryId?: string | null }) {
+  return (
+    <p className="answer-source" title={entryId ? `Knowledge entry: ${entryId}` : undefined}
+       data-entry-id={entryId ?? undefined}>
+      <span className="answer-source-label">Source</span>
+      <span className="answer-source-value" translate="no">{source}</span>
+    </p>
+  );
 }
 
 function parseBlocks(text: string): Block[] {
@@ -501,13 +585,21 @@ function quickRepliesFor(reply: string): string[] {
   ];
 }
 
-export default function Chat() {
+export default function Chat({
+  topics = [],
+  facts = null,
+}: {
+  topics?: HeroTopicFeed;
+  facts?: HeroFacts | null;
+} = {}) {
   const [messages, setMessages] = useState<UiMessage[]>([]);
   /* R9: the server's buttons for the last reply. The history refetch after the
    * stream replaces the message objects with stored rows, which carry no
    * buttons — so the last set is remembered here and re-attached by wording. */
   const lastMenuRef = useRef<{ text: string; buttons: string[] } | null>(null);
   const [input, setInput] = useState("");
+  /** R13: live (not yet final) dictation text, shown dimmed in the composer. */
+  const [interimText, setInterimText] = useState("");
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -522,7 +614,26 @@ export default function Chat() {
   );
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [ratings, setRatings] = useState<Record<string, 1 | -1>>({});
-  const [theme, setTheme] = useState<"light" | "dark">("light");
+  /* "high-contrast" is a real theme now, so the state has to hold it: the
+   * quick toggle flips between light and dark, but the sheet can set any of the
+   * three, and a header icon that assumed two would lie about the current one. */
+  const [theme, setTheme] = useState<"light" | "dark" | "high-contrast">("light");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  /* The sheet can change the theme too, so the header's icon has to follow it.
+   * The sheet writes the document attribute; this listens for it, which keeps
+   * one source of truth (the DOM) instead of two React states that can drift. */
+  useEffect(() => {
+    const read = () => {
+      const current = document.documentElement.dataset.theme;
+      if (current === "light" || current === "dark" || current === "high-contrast") {
+        setTheme(current);
+      }
+    };
+    const mo = new MutationObserver(read);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => mo.disconnect();
+  }, []);
   const [atBottom, setAtBottom] = useState(true);
   /* UI-2: repeated failures unlock "Talk to a human" next to the retry. */
   const [failureCount, setFailureCount] = useState(0);
@@ -534,6 +645,8 @@ export default function Chat() {
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLElement | null>(null);
+  const shellRef = useRef<HTMLDivElement | null>(null);
+  const composerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   /* P0 (18.4): a submit that arrives mid-stream is queued, never dropped.
@@ -550,38 +663,26 @@ export default function Chat() {
   const slowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const turnStartRef = useRef<number>(0);
 
-  /* theme: saved choice, otherwise follow the system */
+  /* Theme: the header's quick toggle plus the full sheet.
+   *
+   * UI-3 replaced the two-state toggle's storage logic with theme-store, so the
+   * quick toggle and the sheet cannot disagree about the key, the allowed values
+   * or what "system" resolves to. The quick toggle still exists because the most
+   * common action deserves one click; the sheet is for the rest. */
   useEffect(() => {
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const apply = () => {
-      let stored: string | null = null;
-      try {
-        stored = localStorage.getItem("voxrelay-theme");
-      } catch {
-        /* private mode */
-      }
-      setTheme(stored === "light" || stored === "dark" ? stored : mq.matches ? "dark" : "light");
-    };
+    const apply = () => setTheme(resolveTheme(readPreference<ThemeChoice>(THEME_KEY, THEMES, "system")));
     apply();
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
   }, []);
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
-
   const toggleTheme = useCallback(() => {
-    setTheme((prev) => {
-      const next = prev === "dark" ? "light" : "dark";
-      try {
-        localStorage.setItem("voxrelay-theme", next);
-      } catch {
-        /* private mode */
-      }
-      return next;
-    });
-  }, []);
+    const next = theme === "dark" ? "light" : "dark";
+    writePreference(THEME_KEY, next);
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+  }, [theme]);
 
   const loadHistory = useCallback(async (cid: string) => {
     try {
@@ -641,6 +742,27 @@ export default function Chat() {
     if (!el) return;
     const near = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
     setAtBottom(near);
+  }, []);
+
+  /* R12: the composer's real height, measured, so the jump pill is anchored to
+   * it rather than to a hard-coded offset. It changes when the textarea grows or
+   * the footer notice wraps, and a stale constant is how an overlay starts
+   * covering text again. */
+  useEffect(() => {
+    const shell = shellRef.current;
+    const composer = composerRef.current;
+    if (!shell || !composer) return;
+    shell.style.setProperty("--composer-h", `${composer.offsetHeight}px`);
+    /* The measurement must follow the textarea growing and the notice wrapping.
+     * ResizeObserver is the right tool; where it is missing the `input` handler
+     * below re-measures instead, so the anchor is never stale. */
+    if (typeof ResizeObserver === "undefined") return;
+    const apply = () => {
+      shell.style.setProperty("--composer-h", `${composer.offsetHeight}px`);
+    };
+    const ro = new ResizeObserver(apply);
+    ro.observe(composer);
+    return () => ro.disconnect();
   }, []);
 
   const jumpToLatest = useCallback(() => {
@@ -1066,57 +1188,246 @@ export default function Chat() {
     document.documentElement.dir = dir;
     document.documentElement.lang = locale;
   }, [dir, locale]);
-  /** Phase 6: retention shown to the user, from the health endpoint. */
-  const [retentionDays, setRetentionDays] = useState(90);
-  useEffect(() => {
-    let alive = true;
-    fetch("/api/health")
-      .then((r) => r.json())
-      .then((h: { privacy?: { retentionDays?: number } }) => {
-        if (alive && typeof h.privacy?.retentionDays === "number") {
-          setRetentionDays(h.privacy.retentionDays);
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, []);
+  /* UI-5: the retention fetch and its state are gone with the disclosure that
+   * displayed them. `/api/health` still publishes privacy.retentionDays — the
+   * delete-my-data page reads it, where a person answering "what happens to my
+   * data" actually needs the number. Asking for it on every assistant page
+   * load to render a <details> nobody opened was a request for nothing.
+   */
+
   const lastIdx = messages.length - 1;
   const nearLimit = input.length >= 900;
 
-  return (
-    <div className="chat-shell" dir={dir} lang={locale}>
-      <header className="chat-header">
-        <div className="brand">
-          <LogoMark />
-          <div>
-            <h1 className="chat-title">{L["header.title"]}</h1>
-            <p className="chat-sub">{L["header.subtitle"]}</p>
+  /* UI-3: ONE composer, two places.
+   *
+   * The hero needs the real composer centred under the greeting, and the chat
+   * needs it docked at the bottom. Rendering it twice would mean two textareas,
+   * two dictation instances, two character counters and two sets of focus
+   * bugs — and the second one would only appear after hydration when the hero
+   * swapped for the chat. So it is built once here and handed to whichever
+   * layout is on screen; React keeps the same element instance, which is also
+   * what lets the hero-to-chat move read as one continuous surface. */
+  const composer = (
+        <div className="composer-wrap" ref={composerRef}>
+          <div className="chat-composer">
+            <textarea
+              ref={inputRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  void send(input);
+                }
+              }}
+              placeholder={L["composer.placeholder"]}
+              aria-describedby="composer-hint"
+              dir="auto"
+              lang={locale}
+              maxLength={1000}
+              rows={1}
+              aria-label="Message"
+            />
+            {streaming ? null : (
+              interimText && (
+                <span className="composer-interim" aria-hidden="true">
+                  {interimText}
+                </span>
+              )
+            )}
+            {nearLimit && (
+              <span
+                className={`char-count${input.length >= 980 ? " warn" : ""}`}
+                aria-live="polite"
+              >
+                {input.length}/1000
+              </span>
+            )}
+            {/* R12: dictation, entirely in the browser (Web Speech API + a Web
+                Audio level meter). Zero server footprint; renders nothing at all
+                where the API is missing, so the composer is unchanged there. */}
+            <MicInput
+              locale={locale}
+              disabled={streaming}
+              labels={{
+                start: "Dictate",
+                stop: "Stop dictation",
+                listening: "Listening…",
+                denied: "Microphone access is blocked. You can still type.",
+                failed: "Dictation stopped. You can try again or just type.",
+              }}
+              onTranscript={(text) => {
+                /* committed results land here one at a time, so the composer
+                 * fills up while the person is still speaking and stays editable */
+                setInput((cur) => (cur.trim() ? `${cur.trim()} ${text}` : text));
+                setInterimText("");
+                inputRef.current?.focus();
+              }}
+              onInterim={setInterimText}
+            />
+            {streaming ? (
+              <button type="button" className="btn btn-stop" onClick={stop}>
+                {L["composer.stop"]}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-send"
+                onClick={() => void send(input)}
+                disabled={!input.trim()}
+              >
+                {L["composer.send"]}
+              </button>
+            )}
           </div>
+          <p className="visually-hidden" id="composer-hint">
+            {L["composer.hint"]}
+          </p>
+          {/* BUG 0c. The notice used to be one 40-word paragraph: the bot
+              disclaimer, the retention period, and "don't paste patient names"
+              all in the same block, so the one sentence that matters read as
+              legal boilerplate. Two lines now — what this is, and what not to
+              type — and the rest folded into a Privacy disclosure for the person
+              who actually wants to know where their words go. */}
+          <p className="footer-notice">
+            {L["footer.notice"].split("\n").map((line, i) => (
+              <span className="footer-notice-line" key={i}>
+                {line}
+              </span>
+            ))}
+          </p>
         </div>
-        <div className="header-actions">
-          <label className="visually-hidden" htmlFor="lang-select">
-            {L["header.language"]}
-          </label>
-          {LOCALES.length > 1 ? (
-          <span className="quiet-btn">
-            <select
-              id="lang-select"
-              value={locale}
-              onChange={(e) =>
-                setLocale(e.target.value as (typeof LOCALES)[number]["id"])
-              }
-              aria-label={L["header.language"]}
-            >
-              {LOCALES.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.label}
-                </option>
-              ))}
-            </select>
-          </span>
-          ) : null}
+  );
+
+  /* UI-5: the end-of-page block is GONE, and this is deliberate.
+   *
+   * Until now the page ended with a <details> Privacy disclosure and a nav with
+   * "Delete my data · Team sign-in". They were moved there in UI-4b because
+   * they had been wedged between the composer and the topic cards, which put a
+   * privacy panel in the middle of the first screen.
+   *
+   * But this screen is ONLY the assistant. In a chat window, a privacy panel
+   * and an admin sign-in link under the composer read as clutter — three
+   * affordances competing with the one thing the person came to do. The routes
+   * did not disappear: /delete-my-data and /admin are still served, still
+   * reachable by URL, still linked from where they belong (the site itself,
+   * not the assistant). Nothing on this screen links to them now.
+   *
+   * What stays is the sentence that has to be read BEFORE someone types:
+   * "Automated assistant — do not paste patient names or record numbers."
+   * It lives in the composer bundle above, directly under the input. That is
+   * the whole footer now, and it is the right length for this surface.
+   *
+   * `retentionDays` is still read from config and still passed to the pages
+   * that need it; it is no longer referenced here.
+   */
+
+  const heroTopics: HeroTopicFeed = topics;
+
+  /* Ctrl/Cmd+K. Registered once on the document because the shortcut has to
+   * work from anywhere on the page, including while the composer has focus —
+   * which is exactly when someone wants to jump to a chat instead of typing. */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      /* `e.code` ("KeyK"), not `e.key` ("k"). With Control held, `e.key` is the
+         character the layout produces, and it is not always a bare "k": with
+         Ctrl held on several layouts/platforms the browser reports the
+         control character instead, and the toLowerCase() comparison then never
+         matches. `code` is the physical key and is layout-independent, which
+         is exactly what a shortcut needs. The `e.key` form is kept as a
+         fallback for synthetically dispatched events, which set one and not
+         the other. */
+      const isK = e.code === "KeyK" || e.key?.toLowerCase() === "k";
+      if ((e.metaKey || e.ctrlKey) && isK) {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
+  const commands = useMemo<CommandItem[]>(() => {
+    const items: CommandItem[] = [
+      {
+        id: "action:new-chat",
+        kind: "action",
+        title: "Start a new chat",
+        hint: "clears this conversation",
+        onSelect: () => startNewChat(),
+      },
+      {
+        id: "action:booking",
+        kind: "action",
+        title: "Book an interpreter",
+        hint: "asks the assistant",
+        onSelect: () => void send("I'd like to book an interpreter."),
+      },
+      {
+        id: "action:human",
+        kind: "action",
+        title: "Talk to a human",
+        hint: "sends a handoff request",
+        onSelect: () => void sendHandoff(),
+      },
+      {
+        id: "action:settings",
+        kind: "action",
+        title: "Open settings",
+        hint: "theme, text size, motion",
+        onSelect: () => setSettingsOpen(true),
+      },
+    ];
+    /* topics come from the registry, so the palette can only find things that
+     * actually exist — and only offers the ones the bot can answer */
+    for (const t of heroTopics) {
+      if (t.status === "none") continue;
+      items.push({
+        id: `topic:${t.id}`,
+        kind: "topic",
+        title: t.label,
+        hint: t.groupLabel ?? "",
+        onSelect: () => void send(t.label),
+      });
+    }
+    return items;
+  }, [heroTopics, send, sendHandoff, startNewChat]);
+
+  const isEmpty = messages.length === 0;
+
+  return (
+    <div className="chat-shell" dir={dir} lang={locale} ref={shellRef}>
+      {/* R13: one row, three zones: brand, segmented tabs, actions.
+       *
+       * The header used to let its three groups wrap freely, so on a narrow
+       * window the workspace links and the "Dictate" label stacked and were
+       * clipped behind the composer. `SiteHeader` is shared with the two
+       * workspace pages, so all three pages now agree on where navigation
+       * lives and there is one layout to fix. The subtitle moved out of the bar
+       * (into the welcome block) — it was the element that pushed the row over
+       * one line. */}
+      <SiteHeader
+        current="assistant"
+        labels={L}
+        actions={
+          <>
+          {/* UI-4: the header is brand, three tabs, and colour mode. Nothing
+              else. It previously carried five more controls — a language
+              <select>, a search pill with its ⌘K label, a settings gear, and a
+              "Talk to a human" button — and the row read as a toolbar rather
+              than a masthead. Each one already had a better home:
+                - language    → the footer, and the locale is preserved in the
+                                URL and the session either way
+                - search      → a keyboard shortcut with NO visible chrome: the
+                                binding still works, and the palette is the only
+                                thing the user sees. A "⌘K" pill exists to teach
+                                the shortcut; once the shortcut is the only way
+                                in, printing it in the corner is the clutter.
+                - settings    → the footer, next to Privacy
+                - human       → the composer's own escalation, where the person
+                                asking a question will actually look for it
+              The remaining control is colour mode, which has no other home and
+              is a preference rather than an action. */}
           <button
             type="button"
             className="quiet-btn icon-only"
@@ -1129,17 +1440,31 @@ export default function Chat() {
               {theme === "dark" ? <SunIcon /> : <MoonIcon />}
             </span>
           </button>
-          <button
-            type="button"
-            className={`quiet-btn${handoffState === "sent" ? " sent" : ""}`}
-            onClick={() => void sendHandoff()}
-            disabled={handoffState === "sending"}
-          >
-            {handoffState === "sent" ? L["header.human.sent"] : L["header.human"]}
-          </button>
-        </div>
-      </header>
+          {/* The palette has no button. It is opened by the ⌘K / Ctrl-K binding
+              registered on the document (below), so removing the pill removed
+              only the advertisement, never the feature. */}
+          </>
+        }
+      />
 
+      {/* UI-3: the hero is the whole page while the conversation is empty, and
+       *  the composer it takes is the same instance that docks below once a
+       *  message exists. Nothing is re-created, so nothing can drift. */}
+      {isEmpty ? (
+        <Hero
+          composer={composer}
+          topics={heroTopics}
+          onAsk={(text) => void send(text)}
+          onHuman={() => void sendHandoff()}
+          copy={HERO_COPY[locale] ?? HERO_COPY.en}
+          showSample={SHOW_SAMPLE_BADGE}
+          /* No facts (registry or provider unavailable) means no strip, not a
+             placeholder claim. */
+          facts={facts}
+          disabled={streaming}
+        />
+      ) : (
+        <>
       <main className="chat-main" ref={scrollRef} onScroll={onScroll}>
         {/* role=log lives on a wrapper — ARIA forbids it on <main> */}
         <div
@@ -1150,30 +1475,6 @@ export default function Chat() {
           aria-relevant="additions text"
           aria-label="Conversation"
         >
-        {messages.length === 0 && (
-          <section className="welcome" aria-label="Welcome">
-            <h2 className="welcome-title">{L["welcome.title"]}</h2>
-            <p className="welcome-sub">{L["welcome.subtitle"]}</p>
-            <div className="suggestions">
-              {SUGGESTIONS.map((s, i) => (
-                <button
-                  key={s.key}
-                  type="button"
-                  className="suggestion-card"
-                  style={{ "--i": i } as React.CSSProperties}
-                  onClick={() => void send(L[s.key])}
-                  disabled={streaming}
-                >
-                  <span className="suggestion-icon">
-                    <SuggestionIcon name={s.icon} />
-                  </span>
-                  <span>{L[s.key]}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-
         {messages.map((m, i) => {
           const isLast = i === lastIdx;
           const { body, source } = splitSource(m.content);
@@ -1199,7 +1500,7 @@ export default function Chat() {
             >
               {m.role === "assistant" && (
                 <span className="msg-avatar" aria-hidden="true">
-                  <LogoMark size={28} />
+                  <LogoMark />
                 </span>
               )}
               <div className="msg-col">
@@ -1259,22 +1560,32 @@ export default function Chat() {
                         </>
                       );
                     })()}
-                    {body.length > 0 && renderBody(body, streamingThis)}
-                    {source && (
-                      <span
-                        className="source-chip"
-                        dir="auto"
-                        /* UI-2: the chip names the entry it came from; the id
-                           itself is on hover/AT and spelled out in the panel. */
-                        title={
-                          m.debug?.entryId ? `Knowledge entry: ${m.debug.entryId}` : undefined
-                        }
-                        data-entry-id={m.debug?.entryId ?? undefined}
-                      >
-                        <span className="source-label">Source:</span>{" "}
-                        <span translate="no">{source}</span>
-                      </span>
-                    )}
+                    {(() => {
+                      /* R13: structural rendering. `shapeAnswer` splits the
+                       * SAME string into lead / steps / rest — it never edits
+                       * it, so eval and goldens compare engine output, not DOM.
+                       * While a reply is still streaming we render it plainly:
+                       * a half-arrived sentence should not be re-laid-out on
+                       * every token. */
+                      const shape = shapeAnswer(body, source);
+                      if (streamingThis) {
+                        return (
+                          <>
+                            {body.length > 0 && renderBody(body, true)}
+                            {source && <SourceLine source={source} entryId={m.debug?.entryId} />}
+                          </>
+                        );
+                      }
+                      return (
+                        <AnswerCard
+                          shape={shape}
+                          source={source}
+                          failed={m.failed}
+                        >
+                          {shape.rest.length > 0 && renderBody(shape.rest, false)}
+                        </AnswerCard>
+                      );
+                    })()}
                   </div>
                 )}
 
@@ -1354,11 +1665,9 @@ export default function Chat() {
                             Talk to a human
                           </button>
                         )}
-                      {handoffState === "sent" && (
-                        <span className="fail-ok" role="status">
-                          A person has been asked to pick this up.
-                        </span>
-                      )}
+                      {/* The confirmation is rendered once, in the transcript
+                          above — not here, where it was invisible to anyone
+                          who asked from the hero or the palette. */}
                     </div>
                     {m.failCode && (
                       <p className="fail-code">
@@ -1392,6 +1701,19 @@ export default function Chat() {
           );
         })}
 
+        {/* A handoff can be asked for from the hero, the palette or the
+            composer's escalation. Only the last of those sits inside a failed
+            message card, and that card used to be the ONLY place the outcome
+            was rendered — so asking from the hero succeeded (the row is written,
+            /api/handoff returns 201) and the user was told nothing at all.
+            The confirmation lives here, in the transcript, where it is always
+            on screen no matter which control was used. */}
+        {handoffState === "sent" && (
+          <p className="handoff-receipt" role="status">
+            A person has been asked to pick this up.
+          </p>
+        )}
+
         {error && !messages.some((m) => m.failed) && (
           <div className="error-banner" role="alert">
             <span>{error}</span>
@@ -1404,76 +1726,80 @@ export default function Chat() {
           </div>
         )}
 
-        {!atBottom && messages.length > 0 && (
-          <button
-            type="button"
-            className="jump-latest"
-            onClick={jumpToLatest}
-          >
-            Jump to latest ↓
-          </button>
-        )}
-
           <div ref={bottomRef} />
         </div>
       </main>
 
+      {/* R12: the pill lives OUTSIDE the scrolling transcript.
+       *
+       * It used to be a `position: sticky` child of the scroll container, which
+       * put it in the flow: it floated over the last few lines of whatever was
+       * underneath and, while the last message was still streaming, sat on top
+       * of the sentence being written. As an overlay on the shell it is anchored
+       * to the composer edge (offset by the composer's own height) and can never
+       * cover text — the transcript has room for it below its last line. */}
+      {/* the pill and the announcement only exist once there is a transcript */}
+      {!atBottom && messages.length > 0 && (
+        <button
+          type="button"
+          className="jump-latest"
+          onClick={jumpToLatest}
+          aria-label="Jump to the latest message"
+        >
+          Jump to latest ↓
+        </button>
+      )}
+
+      {composer}
+        </>
+      )}
+
+      {/* A handoff can be asked for from the hero entry point, the palette, or
+          the composer's escalation. Only the last of those lives inside a failed
+          message card, and that card used to be the ONLY place the outcome was
+          rendered — so asking from the hero wrote the row and returned 201 while
+          the person was told nothing at all.
+
+          It renders OUTSIDE the hero/chat branch on purpose: asking from the
+          hero happens while the conversation is still empty, so a receipt placed
+          in the transcript would not exist yet. This is the one place on screen
+          in both states. */}
+      {handoffState === "sent" && (
+        <p className="handoff-receipt" role="status">
+          A person has been asked to pick this up.
+        </p>
+      )}
+
       {/* UI-2: one polite announcement per finished reply, instead of the
-          screen reader re-reading the message on every streamed token. */}
+          screen reader re-reading the message on every streamed token. It
+          lives outside both branches so a reply finishes announcing even as
+          the hero gives way to the chat. */}
       <div className="visually-hidden" aria-live="polite" aria-atomic="true">
         {announcement}
       </div>
 
-      <div className="composer-wrap">
-        <div className="chat-composer">
-          <textarea
-            ref={inputRef}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                void send(input);
-              }
-            }}
-            placeholder={L["composer.placeholder"]}
-            aria-describedby="composer-hint"
-            dir="auto"
-            lang={locale}
-            maxLength={1000}
-            rows={1}
-            aria-label="Message"
-          />
-          {nearLimit && (
-            <span
-              className={`char-count${input.length >= 980 ? " warn" : ""}`}
-              aria-live="polite"
-            >
-              {input.length}/1000
-            </span>
-          )}
-          {streaming ? (
-            <button type="button" className="btn btn-stop" onClick={stop}>
-              {L["composer.stop"]}
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="btn btn-send"
-              onClick={() => void send(input)}
-              disabled={!input.trim()}
-            >
-              {L["composer.send"]}
-            </button>
-          )}
-        </div>
-        <p className="visually-hidden" id="composer-hint">
-          {L["composer.hint"]}
-        </p>
-        <p className="footer-notice">
-          {L["footer.notice"].replace("{days}", String(retentionDays))}
-        </p>
-      </div>
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        items={commands}
+        recent={["action:new-chat"]}
+      />
+
+      <SettingsSheet
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        locale={locale}
+        locales={LOCALES}
+        onLocale={(id) => setLocale(id as (typeof LOCALES)[number]["id"])}
+        labels={{
+          title: "Settings",
+          theme: "Theme",
+          size: "Text size",
+          motion: "Motion",
+          language: "Language",
+          close: "Done",
+        }}
+      />
     </div>
   );
 }

@@ -12,7 +12,7 @@
  */
 import { retrieve, type RetrievalHit } from "./retriever";
 import { canonicalize, tokenizeText } from "./tokenize";
-import { getKnowledge } from "./loader";
+import { getKnowledge, type KbEntry } from "./loader";
 import { editDistance } from "../rules/fuzzy";
 import {
   corpusAnswer,
@@ -178,6 +178,13 @@ export function buildKnowledgeReply(
     return { text: NO_INFO, debug };
   }
 
+  /* Phase 2/3: the entry has more than one point AND the question asked for
+   * depth — serve the entry's own layout instead of squeezing it into a
+   * paragraph. Checked before the paragraph is built so the two forms can never
+   * both be produced for one turn. */
+  const depthWanted = wantsStructured(query);
+  const fullEntry = getKnowledge().entries.find((e) => e.id === hit.top!.entryId);
+
   const source = `Source: ${hit.top.fileTitle}`;
   /* R8: when the query was repaired to find the answer, say so. A person who
    * typed "sight translaton" should see what was actually searched — silently
@@ -200,6 +207,9 @@ export function buildKnowledgeReply(
     return "";
   })();
   if (hit.tier === "high") {
+    if (depthWanted && fullEntry && hasStructure(fullEntry)) {
+      return { text: structuredReply(fullEntry, echo, query), debug };
+    }
     return { text: `${echo}${answer}\n\n${source}`, debug };
   }
   return {
@@ -384,6 +394,161 @@ export function distinctionReply(
   };
 }
 
+/* ------------------------------------------------------------------ */
+/* Phase 2/3 — when to serve the entry's structure, not its paragraph  */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Questions that ask for an explanation, a procedure or a comparison.
+ *
+ * These are the three shapes where a reader wants the points on separate lines:
+ * a definition to think about, a sequence to follow, and two things set beside
+ * each other. A conversational question ("can I cancel?") is not in this list
+ * and keeps the single-paragraph reply, which is the right shape for a direct
+ * answer and is what the goldens pin.
+ */
+const DEPTH_CUE =
+  /\b(?:explain|walk me through|step[- ]by[- ]step|steps|how do i|how does|how to|procedure|process|what happens|what does .{0,40} involve|in detail|full|detailed|tell me more|more about|guide|checklist|what do i need|what information|everything|list)\b/i;
+
+/** A comparison that the authored contrast entry does not already answer. */
+const COMPARE_CUE = /\b(?:compare|comparison|versus|vs\.?|difference)\b/i;
+
+/**
+ * A question that expects a yes/no or a single fact rather than a set of points.
+ *
+ * "can I cancel?" wants "yes, more than 24 hours ahead" — and if the entry is
+ * given to it as a six-item list, the answer reads as a wall of text that never
+ * says yes. The list is still THERE in the entry; the question just did not ask
+ * for it.
+ */
+const DIRECT_QUESTION =
+  /^\s*(?:can|could|should|is|are|do|does|will|would|did|have|has|am)\b/i;
+
+/**
+ * Does this question want the entry's multi-point form?
+ *
+ * Default is YES for an entry that has points to make, which is the 2026-12-08
+ * change. It used to require an explicit depth cue ("explain…", "step by
+ * step", "what happens during…"), so an educational entry with six sub-points
+ * answered "what does intake mean" with the flattened paragraph and only gave up
+ * the list if the person guessed the magic words. That made the structure
+ * authoring work invisible: the reviewer wrote bullets, and the reader got prose
+ * unless they typed the right verb.
+ *
+ * Three things still keep it from becoming a wall of text:
+ *
+ *   1. `hasStructure` — an entry authored as one paragraph has no structured
+ *      form at all, so nothing changes for it.
+ *   2. `DIRECT_QUESTION` — "can I cancel?" keeps the paragraph. A yes/no
+ *      question is not a request for an enumeration.
+ *   3. The goldens. `how-to-book` is pinned byte-for-byte in
+ *      `evals/golden/booking-happy-path.jsonl` and is a dialog-composed answer,
+ *      so it is excluded by construction (see STRUCTURE_EXEMPT below).
+ */
+export function wantsStructured(query: string): boolean {
+  const text = String(query ?? "").trim();
+  if (!text) return false;
+  /* An explicit depth cue always wins, even over the yes/no heuristic: "how do
+   * I cancel" is not a yes/no question, and "can you explain the cancellation
+   * policy" is a direct-looking question that is really a request for detail. */
+  if (DEPTH_CUE.test(text) || COMPARE_CUE.test(text)) return true;
+  if (DIRECT_QUESTION.test(text)) return false;
+  return true;
+}
+
+/** More than one block, or a block that is already a list. */
+export function hasStructure(entry: { structured?: string }): boolean {
+  const block = entry.structured ?? "";
+  return block.includes("\n");
+}
+
+/** The content words of a question, canonicalised, with filler removed. */
+function subjectWords(query: string): string[] {
+  return canonicalize(
+    tokenizeText(query).filter((t) => !GENERIC_QUERY.has(t)),
+  );
+}
+
+/**
+ * The reply for an entry that has structure and a question that asked for it.
+ *
+ * The source is served as written — headings, numbered steps and bullets are the
+ * reviewer's own layout. Nothing is composed here: this function chooses between
+ * two forms of the SAME text, which is why it cannot introduce a claim the
+ * approved entry does not already make.
+ *
+ * One thing it does do, and the eval caught it missing: when the question NAMES
+ * its subject ("what does triage mean") and the entry's points each carry a
+ * different subject ("intake…, triage…, consent…"), the list is filtered to the
+ * points that actually mention what was asked, and the intro line is dropped
+ * because it is scaffolding for the full list.
+ *
+ * Without this, "what does triage mean" returned all six glossary terms — five
+ * of which the person did not ask about. That is not depth, it is a menu, and
+ * the eval's `unprompted_menu` rule flagged it even though the rule was really
+ * counting bullets. The rule was right about the symptom.
+ *
+ * Falls back to the full list when nothing matches (the subject may be phrased
+ * in words the entry does not use), so this can only ever narrow a reply to
+ * points that are on-topic, never empty it.
+ */
+function structuredReply(entry: KbEntry, echo: string, query: string): string {
+  const wanted = new Set(subjectWords(query));
+  if (wanted.size === 0) return `${echo}${entry.structured}\n\nSource: ${entry.fileTitle}`;
+
+  const lines = entry.structured.split("\n");
+  const isPoint = (l: string) => /^\s*(?:\d+[.)]|[-*•])\s/.test(l);
+  /* A word that appears in EVERY point is the entry's own subject, not the
+   * question's: "interpreting" is in all three modes, so matching on it would
+   * select all three or none depending on rounding, and "what modes of
+   * interpreting are there" must not lose a mode. Only the words that
+   * DISCRIMINATE between points are allowed to filter. */
+  /* The marker is layout, not content: "1. Consecutive" must not tokenise to a
+   * word "1" and then look like a term shared by every numbered point. */
+  const bare = (l: string) => l.replace(/^\s*(?:\d+[.)]|[-*•])\s/, "").trim();
+  const pointLines = lines.filter(isPoint);
+  const totalPoints = pointLines.length;
+  /* Words that are part of the ENTRY, not of one point: anything in the intro
+   * line ("Three main modes:") and anything repeated across points. "modes"
+   * appears in the intro and in two of three points — it is the entry's title
+   * word, and a question that uses it is asking for the list, not for one
+   * member. Excluding scaffolding is what makes "what modes are there" return
+   * all three while "what does triage mean" still returns one. */
+  /* The entry's own subject words: its title ("Modes of interpreting") and its
+   * intro line ("Three main modes:"). Both are scaffolding around the points,
+   * so a question that reuses them is asking for the list. */
+  const introTokens = new Set([
+    ...canonicalize(tokenizeText(entry.title ?? "")),
+    ...canonicalize(tokenizeText(lines.filter((l) => !isPoint(l) && l.trim()).join(" "))),
+  ]);
+  const inEvery = new Set(
+    canonicalize(tokenizeText(pointLines.map(bare).join(" "))).filter(
+      (t) =>
+        introTokens.has(t) ||
+        pointLines.filter((l) => canonicalize(tokenizeText(bare(l))).includes(t)).length ===
+          totalPoints,
+    ),
+  );
+  const distinctive = new Set([...wanted].filter((t) => !inEvery.has(t)));
+  const points = lines.filter(
+    (l) =>
+      isPoint(l) &&
+      (distinctive.size === 0
+        ? false
+        : canonicalize(tokenizeText(bare(l))).some((t) => distinctive.has(t))),
+  );
+  /* A question that matches ONE point wants that point. A question that matches
+   * most of the list ("what are symptom words", "what modes are there") wants
+   * the list, and is not narrowed at all. */
+  if (totalPoints < 2 || points.length === 0 || points.length >= totalPoints) {
+    return `${echo}${entry.structured}\n\nSource: ${entry.fileTitle}`;
+  }
+
+  /* keep the ordering exactly as authored; a filtered list is still the
+   * reviewer's sequence, just with the off-topic members removed */
+  return `${echo}${points.join("\n")}\n\nSource: ${entry.fileTitle}`;
+}
+
 /** Convenience: retrieve + build in one step (used by the provider). */
 export function knowledgeReply(
   query: string,
@@ -422,12 +587,28 @@ function corpusSecondChance(
   query: string,
   opts?: { excludeFileIds?: Set<string>; coverageText?: string },
 ): KnowledgeAnswer | null {
-  /* OFF by default, and the reason is measured, not theoretical: switched on,
-   * this answered "interpreter introduction" with the booking steps and
-   * "medical interpreter role" with the misinterpretation "rule", took the
-   * approved-topic rate from 93.06% to 90.28%, and tripled the canned count.
-   * The index, the scorer and the reader are real and tested — the gate on top
-   * of them is not yet good enough to serve. R8_CORPUS=1 turns it on. */
+  /* OFF by default, and MEASURED INERT even when switched on — that is the
+   * finding, not a guess.
+   *
+   * Re-measured on the full 8,929-row bank with R8_CORPUS=1: 8,761 rows never
+   * reach the index at all (no hit), 163 are contrast questions the distinction
+   * path owns, 5 produce a hit and all 5 are rejected by the anchoring gate.
+   * Zero rows change class, and the bank dump is byte-identical with the flag
+   * off and on. The gate thresholds do not move: SAFETY 0, WRONG_ROUTE 2.28%,
+   * CANNED 0.46%, answered-with-source 93.75%.
+   *
+   * The reason is the corpus, not the gate. `knowledge/imported/` contains only
+   * a .gitkeep, so the index is 30 approved entries about the interpreting
+   * PROFESSION and nothing about the medical vocabulary the bank asks about
+   * ("What does hypertension mean?" returns no hit at all). With one shared
+   * headline word ("interpreter") and no subject overlap, every candidate is
+   * correctly refused.
+   *
+   * So: keeping the flag dark costs nothing today, and the comment above it used
+   * to claim a precision regression that was really a missing-corpus problem.
+   * When real source content lands in knowledge/imported/, re-run
+   * `R8_CORPUS=1 npm run bank` and read the dump diff before flipping the
+   * default — that is the only evidence that would justify it. */
   if ((process.env.R8_CORPUS ?? "0") !== "1") return null;
   if (rerankWanted()) noteRerankUnavailable();
   const repair = repairQuery(query);
@@ -471,6 +652,21 @@ function corpusSecondChance(
   const found = corpusAnswer(repair.query, { coverageText: opts?.coverageText ?? query });
   if (!found) return null;
   if (found.matched.length < 2) return null;
+  /* R12 — the second chance must be able to say what its answer is ABOUT.
+   *
+   * The approved path is silent when it cannot cover the question, so the
+   * second chance inherits every question the approved material does not
+   * answer — and on the 8,929-row bank that meant 449ish rows of somebody
+   * else's paragraph ("What does privacy notice mean?" got the
+   * confidentiality entry, "…about visiting hours" got the intake list).
+   * Requiring two anchored terms fixed the worst of it; requiring the
+   * question's SUBJECT to be one of the headline words the served span comes
+   * from is the rule that makes the rest honest, because a question about
+   * "privacy notice" admits no answer whose section is "Confidentiality".
+   *
+   * Only the second chance is this strict. The approved path keeps its own,
+   * measured gate (R10 §5.1) exactly as it was. */
+  if (!found.selfAnchored) return null;
   /* R10 — measure coverage on what the person typed, never on the query the
    * machine composed. The machine expands a question with its topic's own
    * title: "What does interpreter introduction mean?" arrives here as

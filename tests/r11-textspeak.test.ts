@@ -110,3 +110,48 @@ describe("R11 — \"no i need that\"", () => {
     expect(findLanguageMentions("i need thai")).toHaveLength(1);
   });
 });
+
+describe("textspeak never rewrites an opaque identifier", () => {
+  /* The bug, found in CI rather than here because it is a lottery: a generated
+     booking reference is random, and only references containing a token that is
+     also a chat abbreviation were ever hit. `BK-MXF6FE8U-C` contains the letter
+     run "U", the whole-word expansion turned it into `BK-MXF6FE8YOU-C`, the
+     lookup missed, and the assistant told a person with a real booking that it
+     could not find one — intermittently, in 26 of 400 runs once reproduced. */
+  it("leaves a booking reference byte-identical", () => {
+    for (const ref of [
+      "BK-MXF6FE8U-C",
+      "BK-1U2R3-4", // u and r
+      "BK-XRUID4-2", // r, and the run "id"
+      "BK-THX1FO2-9", // thx
+      "bk-mxf6fe8u-c", // lower case, as some people retype it
+    ]) {
+      expect(expandTextspeak(ref)).toBe(ref);
+    }
+  });
+
+  it("leaves a reference intact inside a sentence, and still expands the prose", () => {
+    expect(expandTextspeak("pls check BK-ABC12U3D-7 b4 friday")).toBe(
+      "please check BK-ABC12U3D-7 b4 friday",
+    );
+    expect(expandTextspeak("pls check my booking, thx")).toBe(
+      "please check my booking, thanks",
+    );
+    expect(expandTextspeak("thx, my ref is BK-1U2R3-4")).toBe(
+      "thanks, my ref is BK-1U2R3-4",
+    );
+  });
+
+  it("leaves emails and URLs intact", () => {
+    expect(expandTextspeak("user@example.com")).toBe("user@example.com");
+    expect(expandTextspeak("see https://example.com/u?id=7")).toBe(
+      "see https://example.com/u?id=7",
+    );
+  });
+
+  it("still expands the words it exists for", () => {
+    expect(expandTextspeak("do u support french")).toBe("do you support french");
+    expect(expandTextspeak("r u open")).toBe("are you open");
+    expect(expandTextspeak("whats ur price")).toBe("what is your price");
+  });
+});

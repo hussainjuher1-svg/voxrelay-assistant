@@ -6,7 +6,11 @@
  *   X-Frame-Options: DENY
  *   X-Content-Type-Options: nosniff
  *   Referrer-Policy: strict-origin-when-cross-origin
- *   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+ *   Permissions-Policy: camera=(), microphone=(self), geolocation=(), payment=()
+ *     `microphone=(self)` is deliberate: dictation runs in this origin only
+ *     (the browser does the recognition; no audio ever leaves the page). Denying
+ *     it outright — as this header did — made the microphone button impossible
+ *     to use no matter what the person allowed.
  *   Strict-Transport-Security (production only)
  *
  * Cookie/CSP scheme rules (R1-HARDEN):
@@ -75,11 +79,26 @@ function expectedOrigins(req: NextRequest): string[] {
   ].filter(Boolean);
 }
 
-/** `secure` = the response will be treated as a secure context (see above). */
-function buildCsp(nonce: string, secure = true): string {
+/**
+ * `secure` = the response will be treated as a secure context (see above).
+ * `dev`    = `next dev` is serving, so the bundles carry eval-based source maps.
+ *
+ * The `dev` flag fixes a total-failure bug: `next dev` emits `eval(...)` in every
+ * client chunk (171 occurrences in `main-app.js` alone). Without `'unsafe-eval'`
+ * the browser refuses to execute them, `__next_f.push` never runs, hydration
+ * never happens — and the page looks completely alive (server-rendered HTML,
+ * correct CSS) while being 100% inert. No button works, including the ones the
+ * server rendered. That failure mode is invisible over HTTP, which is why it
+ * survived a gate sweep that only checked status codes.
+ *
+ * `'unsafe-eval'` is granted ONLY when `NODE_ENV !== "production"`. A production
+ * build emits no eval, so the deployed policy is unchanged and hash-pinned by
+ * `tests/r0-security.test.ts`.
+ */
+function buildCsp(nonce: string, secure = true, dev = false): string {
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
     // Tailwind/next-font inject <style> blocks; styles are not a script vector.
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
@@ -131,8 +150,12 @@ export async function middleware(req: NextRequest) {
   const https = isHttpsRequest(req);
   // production never relaxes: secure cookie + upgrade-insecure-requests always
   const secure = secureTransport({ https });
+  /* `next dev` compiles the client with eval-based source maps; production does
+   * not. Granting 'unsafe-eval' to a dev server is what makes the page work at
+   * all; granting it in production would undo the CSP. See buildCsp(). */
+  const dev = !isProductionEnv();
   const nonce = crypto.randomUUID().replace(/-/g, "");
-  const csp = buildCsp(nonce, secure);
+  const csp = buildCsp(nonce, secure, dev);
 
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set("x-nonce", nonce);
@@ -148,7 +171,7 @@ export async function middleware(req: NextRequest) {
   res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   res.headers.set(
     "Permissions-Policy",
-    "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    "camera=(), microphone=(self), geolocation=(), payment=(), usb=()",
   );
   if (isProductionEnv()) {
     res.headers.set(

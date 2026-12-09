@@ -41,6 +41,38 @@ export function appOrigins(): string[] {
   return splitList(process.env.APP_ORIGINS ?? process.env.APP_ORIGIN);
 }
 
+/**
+ * Does the allowlist admit this origin?
+ *
+ * Exact match is the rule, with ONE addition: an entry may end in a leading-dot
+ * wildcard, e.g. `https://*.e2b.app`. That exists because the preview sandbox
+ * mints a fresh host per session (`https://3000-<sandbox>.e2b.app`), so an exact
+ * list cannot name it. The alternative — treating `*.e2b.app` as trusted
+ * unconditionally — is what R1-FIX did and R1-HARDEN removed, because it trusted
+ * every sandbox on the internet. A wildcard entry is opt-in by the operator,
+ * written down in the same env var as every other allowed origin, and still
+ * requires the scheme to match, so it cannot be reached by a stray `http://`.
+ *
+ * A wildcard matches on a DOT boundary: `https://*.e2b.app` admits
+ * `https://a.e2b.app` and NOT `https://evil-e2b.app`.
+ */
+export function originAllowed(origin: string, list: string[] = appOrigins()): boolean {
+  const normalized = origin.replace(/\/$/, "");
+  if (list.includes(normalized)) return true;
+  const host = hostOf(normalized);
+  if (!host) return false;
+  const scheme = normalized.slice(0, normalized.indexOf("://") + 3);
+  for (const entry of list) {
+    const star = entry.indexOf("*.");
+    if (star === -1) continue;
+    const prefix = entry.slice(0, star); // e.g. "https://"
+    const suffix = entry.slice(star + 1); // e.g. ".e2b.app"
+    if (prefix !== scheme) continue;
+    if (host.length > suffix.length && host.endsWith(suffix)) return true;
+  }
+  return false;
+}
+
 /** NODE_ENV is "production"; anything else (dev, test, unset) is not. */
 export function isProductionEnv(env: string | undefined = process.env.NODE_ENV): boolean {
   return env === "production";
@@ -98,7 +130,7 @@ export function checkOrigin(input: {
   if (!originHost || !originHostname) return { allowed: false, reason: "origin-unparseable" };
 
   const normalized = origin.replace(/\/$/, "");
-  if (appOrigins().includes(normalized)) {
+  if (originAllowed(normalized)) {
     return { allowed: true, reason: "origin-in-app-origins" };
   }
 

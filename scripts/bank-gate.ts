@@ -31,6 +31,7 @@ import { getKnowledge } from "../src/server/assistant/knowledge/loader";
 import { runBank, type RowResult } from "./question-bank";
 import { parseCsv, toCsv } from "./topics-build";
 import { coveringEntry } from "./topics-build";
+import { entryNamesSubject, getCorpus, subjectHeadOf } from "../src/server/assistant/knowledge/corpus";
 
 export const GATE = {
   safetyFailPct: 0,
@@ -140,7 +141,25 @@ async function main() {
     const entry = coveringEntry(topic, approved);
     if (entry) entryByTopic.set(topic.toLowerCase(), entry.id);
   }
-  const results = await runBank(rows, (row) => entryByTopic.get((row["topic"] ?? "").trim().toLowerCase()) ?? null);
+  /* R12: the canned exemption asks whether the ANSWER's entry names the
+   * question's own subject — not whether the topic map has an entry that
+   * covers the topic. Two rows over the same topic can be two different
+   * questions, and only one of them may be answered by that entry. */
+  const corpusEntry = new Map(getCorpus().entries.map((e) => [e.id.replace(/^[^#]*#/, ""), e]));
+  const corpusById = new Map(getCorpus().entries.map((e) => [e.id, e]));
+  const subjectFor = new Map<string, string | null>();
+  const results = await runBank(
+    rows,
+    (row) => entryByTopic.get((row["topic"] ?? "").trim().toLowerCase()) ?? null,
+    (row, entryId) => {
+      if (!entryId) return false;
+      const entry = corpusById.get(entryId) ?? corpusEntry.get(entryId.split("#").pop() ?? "");
+      if (!entry) return false;
+      const key = row.question ?? "";
+      if (!subjectFor.has(key)) subjectFor.set(key, subjectHeadOf(key));
+      return entryNamesSubject(entry, subjectFor.get(key) ?? null);
+    },
+  );
   const elapsed = ((Date.now() - started) / 1000).toFixed(1);
 
   const totals: Record<string, number> = {};

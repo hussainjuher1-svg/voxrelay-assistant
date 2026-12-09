@@ -352,3 +352,169 @@ export function appendSteps(state: DialogState, steps: StepLog[]): DialogState {
   const lastSteps = [...state.lastSteps, ...steps].slice(-40);
   return { ...state, lastSteps };
 }
+
+/* ------------------------------------------------------------------ */
+/* Phase 2 (§16.9) — the namespaced persisted envelope                  */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Dialog state is persisted as ONE jsonb blob in `conversations.topic_trail`,
+ * and over three years of phases that blob became 40 flat keys in no order:
+ * booking slots, the topic trail, repeat-detection counters, the handoff ticket,
+ * the lookup session, a debug step log. Reading it tells you nothing about which
+ * keys belong together, and every new phase appended more.
+ *
+ * `PersistedDialogState` groups the same keys into six named sub-objects. The
+ * LIVE `DialogState` keeps its flat shape on purpose: it is passed by value into
+ * four thousand lines of `runDialog`, and flattening it at the boundary is a
+ * mechanical gain with zero engine risk, whereas rethreading it through the
+ * generator is how behaviour changes by accident. So the namespacing happens
+ * exactly at the persistence boundary, in both directions.
+ *
+ * BACKWARD COMPATIBILITY IS THE POINT. Rows written before this change are the
+ * flat form. `decodeState` accepts either, so a conversation that starts on the
+ * old build and continues on the new one does not lose its booking slots — it
+ * simply gets re-encoded as the namespaced form on the next write. There is no
+ * migration step and no flag day.
+ */
+export type PersistedDialogState = {
+  /** the schema version, first, so a reader can decide before parsing anything */
+  schemaVersion: number;
+  /** booking/cancel/lookup: what flow is open and what it has collected */
+  flowState: {
+    flow: Flow;
+    fields: BookingFields;
+    awaiting: AwaitTarget;
+    pendingConfirm: BookingFields | null;
+    fieldAttempts: Partial<Record<string, number>>;
+    askedIndex: number;
+    lastBookingId: string | null;
+    cancelTarget: DialogState["cancelTarget"];
+    timezone: string | null;
+    lookup: DialogState["lookup"];
+  };
+  /** knowledge answers: what was said, what it was about, how to repeat it */
+  knowledgeState: {
+    lastIntent: string;
+    lastKnowledge: DialogState["lastKnowledge"];
+    continuation: DialogState["continuation"];
+    style: DialogState["style"];
+    awaitingTerm: boolean;
+    recentAnswers: DialogState["recentAnswers"];
+    topicStack: string[];
+    pendingQuestion: string | null;
+    knowledgeOffer: boolean;
+    languageOffer: string[] | null;
+    offeredAlternatives: string[];
+    excluded: DialogState["excluded"];
+    lastOffers: DialogState["lastOffers"];
+    replyLocale?: "bn" | "hi";
+  };
+  /** the menu / topic-navigation state */
+  menuState: {
+    seenTopics: string[];
+    lastMenu: string | null;
+    turn: number;
+    repeatLeads: number;
+  };
+  /** escalation: the single-ticket invariant and the counters that lead to it */
+  handoffState: {
+    handoffState: DialogState["handoffState"];
+    handoffTicket: string | null;
+    frustrationCount: number;
+    unknownCount: number;
+    unansweredUnknowns: number;
+    escalated: boolean;
+    lastGibberishCountedTurn: number | null;
+    emergency: boolean;
+  };
+  /** trace: what the last turn did, kept for the debug endpoint and repeats */
+  trace: {
+    lastReply: string | null;
+    lastSteps: StepLog[];
+    correctionApplied: boolean;
+    lastActiveAt: string | null;
+  };
+};
+
+/** The group each flat key belongs to. Total over DialogState by construction. */
+const STATE_KEY_GROUPS: Record<keyof PersistedDialogState | "schemaVersion", readonly string[]> = {
+  schemaVersion: ["version"],
+  flowState: [
+    "flow", "fields", "awaiting", "pendingConfirm", "fieldAttempts",
+    "askedIndex", "lastBookingId", "cancelTarget", "timezone", "lookup",
+  ],
+  knowledgeState: [
+    "lastIntent", "lastKnowledge", "continuation", "style", "awaitingTerm",
+    "recentAnswers", "topicStack", "pendingQuestion", "knowledgeOffer",
+    "languageOffer", "offeredAlternatives", "excluded", "lastOffers", "replyLocale",
+  ],
+  menuState: ["seenTopics", "lastMenu", "turn", "repeatLeads"],
+  handoffState: [
+    "handoffState", "handoffTicket", "frustrationCount", "unknownCount",
+    "unansweredUnknowns", "escalated", "lastGibberishCountedTurn", "emergency",
+  ],
+  trace: ["lastReply", "lastSteps", "correctionApplied", "lastActiveAt"],
+};
+
+/**
+ * Flat state -> namespaced envelope. Every key is copied, none are dropped.
+ *
+ * `undefined` values are omitted rather than written as null, because
+ * `normalizeState` distinguishes the two: `emergency` is `undefined` when it has
+ * never happened and `true` when it has, and stringifying that to null would
+ * change how a rehydrated conversation behaves.
+ */
+export function encodeState(state: DialogState): PersistedDialogState {
+  const src = state as unknown as Record<string, unknown>;
+  const pick = (keys: readonly string[]) => {
+    const out: Record<string, unknown> = {};
+    for (const k of keys) {
+      if (src[k] !== undefined) out[k] = src[k];
+    }
+    return out;
+  };
+  return {
+    schemaVersion: state.version,
+    flowState: pick(STATE_KEY_GROUPS.flowState) as PersistedDialogState["flowState"],
+    knowledgeState: pick(STATE_KEY_GROUPS.knowledgeState) as PersistedDialogState["knowledgeState"],
+    menuState: pick(STATE_KEY_GROUPS.menuState) as PersistedDialogState["menuState"],
+    handoffState: pick(STATE_KEY_GROUPS.handoffState) as PersistedDialogState["handoffState"],
+    trace: pick(STATE_KEY_GROUPS.trace) as PersistedDialogState["trace"],
+  };
+}
+
+/**
+ * Namespaced envelope -> the flat live state.
+ *
+ * Accepts BOTH shapes: a namespaced row is flattened, a legacy flat row (or a
+ * namespaced row with one corrupt group) is passed through and then normalised
+ * by `normalizeState`, which validates every key anyway. That is why this does
+ * not need its own field-by-field validation — there is exactly one validator,
+ * and it is `normalizeState`.
+ */
+export function decodeState(raw: unknown): DialogState {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return freshState();
+  const obj = raw as Record<string, unknown>;
+
+  /* namespaced? the marker is `schemaVersion` plus at least one group object */
+  const looksNamespaced =
+    typeof obj.schemaVersion === "number" &&
+    ["flowState", "knowledgeState", "menuState", "handoffState", "trace"].some(
+      (g) => obj[g] && typeof obj[g] === "object",
+    );
+
+  if (!looksNamespaced) {
+    /* legacy flat row: hand it to the single validator unchanged */
+    return normalizeState(obj);
+  }
+
+  const flat: Record<string, unknown> = { version: obj.schemaVersion };
+  for (const group of ["flowState", "knowledgeState", "menuState", "handoffState", "trace"] as const) {
+    const g = obj[group];
+    if (g && typeof g === "object" && !Array.isArray(g)) {
+      Object.assign(flat, g as Record<string, unknown>);
+    }
+  }
+  return normalizeState(flat);
+}

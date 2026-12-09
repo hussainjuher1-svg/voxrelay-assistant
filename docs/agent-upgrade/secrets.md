@@ -41,7 +41,7 @@ everywhere. **opt** = never fatal.
 |---|---|---|---|
 | `DATABASE_URL` | req | Postgres connection string used by chat, bookings, admin, outbox, audit | your database provider |
 | `SESSION_SECRET` | req | HMAC key that signs the `voxrelay_session` cookie. ≥32 chars in production | `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
-| `APP_ORIGINS` | prod | Comma-separated browser origins allowed to POST. **Production trusts only this list** — loopback and `*.e2b.app` are development-only | your public origin(s), e.g. `https://app.example.com` (https only in production) |
+| `APP_ORIGINS` | prod | Comma-separated browser origins allowed to POST. **Production trusts only this list** — loopback and `*.e2b.app` are development-only | your public origin(s), e.g. `https://clinic.voxrelay.app` (https only in production). **Do not use `example.com`** — it is reserved, can never be a real origin, and since R13 the startup gate treats it as fatal in production |
 | `BOOKING_ENCRYPTION_KEY` | prod | AES-256-GCM key for booking/handoff contacts at rest | `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
 | `BOOKING_HASH_KEY` | prod | HMAC key for the contact lookup hash. **Permanent** — changing it breaks lookup of every stored contact | same command, a different value |
 | `BOOKING_ENCRYPTION_KEY_PREVIOUS` | opt | Decrypt-only fallback during a key rotation | the old `BOOKING_ENCRYPTION_KEY` |

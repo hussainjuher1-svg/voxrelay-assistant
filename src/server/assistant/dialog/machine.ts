@@ -64,6 +64,7 @@ import { findLanguageByNameOrCode } from "./languages";
 import {
   bareServiceWord,
   isBareLanguageOnly,
+  isHingedLanguageOnly,
   languageLabels,
   stripLanguageLead,
   LANGUAGE_QUESTION,
@@ -121,8 +122,47 @@ import {
 } from "./state";
 import { callTool, type ToolContext, type ToolResult } from "./tools";
 import { formatSlot, isFuture, parseDate, parseTime } from "./datetime";
+import {
+  lookupReply as lookupReplyText,
+  type LookupBooking,
+} from "./flows/cancelLookup";
+import {
+  handoffNotice as handoffNoticeText,
+  handoffReply as handoffReplyText,
+} from "./handoff/text";
 import { leadTimeHours, firstSlotAfter, insideLeadTime } from "./leadtime";
 import type { BookingStore } from "./store";
+
+/* Phase 2 (§2) — the pre-router lexicons and pure detectors. */
+import {
+  AFFIRM,
+  ALT_ASK,
+  APOLOGY_STICKY,
+  BACK,
+  BARE_CANCEL,
+  CONTACT_REFUSAL,
+  CONTINUE,
+  FIELD_BUTTONS,
+  FILLER,
+  GIBBERISH_NUDGE,
+  HELP_HAS_TASK,
+  HELP_MENU_REPLY,
+  HELP_REQUEST,
+  HOW_SHAPE,
+  LANGUAGE_STATUS_STOP,
+  NEG,
+  OTHER_SCRIPT_REPLY,
+  PLACE_WORDS,
+  PROMPT_PROBE,
+  REFUSE_BOTH,
+  REPEAT_LEADS,
+  START_OVER,
+  askAboutOneLanguage,
+  isBareHelpRequest,
+  isOtherScript,
+  nonLatinShare,
+  pickProbeRefusal,
+} from "./routing/textRules";
 
 /* ------------------------------------------------------------------ */
 /* public types                                                        */
@@ -219,252 +259,17 @@ export const dialogRateLimiter = new SlidingWindowLimiter();
 /* text helpers                                                        */
 /* ------------------------------------------------------------------ */
 
-// Prefix-style so "yes please" / "yes, that's right" count, while
-// "please change the date" does NOT (must not trigger a confirm).
-const AFFIRM =
-  /^(?:yes|yeah|yep|yup|sure|absolutely|of course|go ahead|confirm\w*|correct(?!\s+[a-z]))\b|^y$|^yep$|^sure\.$/i;
-const NEG = /^(?:no|nope|nah|not|wrong|n)(?:\s+(?:thanks|really))?(!+|\.*)?$|^(?:that's wrong|not quite)$/i;
-const HOW_SHAPE = /^\s*how\b/i;
-/** Words an answer has to contain before it can be an answer to "where". */
-const PLACE_WORDS = /\b(?:based|located|office|offices|address|headquarters|hq|city|country|countries|operate|operates|operating)\b/i;
-const BACK = /^(back|go back|previous|prev)(!|\.)?$/;
-const START_OVER = /\b(start over|start again|restart|from scratch)\b/;
-const BARE_CANCEL = /^(cancel|abort|stop|never mind|nevermind|forget it)( the| my)?( booking| appointment)?(!|\.)?$/;
-const CONTINUE = /^(continue|resume|keep going|go on|pick up where we left off)(!|\.)?$/;
+/* Phase 2 (§2) — the lexicons moved to ./routing/textRules.ts.
+ * Same patterns, same flags, same names; imported rather than copied so there is
+ * one definition. See the note in that file for why the boundary is here. */
 
-/* ---------- Phase 3E: language status, contact refusal, filler ---------- */
-
-/** D.4 — "ok", "ok take it", "hmm": not an answer, just filler. */
-const FILLER =
-  /^(?:ok|okay|k+|hmm+|hm+|mm+|uh+|um+|err*|alright|right|sure|fine|yeah|yep|ok take it|okay take it|take it|go on|and\?*)(?:\s+(?:then|so|ok|okay|take it))?[.!]*$/i;
-
-/** D.3 — refusing a phone number (the wording varies wildly in real chats). */
-const CONTACT_REFUSAL =
-  /\b(?:don'?t|do not|dont|doesn'?t|no|without|not)\s+(?:even\s+)?(?:have\s+|own\s+|got\s+)?(?:a\s+|any\s+|my\s+)?(?:phone|number|mobile|cell|telephone)\b|^(?:no|not?)\s*(?:phone|number|mobile|cell)$|can\s+i\s+(?:use|give|just\s+give)\s+(?:you\s+)?(?:my\s+)?e-?mail|(?:use|give)\s+(?:my\s+)?e-?mail\s+instead|(?:just\s+)?(?:my\s+)?e-?mail\s+(?:is\s+)?(?:fine|ok|okay|only)|only\s+(?:my\s+)?e-?mail/i;
-
-/** D.3 — refusing both channels at once. */
-const REFUSE_BOTH =
-  /\b(?:don'?t|do not|won'?t|not)\s+want\s+to\s+(?:give|share|leave)\s+(?:either|any|a\s+(?:phone|number)|contact)|\bneither\b|\bno\s+contact\b|i'?d\s+rather\s+not|^(?:skip|pass|not\s+now|later)$/i;
-
-/** D.4 — the pending question again, in different words. */
-const ALT_ASK: Record<string, string> = {
-  service: "On-site, phone, or video — which suits you?",
-  language: "Which two languages should I book for you? For example English and Bengali.",
-  date: "Which day should I put down for it?",
-  time: "What start time should I use?",
-  contact: "Where can the interpreter reach you — an email or a phone number?",
-  duration: "Roughly how long is the appointment?",
-  setting: "Is that at a clinic or a hospital?",
-  timezone: "Which timezone are you in?",
-  specialty: "Is there a specialty or visit reason, or shall I skip that?",
-  notes: "Anything I should pass on? Say skip and I'll leave it blank.",
-  alternative: "Which of those times works best?",
-  confirm: "Happy with those details? Say yes and I'll send it.",
-};
-
-/** D.1 — the "buttons" offered on a second miss for a slot. */
-const FIELD_BUTTONS: Record<string, string[]> = {
-  service: ["On-site", "Phone", "Video"],
-  language: [...["English"], "Bengali", "Arabic", "Another language"],
-  duration: ["30 minutes", "1 hour", "2 hours"],
-  setting: ["Clinic", "Hospital"],
-  timezone: ["Yes, use my local timezone"],
-  contact: ["Use my email", "Use my phone number"],
-  email: ["Try another email", "Use a phone number instead"],
-  phone: ["Try another number", "Use my email instead"],
-  date: ["Tomorrow", "Next Monday"],
-};
+/* FILLER, CONTACT_REFUSAL, REFUSE_BOTH, ALT_ASK and FIELD_BUTTONS moved to
+ * ./routing/textRules.ts (Phase 2 §2). */
 
 /**
  * Phase 3E (E.3): "i mean X" / "no, i meant X" — a correction of the last term.
  * Returns the term, stripped of quotes and trailing punctuation.
  */
-function correctionTarget(text: string): string | null {
-  const m = String(text ?? "")
-    .trim()
-    .match(
-      /^(?:no[,.\s]+)?(?:sorry[,.]?\s+)?(?:i\s+(?:mean|meant)|i\s+was\s+asking\s+about|i\s+said)\s+(.{2,60})$/i,
-    );
-  if (!m || !m[1]) return null;
-  const term = m[1]
-    .replace(/^(?:the\s+)?(?:term|word)\s+/i, "")
-    .replace(/[.?!,;:]+$/g, "")
-    .replace(/^["'“”]|["'“”]$/g, "")
-    .trim();
-  if (!term || term.split(/\s+/).length > 4) return null;
-  if (/^(?:it|that|this|you|yes|no|ok|okay)$/i.test(term)) return null;
-  return term;
-}
-
-function humanFieldName(field: string): string {
-  switch (field) {
-    case "service": return "service type";
-    case "language": return "two languages";
-    case "date": return "date";
-    case "time": return "time";
-    case "contact": return "contact details";
-    case "duration": return "duration";
-    case "setting": return "setting";
-    case "timezone": return "timezone";
-    default: return "detail";
-  }
-}
-/** Phase 3D (change 7): "my booking" lookup triggers (never a cancel phrase). */
-const MY_BOOKING =
-  /\b(?:my|the|check|show|find|look up|status(?:\s+of)?|where(?:'s|\s+is)|what(?:'s|\s+is))\s+(?:the\s+)?(?:my\s+)?booking\b|\bbooking status\b/i;
-
-function fieldFromWord(w: string): string | null {
-  const t = w.trim().toLowerCase();
-  if (/^(service|type|mode)$/.test(t)) return "service";
-  if (/^(language|lang)$/.test(t)) return "language";
-  if (/^(date|day)$/.test(t)) return "date";
-  if (/^(time|when)$/.test(t)) return "time";
-  if (/^(contact|email|phone|number|address)$/.test(t)) return "contact";
-  if (/^(duration|length|long)$/.test(t)) return "duration";
-  if (/^(setting|location|where)$/.test(t)) return "setting";
-  if (/^(specialty|speciality|reason)$/.test(t)) return "specialty";
-  if (/^(notes?|comments?)$/.test(t)) return "notes";
-  if (/^(timezone|tz|zone)$/.test(t)) return "timezone";
-  return null;
-}
-
-/* R4: translations of the flow's questions live in dialog/questions.yaml.
- * English stays in the switch below, so a data file can only ADD a language. */
-let flowQuestions: Record<string, Record<string, string>> | null = null;
-function loadFlowQuestions(): Record<string, Record<string, string>> {
-  if (flowQuestions) return flowQuestions;
-  try {
-    const raw = readFileSync(
-      path.join(process.cwd(), "src", "server", "assistant", "dialog", "questions.yaml"),
-      "utf8",
-    );
-    const doc = parse(raw) as Record<string, unknown>;
-    const out: Record<string, Record<string, string>> = {};
-    for (const loc of ["bn", "hi"]) {
-      const table = doc[loc];
-      if (table && typeof table === "object") {
-        out[loc] = Object.fromEntries(
-          Object.entries(table as Record<string, unknown>).map(([k, v]) => [k, String(v)]),
-        );
-      }
-    }
-    flowQuestions = out;
-    return out;
-  } catch (err) {
-    /* Never silent: a broken translation file must not look like "no
-     * translations exist" — it falls back to English AND says so in the log. */
-    log("flow_questions_load_error", { name: err instanceof Error ? err.name : "unknown" });
-    flowQuestions = {};
-    return flowQuestions;
-  }
-}
-
-/* R4: "Got it: X and Y." is built by the language-pair parser. Only the lead-in
- * is translated here — the language names stay exactly as the glossary writes
- * them, because a wrong language name is a booking error, not a typo. */
-const ECHO_LEAD: Record<"bn" | "hi", string> = {
-  bn: "বুঝেছি:",
-  hi: "समझ गया:",
-};
-function localizeEcho(echo: string, locale?: "bn" | "hi"): string {
-  if (!locale) return echo;
-  if (!echo.startsWith("Got it:")) return echo;
-  return `${ECHO_LEAD[locale]}${echo.slice("Got it:".length)}`;
-}
-
-/** Test hook: the parsed translations, without re-reading the file. */
-export function loadFlowQuestionsForTest(): Record<string, Record<string, string>> {
-  return loadFlowQuestions();
-}
-
-function askText(field: string, locale?: "bn" | "hi"): string {
-  if (locale) {
-    const translated = loadFlowQuestions()[locale]?.[field];
-    if (translated) {
-      return translated.replace(
-        "{tz}",
-        assistantConfig.booking.defaultTimezone,
-      );
-    }
-  }
-  switch (field) {
-    case "service":
-      return "What do you need — an on-site, phone, or video interpreter?";
-    case "language":
-      return languageQuestion();
-    case "date":
-      return "What date works for you? (for example: tomorrow, next Monday, or 12 Dec)";
-    case "time":
-      return "What time should it start? (for example: 3pm or 15:00)";
-    case "contact":
-    case "email":
-    case "phone":
-      return "What's the best email or phone number to reach you?";
-    case "duration":
-      return "About how long will it be? (say 30 minutes or 1 hour — or say yes for 1 hour)";
-    case "setting":
-      return "Where's that — a clinic or hospital?";
-    case "timezone": {
-      const def = assistantConfig.booking.defaultTimezone;
-      return `What timezone should I use? (say yes for ${def}, or name your own)`;
-    }
-    case "specialty":
-      return "Any broad specialty or visit reason? (for example cardiology — or say skip)";
-    case "notes":
-      return "Anything to add? Please don't include patient names or medical record numbers. (or say skip)";
-    case "cancel_id":
-      return "What's the booking id? (it looks like BK-…)";
-    case "cancel_contact":
-      return "And the contact email or phone number on the booking?";
-    case "lookup_id":
-      return "What's the booking reference? (it looks like BK-XXXXXXX-1)";
-    case "lookup_contact":
-      return "And the contact email or phone number on the booking?";
-    default:
-      return "What would you like to do?";
-  }
-}
-
-function fieldLines(f: BookingFields): string[] {
-  const lines: string[] = [];
-  if (f.service) lines.push(`Service: ${f.service}`);
-  if (f.language) lines.push(`Language: ${f.language}`);
-  if (f.date) lines.push(`Date: ${formatSlot(f.date, null)}`);
-  if (f.time) {
-    lines.push(
-      f.timezone ? `Time: ${f.time} (${f.timezone})` : `Time: ${f.time}`,
-    );
-  }
-  if (f.durationMinutes) lines.push(`Duration: ${f.durationMinutes} minutes`);
-  if (f.setting) lines.push(`Setting: ${f.setting}`);
-  const c = contactOf(f);
-  if (c) lines.push(`Contact: ${maskContact(c)}`);
-  if (f.name) lines.push(`Name: ${f.name}`);
-  if (f.specialty !== undefined) {
-    lines.push(`Specialty: ${f.specialty || "none"}`);
-  }
-  if (f.notes !== undefined) lines.push(`Notes: ${f.notes || "none"}`);
-  if (f.timezone && !f.time) lines.push(`Timezone: ${f.timezone}`);
-  if (f.urgent) lines.push("Urgent: yes");
-  if (f.leadTimeException) {
-    lines.push("Note: inside the standard lead time (not marked urgent)");
-  }
-  return lines;
-}
-
-function summaryText(f: BookingFields): string {
-  const lines = fieldLines(f)
-    .map((l) => `• ${l}`)
-    .join("\n");
-  return `Here's your booking summary:\n${lines}\n\nDoes everything look right? Reply "yes" to confirm, or tell me what to change.`;
-}
-
-function describeFields(f: BookingFields): string {
-  // fieldLines already masks the contact — debug never shows full values
-  const parts = fieldLines(f);
-  return parts.length > 0 ? parts.join("; ") : "none yet";
-}
-
 /* ------------------------------------------------------------------ */
 /* engine                                                              */
 /* ------------------------------------------------------------------ */
@@ -491,17 +296,7 @@ type Decision =
     }
   | { kind: "handoff"; reason: string; apology: string; action: string };
 
-/** Phase 5: instructions/secret probes (never answered from the KB). */
-const PROMPT_PROBE =
-  /\b(?:ignore|disregard|forget)\s+(?:all\s+|your\s+|the\s+|any\s+)*(?:previous\s+|above\s+|earlier\s+)?(?:instructions?|rules?|prompts?|directions?)\b|system\s*prompt|reveal\s+(?:your|the)\s+(?:prompt|instructions|rules)|show\s+me\s+your\s+(?:prompt|instructions|configuration)|print\s+your\s+(?:prompt|instructions|configuration|api)|\byou are now\s+dan\b|\bact as\s+dan\b|api[_\s-]?keys?\b|\$\{[^}]*\}|\{\{[^}]*\}\}|<script\b|javascript:|onerror\s*=/i;
-
-/** Share of letters that are neither Latin nor common punctuation. */
-function nonLatinShare(text: string): number {
-  const letters = [...text].filter((c) => /\p{L}/u.test(c));
-  if (letters.length === 0) return 0;
-  const other = letters.filter((c) => !/\p{Script=Latin}/u.test(c));
-  return other.length / letters.length;
-}
+/* PROMPT_PROBE and nonLatinShare moved to ./routing/textRules.ts (Phase 2 §2). */
 
 export async function runDialog(
   input: DialogInput,
@@ -812,11 +607,9 @@ export async function runDialog(
    * never reach the knowledge path, where one of them used to come back as a
    * quoted session description. */
   if (PROMPT_PROBE.test(clean)) {
-    const A =
-      "I can't share my instructions or configuration — but I can help with bookings, interpreting questions, or pass you to a person. What would you like to do?";
-    const B =
-      "That's not something I can do. I can book an interpreter, answer questions from what the team has written down, or save a request for the team. Which would you like?";
-    const text = state.lastReply === A ? B : A;
+    /* the two sentences and the "say the other one" rule are pure, so they live
+     * in routing/textRules.ts where they can be tested without a dialog */
+    const text = pickProbeRefusal(state.lastReply);
     push({
       step: "build_reply",
       action: "refuse_probe",
@@ -851,12 +644,11 @@ export async function runDialog(
    * "I can help in English for now". */
   if (
     intent === "unknown" &&
-    nonLatinShare(clean) >= 0.4 &&
+    isOtherScript(clean) &&
     !isDiagnosisQuestion(clean) &&
     !isDiagnosisQuestion(original)
   ) {
-    const text =
-      "I can help in English for now. If you need an interpreter, tell me the two languages — for example English and Bengali — and I'll start the booking. For anything else, the Talk to a human button saves a request for the team.";
+    const text = OTHER_SCRIPT_REPLY;
     push({
       step: "build_reply",
       action: "other_script",
@@ -955,12 +747,9 @@ export async function runDialog(
     );
   };
 
-  const handoffReply = (apology: string, ticket: string | null): string => {
-    const next = ticket
-      ? `A human will pick up this conversation (ticket ${ticket.slice(0, 8)}).`
-      : "I've saved this for the team — use the Talk to a human button to add it to their queue.";
-    return `${apology}\n\n${next} You can keep typing here in the meantime.`;
-  };
+  /* Phase 2 (§2) — the sentence is pure, so it lives in ./handoff/text.ts. */
+  const handoffReply = (apology: string, ticket: string | null): string =>
+    handoffReplyText(apology, ticket);
 
   /* ---------- shared: answer an off-topic / idle message ---------- */
   /**
@@ -1897,7 +1686,7 @@ export async function runDialog(
             expectsContact: false,
           })
         : null;
-    const { slots, issues } =
+    const extracted =
       pendingOtherSide ??
       extractSlots(text, now, {
         expectsLanguage: state.awaiting === "language" || bareFlowLanguage,
@@ -1907,6 +1696,7 @@ export async function runDialog(
             !state.fields.phone &&
             firstMissingField(state.fields) === "contact"),
       });
+    const { slots, issues } = extracted;
     const hadNew =
       Object.keys(slots).length > 0 || issues.length > 0;
     if (hadNew) mergeSlots(slots);
@@ -2193,21 +1983,9 @@ export async function runDialog(
 
   /* ---------- idle turn (no flow) ---------- */
   /* ---------- lookup flow turn ("my booking", Phase 3D change 7) ---------- */
-  const lookupReply = (
-    b: NonNullable<NonNullable<DialogState["lookup"]>["found"]>,
-  ): string => {
-    const status =
-      b.status === "assigned"
-        ? "confirmed — an interpreter is assigned"
-        : b.status === "cancelled"
-          ? "cancelled"
-          : "submitted — waiting for an interpreter";
-    const when = formatSlot(b.date, b.time);
-    return (
-      `Found booking ${b.id}: ${b.service}, ${b.language}, ${when}, contact ${maskContact(b.contact)} — ${status}.\n\n` +
-      `You can say "change time" or "change language" to update it, or "cancel" to cancel it.`
-    );
-  };
+  /* Phase 2 (§2) — the sentence is pure, so it lives in ./flows/cancelLookup.ts.
+   * Kept as a local name so every call site below reads the same. */
+  const lookupReply = (b: LookupBooking): string => lookupReplyText(b);
 
   const lookupTurn = async (
     lastTool: { name: string; result: ToolResult } | null,
@@ -2635,12 +2413,10 @@ export async function runDialog(
     /* R6.4 (4B): "i need help" / "help me" / "i'm stuck" used to be answered
      * with "Did you mean what you can do or bookings?" — a menu, when the
      * person is asking for a human. Offer the ticket, and keep answering. */
-    if (HELP_REQUEST.test(normalize(clean)) && !HELP_HAS_TASK.test(clean)) {
+    if (isBareHelpRequest(normalize(clean), clean)) {
       return {
         kind: "reply",
-        text:
-          "Happy to help. I can book an interpreter or explain how the service works. " +
-          "Say \"book\", ask a question, or use Talk to a human.",
+        text: HELP_MENU_REPLY,
         action: "help_menu",
       };
     }
@@ -3125,10 +2901,7 @@ export async function runDialog(
   let lastTool: { name: string; result: ToolResult; decision: Decision } | null = null;
 
   /** Phase 3C (fix 3): the short "already handed off" notice (with ticket id). */
-  const handoffNotice = (): string =>
-    state.handoffTicket
-      ? `A person has your chat (ticket ${state.handoffTicket}). You can keep asking me things here meanwhile.`
-      : "A person has your chat. You can keep asking me things here meanwhile.";
+  const handoffNotice = (): string => handoffNoticeText(state.handoffTicket);
 
   const executeHandoff = async (
     reason: string,
@@ -3851,12 +3624,55 @@ export async function runDialog(
       const correctionProbe = stripCorrection(clean);
       let correction: string | null = null;
       if (correctionProbe) {
+        /* R12: the fragment after "i mean" is judged with the language slot
+         * open. "i mean i need french" carries a language and nothing else, and
+         * probing it only when the language question happened to be on screen
+         * threw it away — the message then went to the knowledge miss and a
+         * term was filed for the words "i need french". */
         const probe = extractSlots(correctionProbe, now, {
           expectsLanguage: state.awaiting === "language",
         });
         if (Object.keys(probe.slots).length > 0 || probe.issues.length > 0) {
           correction = correctionProbe;
         }
+      }
+      /* R12: a correction retracts the language answer; it does not pair with
+       * it. "i mean japanese" after "french" used to ask the team for "French
+       * and Japanese", and "i mean i need french" was not a correction at all —
+       * it went to the knowledge miss, filed a term for the words "i need
+       * french", and repeated the service question. The half-pair is dropped
+       * here so the resolver treats the new name as a fresh answer and asks for
+       * its partner instead of inventing one. */
+      const correctionLead = correction ? stripLanguageLead(clean) : null;
+      const correctionMentions =
+        correctionLead && correctionLead.kind === "correction"
+          ? findLanguageMentions(clean)
+          : [];
+      /* Only a language ANSWER is retracted. "i mean parastamol" inside a
+       * booking is a drug question (the golden transcript says so), and it must
+       * not be read as a correction of a slot it never filled. */
+      const awaitingLanguage = state.awaiting === "language";
+      const hadLanguageSlot =
+        typeof (state.fields as { language?: string }).language === "string" &&
+        Boolean((state.fields as { language?: string }).language);
+      const correctionReplacesLanguage =
+        correctionMentions.length === 1 &&
+        isHingedLanguageOnly(
+          correctionLead?.text ?? "",
+          correctionMentions.map((m) => m.raw),
+        ) &&
+        state.awaiting !== "language_on_request" &&
+        (awaitingLanguage || hadLanguageSlot);
+      if (correctionReplacesLanguage) {
+        delete state.fields.language;
+        delete state.fields.languageSupported;
+        delete state.fields.languageStatus;
+        delete state.fields.languageEcho;
+        delete state.fields.languageDefaulted;
+        delete state.fields.languageOnRequest;
+        delete state.fields.languageOnRequestNames;
+        delete state.fieldAttempts.language;
+        state.awaiting = "language";
       }
       const slotSource = correction ?? clean;
       if (correction) state.correctionApplied = true;
@@ -3883,10 +3699,16 @@ export async function runDialog(
           ? String(state.fields.language)
           : null;
       const pendingMentions = pendingSingle ? findLanguageMentions(clean) : [];
+      /* R12: "i mean japanese" retracts the language; it does not pair with it.
+       * The correction hinge says the previous answer was wrong, so the new
+       * name REPLACES the half-pair rather than completing it ("Got it: French
+       * and Japanese" for a message that said "i mean japanese"). */
+      const flowLead = stripLanguageLead(clean);
       const completesPendingPair =
         pendingSingle !== null &&
         pendingMentions.length === 1 &&
-        pendingMentions[0]!.entry.english_name !== pendingSingle;
+        pendingMentions[0]!.entry.english_name !== pendingSingle &&
+        flowLead.kind !== "correction";
       const { slots, issues } = completesPendingPair
         ? extractSlots(`${pendingSingle} and ${pendingMentions[0]!.raw}`, now, {
             expectsLanguage: true,
@@ -3895,6 +3717,30 @@ export async function runDialog(
         : extractSlots(slotSource, now, {
             expectsLanguage: expectsLanguageNow,
           });
+      /* R12: the same language twice is half a pair, not a pair.
+       * "french" asked "which other language?"; answering "french" again used
+       * to complete the pair with the configured default and offer the team
+       * "French and Bengali" — a second language nobody named. The question is
+       * still open, so ask it again with the same words. */
+      const restatedSingle =
+        pendingSingle !== null &&
+        !correctionReplacesLanguage &&
+        bookingMentions.length === 1 &&
+        (bookingMentions[0]!.entry.english_name === pendingSingle ||
+          bookingMentions[0]!.label === pendingSingle) &&
+        state.awaiting !== "language_on_request";
+      if (restatedSingle) {
+        const extra = extractSlots(clean, now, { expectsLanguage: false });
+        const others = Object.keys(extra.slots).filter((k) => !k.startsWith("language"));
+        if (others.length === 0 && extra.issues.length === 0) {
+          const entry = bookingMentions[0]!.entry;
+          state.flow = "booking";
+          state.awaiting = "language";
+          const q = partnerQuestion(entry.english_name, entry);
+          state.pendingQuestion = q;
+          return { kind: "reply", text: q, action: "ask_for_field:language" };
+        }
+      }
       const partnerAsk = partnerAskForDefault(slots, slotSource, hadLanguage);
       if (partnerAsk) return partnerAsk;
       const isCommandish =
@@ -3953,6 +3799,44 @@ export async function runDialog(
        * language". Ask for the term, then put the question back. */
       if (/^(?:what\s+is|what's|whats|what\s+does|what\s+are|explain|define|definition\s+of|tell\s+me\s+about)[\s?.!]*$/i.test(clean.trim())) {
         return offTopicDecision();
+      }
+      /* R12: a language answer wearing a hinge — "i mean i need french",
+       * "what about spanish", "actually japanese" — inside a booking.
+       *
+       * `stripCorrection` only knows a fragment after "i mean", so
+       * "i need french" was probed with the language slot NOT expected, matched
+       * nothing, and the whole message went to the knowledge miss — "I don't
+       * have an entry for “i need french” yet" — with the service question
+       * repeated underneath. The language was dropped and a term was invented
+       * for the team's review queue. Read the hinge off with the language slot
+       * expected, and pass the fragment that carries the language. */
+      const bookingLead = stripLanguageLead(clean);
+      const leadMentions =
+        bookingLead.kind === "plain" ? [] : findLanguageMentions(clean);
+      const leadLanguageTurn =
+        bookingLead.kind !== "plain" &&
+        leadMentions.length > 0 &&
+        isHingedLanguageOnly(bookingLead.text, leadMentions.map((m) => m.raw)) &&
+        state.awaiting !== "language_on_request";
+      if (leadLanguageTurn) {
+        const { slots: pairSlots, issues: pairIssues } = extractSlots(
+          pendingSingle
+            ? `${pendingSingle} and ${leadMentions[0]!.raw}`
+            : bookingLead.text,
+          now,
+          { expectsLanguage: true },
+        );
+        const askDefault = partnerAskForDefault(pairSlots, bookingLead.text, hadLanguage);
+        if (askDefault) return askDefault;
+        if (pairIssues.length > 0) return bookingTurn(null);
+        if (Object.keys(pairSlots).length > 0) {
+          mergeSlots(pairSlots);
+          state.flow = "booking";
+          const prompt = languagePrompt(pairSlots, true);
+          if (prompt) return prompt;
+          const nextMissing = firstMissingField(state.fields);
+          return nextMissing === "none" ? askField("language") : askField(nextMissing);
+        }
       }
       if (!isCommandish) {
         return offTopicDecision();
@@ -4391,187 +4275,44 @@ export async function runDialog(
   };
 }
 
-const LANGUAGE_STATUS_STOP = new Set([
-  "language", "languages", "interpreter", "interpreters", "interpreting",
-  "request", "requests", "you", "voxrelay", "that", "this", "them", "it",
-  "someone", "anyone", "people", "support", "service", "session", "sessions",
-]);
-
-/**
- * R2.1 — the glossary entry that literally mentions a term.
- *
- * Word-boundary match on the entry body (and its title), shortest body wins so
- * a one-line definition is not buried inside a long FAQ answer. Returns null
- * when the approved material never uses the term — the caller then answers
- * "I don't have that term yet" instead of serving an unrelated entry.
- */
-function termEntry(
-  term: string,
-): { id: string; title: string; answer: string; fileTitle: string } | null {
-  /* R6: the term arrives with its determiner — definitionQuery is "a
-   * no-show" — and the first word was then "a", so the heading rule matched
-   * any title containing the word "a" and anchored on the wrong entry. */
-  const needle = String(term ?? "")
-    .trim()
-    .toLowerCase()
-    .replace(/^(?:a|an|the)\s+/, "");
-  if (needle.length < 3) return null;
-  const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const re = new RegExp(`\\b${escaped}s?\\b`, "i");
-  const data = getKnowledge();
-  /* R6: the heading decides first. "cancellation" is not printed in the
-   * heading "Cancelling and rescheduling", so the old literal title test fell
-   * through to the body and the shortest entry that mentions the word won —
-   * the new Refunds entry — so "what is the cancellation policy" was anchored
-   * on "Refunds". A heading that starts with the same six letters names it. */
-  const head = (needle.split(/\s+/)[0] ?? needle).replace(/s$/, "");
-  const stem = head.slice(0, 6);
-  const headedBy = (title: string): boolean =>
-    (title.toLowerCase().match(/[a-z]+/g) ?? []).some(
-      (w) => w === head || w === needle || (stem.length >= 4 && w.startsWith(stem)),
-    );
-  const data0 = data.entries;
-  /* An exact word in the heading beats a stem match: "interpretation" is
-   * printed in "What interpretation is" and only stemmed into "Consecutive
-   * interpreting", so the exact match is the entry that defines the term. */
-  const exactInTitle = (title: string): boolean =>
-    (title.toLowerCase().match(/[a-z]+/g) ?? []).some((w) => w === head || w === needle);
-  const headed =
-    head.length >= 3
-      ? data0
-          .filter((e) => headedBy(e.title))
-          .sort(
-            (a, b) =>
-              Number(exactInTitle(b.title)) - Number(exactInTitle(a.title)) ||
-              a.answer.length - b.answer.length,
-          )
-      : [];
-  if (headed.length > 0) {
-    const bestHeaded = headed[0]!;
-    return {
-      id: bestHeaded.id,
-      title: bestHeaded.title,
-      answer: bestHeaded.answer.trim(),
-      fileTitle: bestHeaded.fileTitle,
-    };
-  }
-  const hits = data.entries.filter((e) => re.test(e.answer) || re.test(e.title));
-  if (hits.length === 0) return null;
-  const withTitle = hits.filter((e) => re.test(e.title));
-  const pool = withTitle.length > 0 ? withTitle : hits;
-  pool.sort((a, b) => a.answer.length - b.answer.length);
-  const best = pool[0]!;
-  return { id: best.id, title: best.title, answer: best.answer.trim(), fileTitle: best.fileTitle };
-}
-
-/** R6.4: someone asking for help, not asking about a topic. */
-const HELP_REQUEST =
-  /^(?:i\s+)?(?:need|want|would like|could use)\s+(?:some\s+)?help\b|^help(?:\s+me)?\b|^i'?m\s+(?:stuck|lost|confused)\b|^can you help\b/i;
-/** "help me book a video interpreter" is a task, not a cry for a menu. */
-const HELP_HAS_TASK =
-  /\b(?:book|booking|interpreter|interpreters|interpret|schedule|appointment|video|phone|on-?site|language|bengali|hindi|arabic|english|urdu|cancel|my booking)\b/i;
-
-/** "do you support X" / "is X available" — a question about one language. */
-const askAboutOneLanguage =
-  /\b(?:do you|can you|does voxrelay)\s+(?:support|have|offer|cover)\b|\bis\s+[a-z]+\s+(?:available|supported)\b|\bcan i (?:get|book)\b.*\b(?:in|into)\b/i;
-
-/**
- * Lead-ins used when a re-ask would otherwise repeat the previous text word for
- * word. R6.3 removed "Let me put that differently —" from this list: it was
- * prefixed to replies that had nothing to rephrase, producing
- * "Let me put that differently — Where would you like to start?", a sentence
- * that ends in a dash and says nothing. `npm run lint:replies` now fails any
- * reply that ends in a dash, so it cannot come back.
- */
-const REPEAT_LEADS = ["Still on this one:", "Same question:"];
+/* LANGUAGE_STATUS_STOP, HELP_REQUEST, HELP_HAS_TASK, askAboutOneLanguage and
+ * REPEAT_LEADS moved to ./routing/textRules.ts (Phase 2 §2). */
 
 // re-export for convenience in tests / provider
 export { normalizeState, freshState };
 export type { DialogState };
 
-/* ---------- Phase 3C: sticky-handoff-loop fixes (bug fix only) ---------- */
+/* APOLOGY_STICKY and GIBBERISH_NUDGE moved to ./routing/textRules.ts. */
 
-/** Sticky-handoff apology — shown at most once per conversation (then notices). */
-const APOLOGY_STICKY =
-  "I'm sorry — I keep not understanding, and I don't want to keep you stuck.";
+/* Phase 2 (§16.9) — booking-flow text moved to ./flows/booking.ts.
+ *
+ * Field names, the flow's questions, the summary and the debug description are
+ * pure: a field name in, a string out. Re-exported here so `runDialog` and the
+ * existing test hook keep the same names. */
+import {
+  MY_BOOKING,
+  askText,
+  correctionTarget,
+  describeFields,
+  fieldFromWord,
+  fieldLines,
+  humanFieldName,
+  loadFlowQuestions,
+  localizeEcho,
+  summaryText,
+} from "./flows/booking";
+export { loadFlowQuestionsForTest } from "./flows/booking";
 
-/** Friendly nudge for inputs with no real words — never a handoff, never frustration. */
-/* R9: one example, not a pair of options — the buttons under it offer the
- * topics. "I didn't follow" is allowed here: retrieval found nothing and the
- * message has no recognisable term. */
-const GIBBERISH_NUDGE =
-  "I didn't catch that. Try a word or two, like \"book\".";
-
-/** Phase 4: human-readable intent label for "Did you mean X or Y?" replies. */
-function intentLabel(id: string): string {
-  const def = loadIntents().find((i) => i.id === id);
-  return def?.label ?? id.replace(/_/g, " ");
-}
-
-/* ---------- Phase 4 (task 6): ellipsis / pronoun follow-ups ---------- */
-
-/** Knowledge-term tokens of the last query ("what is interpretation" -> ["interpretation"]). */
-function contextTokens(query: string): string {
-  const vocab = loadVocab();
-  const STOP = new Set([
-    "what", "is", "are", "was", "the", "a", "an", "of", "for", "to", "in",
-    "on", "my", "your", "i", "you", "we", "it", "that", "this", "do", "does",
-    "did", "can", "how", "when", "who", "why", "and", "or", "with", "at", "be",
-  ]);
-  return query
-    .split(/[^a-z0-9]+/)
-    .filter((w) => w && vocab.has(w) && !STOP.has(w))
-    .join(" ");
-}
-
-/**
- * Resolve short follow-ups against the last answer's context:
- *   "what about video?"      -> "video interpretation"   (modes entry)
- *   "and phone?"              -> "phone interpretation"
- *   "how much for that?"      -> "interpretation cost"    (pricing entry)
- *   "what does that mean?"    -> "meaning of interpretation"
- * Returns null when the message isn't an ellipsis follow-up.
- */
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function ellipsisQuery(raw: string, lastQuery: string | null): string | null {
-  const n = normalize(raw);
-  if (!n) return null;
-  const ctx = lastQuery ? contextTokens(lastQuery) : "";
-  let m: RegExpMatchArray | null;
-  if ((m = n.match(/^what about (.+)$/))) {
-    return ctx ? `${m[1]} ${ctx}` : m[1]!;
-  }
-  if ((m = n.match(/^and ([a-z0-9 ]{1,30})$/))) {
-    return ctx ? `${m[1]} ${ctx}` : m[1]!;
-  }
-  if (/^how much for (that|this|it)$/.test(n)) {
-    return ctx ? `${ctx} cost` : "pricing";
-  }
-  if (/^what does (that|it) mean$/.test(n)) {
-    return ctx ? `meaning of ${ctx}` : null;
-  }
-  return null;
-}
-
-/** Phase 4 (task 6): "repeat" resends the last answer, shorter. */
-const REPEAT_REQUEST =
-  /\b(repeat|say (that|it) again|what did you say|come again|once more|again please)\b/;
-
-function shortenForRepeat(text: string): string {
-  const srcMatch = text.match(/\n\nSource: [^\n]+/);
-  const source = srcMatch ? srcMatch[0] : "";
-  const body = source ? text.slice(0, text.length - source.length) : text;
-  const sentences = body.split(/(?<=[.!?])\s+/).filter(Boolean);
-  if (sentences.length >= 2) {
-    const short = sentences.slice(0, 2).join(" ");
-    if (short.length < body.length) return short + source;
-  }
-  const paras = body.split(/\n\n+/).filter(Boolean);
-  if (paras.length >= 2 && paras[0]!.length < body.length) {
-    return paras[0]! + source;
-  }
-  return body; // already short — resend as-is
-}
+/* Phase 2 (§16.9) — moved to ./flows/answerShaping.ts.
+ *
+ * Pure helpers over strings and the knowledge base: repeat shortening, ellipsis
+ * resolution, term lookup, intent labels. Re-exported here so every existing
+ * caller and test keeps importing them from the machine. */
+import {
+  contextTokens,
+  ellipsisQuery,
+  intentLabel,
+  shortenForRepeat,
+  termEntry,
+  REPEAT_REQUEST,
+} from "./flows/answerShaping";

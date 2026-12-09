@@ -117,6 +117,16 @@ export async function startProxy(options: { port?: number; stripCsrf?: boolean }
     state.log += String(d);
   });
   await new Promise((r) => setTimeout(r, 600));
+  /* The proxy is the only way to the app in these tests, so a proxy that died
+   * must fail HERE with its own output. Without this the suite carried on and
+   * every test failed with ERR_CONNECTION_REFUSED at the page.goto, which reads
+   * as "the server is down" and hides the actual reason (a missing local TLS
+   * certificate, a busy port, a bad upstream). */
+  if (state.proxy.exitCode !== null) {
+    throw new Error(
+      `the preview proxy on :${port} exited with code ${state.proxy.exitCode}\n${state.log.slice(-2000)}`,
+    );
+  }
 }
 
 /**

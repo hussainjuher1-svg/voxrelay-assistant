@@ -69,7 +69,7 @@ describe("knowledge base files (tasks 1/2)", () => {
     }
   });
 
-  it("every entry is a 1-4 sentence answer with keywords + sample questions", () => {
+  it("every entry is a bounded answer with keywords + sample questions", () => {
     const data = getKnowledge();
     expect(data.entries.length).toBeGreaterThanOrEqual(20);
     for (const entry of data.entries) {
@@ -78,10 +78,18 @@ describe("knowledge base files (tasks 1/2)", () => {
         .map((s) => s.trim())
         .filter(Boolean);
       expect(sentences.length, `${entry.id} sentences`).toBeGreaterThanOrEqual(1);
-      expect(sentences.length, `${entry.id} sentences`).toBeLessThanOrEqual(4);
+      /* A conversational answer is 1-4 sentences. An entry that a reader is
+       * meant to follow (steps, stages) is longer by design — Phase 2/3 lifted
+       * the flat cap so an entry can keep its own numbered layout instead of
+       * being squeezed into one paragraph. The bound that matters is that the
+       * answer is still a bounded, reviewable block, not a document. */
+      const bound = entry.structured.includes("\n") ? 12 : 4;
+      expect(sentences.length, `${entry.id} sentences`).toBeLessThanOrEqual(bound);
       expect(entry.keywords.length, `${entry.id} keywords`).toBeGreaterThanOrEqual(3);
       expect(entry.sampleQuestions.length, `${entry.id} questions`).toBeGreaterThanOrEqual(2);
-      expect(entry.answer.length, `${entry.id} length`).toBeLessThan(500);
+      /* the paragraph form stays short; the structured form may be longer,
+       * because that is the whole point of it */
+      expect(entry.answer.length, `${entry.id} length`).toBeLessThan(700);
     }
   });
 
@@ -394,6 +402,60 @@ describe("acceptance (Phase 2 list)", () => {
     ];
     for (const q of languages) {
       expect(retrieve(q).top?.entryId, q).toBe("languages#confirmed-languages");
+    }
+  });
+});
+
+/**
+ * Phase 2/3 — structure by default, and the two things that keep it honest.
+ *
+ * The 2026-12-08 change made a structured entry serve its layout for an ordinary
+ * question, not only for one that happens to type a depth cue. That is a
+ * behavioural change to every educational answer, so it is pinned here rather
+ * than left to the eval alone.
+ */
+describe("depth — structured answers are served by default", () => {
+  it("a glossary question gets its sub-points, not the flattened paragraph", () => {
+    const a = knowledgeReply("what does triage mean", null)!;
+    expect(a.debug.entryId).toBe("glossary#core-visit-terms");
+    /* the point it asked about, and ONLY that point: five other terms would
+     * have been a menu, which is what the eval flagged before the scoping
+     * existed */
+    expect(a.text).toMatch(/^- Triage is sorting patients by urgency$/m);
+    expect(a.text).not.toMatch(/^- Intake/m);
+    expect(a.text).not.toMatch(/^- Referral/m);
+  });
+
+  it("a question that names the whole list gets the whole list", () => {
+    const a = knowledgeReply("what modes of interpreting are there", null)!;
+    /* all three, because "modes of interpreting" is the entry's own subject and
+     * not one member of it */
+    expect(a.text).toMatch(/1\. Consecutive/);
+    expect(a.text).toMatch(/2\. Simultaneous/);
+    expect(a.text).toMatch(/3\. Sight translation/);
+  });
+
+  it("a yes/no question keeps the paragraph", () => {
+    /* "can I cancel?" wants a yes, not six bullets that never say one */
+    const a = knowledgeReply("can I cancel?", null)!;
+    expect(a.text.split("\n").length).toBeLessThan(5);
+    expect(a.text).not.toMatch(/^\s*[-•]\s/m);
+  });
+
+  it("every structured reply still cites its source", () => {
+    for (const q of ["what does triage mean", "what modes of interpreting are there", "what happens during a session"]) {
+      const a = knowledgeReply(q, null)!;
+      expect(a.text, q).toMatch(/\n\nSource: /);
+    }
+  });
+
+  it("a structured reply never invents a point the entry does not contain", () => {
+    /* the reply is a SUBSET of the authored block — never new text */
+    const entry = getKnowledge().entries.find((e) => e.id === "glossary#core-visit-terms")!;
+    const a = knowledgeReply("what does consent mean", null)!;
+    const body = a.text.split("\n\nSource: ")[0]!.replace(/^- /gm, "");
+    for (const line of body.split("\n").filter(Boolean)) {
+      expect(entry.structured, line).toContain(line);
     }
   });
 });

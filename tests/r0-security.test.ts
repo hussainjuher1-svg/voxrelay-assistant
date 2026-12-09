@@ -177,6 +177,61 @@ describe("R0.2 — headers, origin and CSRF", () => {
     expect(res.headers.get("permissions-policy")).toMatch(/camera=\(\)/);
   });
 
+  /* The microphone permission prompt is a HEADER question before it is a
+   * JavaScript one.
+   *
+   * `Permissions-Policy: microphone=()` disables the feature for the whole
+   * document: getUserMedia rejects with NotAllowedError immediately and the
+   * browser never shows its Allow dialog. That is indistinguishable, from
+   * inside the page, from a user having clicked Block — which is exactly how
+   * the app came to claim "blocked by the browser" on a first press that could
+   * never have prompted.
+   *
+   * So the value is asserted in both directions: `self` must be present, and
+   * the empty allowlist must not be. A future "lockdown" pass that tightens
+   * this to `()` breaks dictation and must fail here rather than in a browser. */
+  it("allows the microphone for this origin, so the browser can prompt", async () => {
+    const policy = (await mw({})).headers.get("permissions-policy") ?? "";
+    expect(policy, "microphone must be granted to self").toMatch(
+      /microphone=\(self\)/,
+    );
+    expect(policy, "an empty allowlist disables the prompt entirely").not.toMatch(
+      /microphone=\(\)/,
+    );
+    /* and the rest of the lockdown stays intact — this must not become a
+     * blanket relaxation of the policy */
+    expect(policy).toMatch(/camera=\(\)/);
+    expect(policy).toMatch(/geolocation=\(\)/);
+    expect(policy).toMatch(/payment=\(\)/);
+  });
+
+  /* R12 — the bug that made every button dead.
+   *
+   * `next dev` compiles the client with eval-based source maps (171 `eval(`
+   * calls in main-app.js alone). Without `'unsafe-eval'` the browser refuses to
+   * execute them, so `__next_f.push` never runs and React never hydrates: the
+   * server-rendered HTML and the CSS are perfect and *nothing* responds to a
+   * click. A status-code-only sweep cannot see this, which is how it shipped —
+   * so the policy is now asserted in both directions, here. */
+  it("never allows unsafe-eval in a production build", async () => {
+    const before = process.env.NODE_ENV;
+    env.NODE_ENV = "production";
+    const csp = (await mw({})).headers.get("content-security-policy") ?? "";
+    expect(csp).not.toMatch(/unsafe-eval/);
+    env.NODE_ENV = before;
+  });
+
+  it("allows unsafe-eval in development, because next dev needs it to hydrate", async () => {
+    const before = process.env.NODE_ENV;
+    env.NODE_ENV = "development";
+    const csp = (await mw({})).headers.get("content-security-policy") ?? "";
+    expect(csp).toMatch(/script-src[^;]*'unsafe-eval'/);
+    /* and it is still nonce-based: eval is the only thing dev relaxes */
+    expect(csp).toMatch(/'nonce-[a-f0-9]+'/);
+    expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/);
+    env.NODE_ENV = before;
+  });
+
   it("sends HSTS only in production", async () => {
     const before = process.env.NODE_ENV;
     env.NODE_ENV = "development";

@@ -10,6 +10,7 @@ import { ProviderError, type TokenUsage } from "./providers/types";
 import { log } from "@/server/lib/logger";
 import { prepareQuery, warmEmbedder } from "@/server/assistant/knowledge/embeddings";
 import { saveDialogState } from "./dialog/persist";
+import { decodeState, encodeState, normalizeState } from "./dialog/state";
 
 /**
  * runAssistant() — the single orchestrator (§7).
@@ -305,7 +306,11 @@ export async function* runAssistant(
         clientIp: input.clientIp,
         requestId,
         sessionId,
-        dialogState: conversation.topicTrail,
+        /* Phase 2 (§16.9): topic_trail may hold EITHER shape. decodeState
+         * flattens a namespaced envelope and passes a legacy flat row through
+         * untouched, so a conversation that began on an older build resumes
+         * with its booking slots intact. */
+        dialogState: decodeState(conversation.topicTrail),
         // raw text for slot extraction (stored messages stay redacted, §12)
         userTextRaw: input.message,
         ...(input.locale ? { pickedLocale: input.locale } : {}),
@@ -372,9 +377,14 @@ export async function* runAssistant(
        * turn) saved state while this turn was running, this write is stale —
        * saveDialogState refuses it instead of silently erasing the other
        * turn's booking slots, and the next turn re-reads the winner. */
+      /* Written in the NAMESPACED envelope (§16.9). A legacy flat row is
+       * still readable via decodeState, so old and new rows coexist; this only
+       * changes what new writes look like. encodeState/ decodeState are exact
+       * inverses apart from normalizeState's own coercion, which is why the
+       * round-trip is asserted in tests rather than assumed. */
       await saveDialogState(
         conversation.id,
-        dialogState as Record<string, unknown>,
+        encodeState(normalizeState(dialogState)) as unknown as Record<string, unknown>,
         conversation.stateVersion,
       );
     }

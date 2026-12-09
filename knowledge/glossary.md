@@ -9,11 +9,12 @@ last_reviewed: 2026-12-05
 
 ## Core visit terms
 
-Intake is the first collection of history and symptoms, triage is sorting
-patients by urgency, and consent is agreeing to a procedure after
-understanding the risks. Discharge means leaving the hospital or
-finishing a visit, follow-up is a later visit to check progress, and a
-referral is a request to see another specialist.
+- Intake is the first collection of history and symptoms
+- Triage is sorting patients by urgency
+- Consent is agreeing to a procedure after understanding the risks
+- Discharge means leaving the hospital or finishing a visit
+- Follow-up is a later visit to check progress
+- Referral is a request to see another specialist
 
 - keywords: intake, triage, consent, discharge, follow-up, referral, definitions, visit terms, history
 - sample questions: what does intake mean, what is triage, what does consent mean, what is a referral, what does discharge mean
@@ -38,10 +39,11 @@ works from a document and produces a written version.
 
 ## Symptom words
 
-Pain is discomfort — note location and intensity, fever is elevated body
-temperature, nausea is feeling sick to the stomach, dizziness is feeling
-unsteady or light-headed, and shortness of breath means trouble breathing
-normally.
+- Pain is discomfort — note location and intensity
+- Fever is elevated body temperature
+- Nausea is feeling sick to the stomach
+- Dizziness is feeling unsteady or light-headed
+- Shortness of breath means trouble breathing normally
 
 - keywords: pain, fever, nausea, dizziness, shortness of breath, symptoms, vocabulary, unease
 - sample questions: what does nausea mean, what is dizziness, what does shortness of breath mean, what are symptom words, what does fever mean

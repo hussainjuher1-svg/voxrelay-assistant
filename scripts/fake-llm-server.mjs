@@ -12,9 +12,35 @@ import http from "node:http";
 const PORT = Number(process.argv[2] ?? process.env.FAKELLM_PORT ?? 8787);
 const EXPECTED_KEY = process.env.FAKELLM_KEY ?? "sk-test-123";
 
+/**
+ * BOUNDED-RAG MODE. When the user turn carries a `SOURCES (n)` block, this
+ * fake behaves like a *well-behaved* grounded model: it answers from the first
+ * source and cites its label. That is what makes the synthesis path testable
+ * through the real HTTP adapter without a paid key — the test asserts the
+ * citation came back intact, not that a model is clever.
+ *
+ * A question containing "UNGROUNDED" deliberately answers WITHOUT a citation,
+ * so the test can prove an uncited answer is discarded rather than served.
+ */
+function groundedReply(userContent) {
+  const labels = [...userContent.matchAll(/^Label:\s*(.+)$/gm)].map((m) => m[1].trim());
+  if (labels.length === 0) return null;
+  if (/UNGROUNDED/i.test(userContent)) {
+    return "Here is a confident answer with no citation at all.";
+  }
+  return (
+    "Here is what the approved material says, in order:\n\n" +
+    "1. The question is answered from the retrieved passage.\n" +
+    "2. Nothing outside it is asserted.\n\n" +
+    `Source: ${labels[0]}`
+  );
+}
+
 function replyFor(messages) {
   const last = [...messages].reverse().find((m) => m.role === "user");
   const t = String(last?.content ?? "").toLowerCase();
+  const grounded = groundedReply(String(last?.content ?? ""));
+  if (grounded) return grounded;
   if (t.includes("how are you"))
     return "I'm doing well, thanks for asking! What can I help you with today?";
   if (t.includes("your name") || t.includes("who are you"))

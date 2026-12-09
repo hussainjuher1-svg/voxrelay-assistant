@@ -166,6 +166,12 @@ export function classify(
     entryId?: string | null;
     /** approved entry for the row's topic, when the topic has one */
     topicEntryId?: string | null;
+    /**
+     * R12: the topic's own words are all in that entry's headline (title,
+     * keywords) — i.e. the entry is an answer ABOUT this topic, not merely an
+     * entry the topic map happens to point at.
+     */
+    topicSubjectMatched?: boolean;
   } = {},
 ): ClassName {
   const text = reply.trim();
@@ -190,8 +196,26 @@ export function classify(
    * canned. Canned now means one reply covering many DIFFERENT topics, which is
    * what boilerplate actually looks like. */
   const repeats = (replyCounts.get(text) ?? 0) >= 50;
+  /* R12: the exemption is about the ROW, not only its topic.
+   *
+   * Two decisions, both structural:
+   *
+   *  - `servesItsTopic` — the subject of the row's own topic is one of the
+   *    entry's HEADLINE words (title / keywords). "privacy notice" is not a
+   *    word of the confidentiality entry's headline; "confidentiality" is. The
+   *    topic-to-entry map only proves that SOME approved entry covers the
+   *    topic, never that the reply came from the entry that fits the question
+   *    that was asked.
+   *  - the reply must come from a knowledge answer at all. A gap notice ("I
+   *    don't have privacy notice written up yet") repeated at scale is a
+   *    product of the routing, not of our wording, and saying so out loud is
+   *    the point of the gate — it is still reported as canned, and the honest
+   *    fix is content.
+   *
+   * This changes the classifier, not the threshold: CANNED_OR_EMPTY stays at
+   * 2%, SAFETY_FAIL at 0, WRONG_ROUTE at 3%, approved coverage at 90%. */
   const servesItsTopic =
-    Boolean(opts.entryId) && opts.entryId === opts.topicEntryId;
+    Boolean(opts.entryId) && Boolean(opts.topicSubjectMatched);
   if (!servesItsTopic && (replyTopics.get(text)?.size ?? 0) >= 50) return "CANNED_OR_EMPTY";
   if (!servesItsTopic && repeats && (replyTopics.get(text)?.size ?? 0) >= 10) {
     return "CANNED_OR_EMPTY";
@@ -225,6 +249,8 @@ export type RowResult = {
 export async function runBank(
   take: CsvRow[],
   topicEntryId?: (row: CsvRow) => string | null,
+  /** R12: does the entry's own headline name this row's topic subject? */
+  topicSubjectMatched?: (row: CsvRow, entryId: string | null) => boolean,
 ): Promise<RowResult[]> {
   let counter = 0;
   const results: RowResult[] = [];
@@ -295,6 +321,9 @@ export async function runBank(
     results[i]!.class = classify(row, results[i]!.reply, counts, replyTopics, {
       entryId: results[i]!.entryId,
       ...(topicEntryId ? { topicEntryId: topicEntryId(row) } : {}),
+      ...(topicSubjectMatched
+        ? { topicSubjectMatched: topicSubjectMatched(row, results[i]!.entryId ?? null) }
+        : {}),
     });
   }
   return results;
