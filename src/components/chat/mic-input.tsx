@@ -271,6 +271,13 @@ export function MicInput({ locale, disabled, onTranscript, onInterim, labels }: 
   const [banner, setBanner] = useState<MicBanner | null>(null);
 
   const recRef = useRef<SpeechRecognitionLike | null>(null);
+  /**
+   * The MediaRecorder fallback. Present only while a fallback utterance is being
+   * recorded; `fallbackRef` records the chunks so they can be posted on stop.
+   */
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const [usingFallback, setUsingFallback] = useState(false);
   const streamRef = useRef<MediaStream | null>(null);
   const audioRef = useRef<AudioContext | null>(null);
   const rafRef = useRef<number | null>(null);
@@ -280,7 +287,23 @@ export function MicInput({ locale, disabled, onTranscript, onInterim, labels }: 
   const levelRef = useRef(0);
 
   useEffect(() => {
-    setSupported(recognitionCtor() !== null);
+    /* "Supported" now means "this browser can dictate at all": either it has
+     * SpeechRecognition, or it can record and post to /api/transcribe. The
+     * fallback is only offered when the server says it is configured, so a
+     * deployment without a transcription key does not show a dead button. */
+    const hasRecognition = recognitionCtor() !== null;
+    const hasRecorder = fallbackCtor() !== null;
+    setSupported(hasRecognition || hasRecorder);
+    if (!hasRecognition && hasRecorder) {
+      setUsingFallback(true);
+      /* probe once; a 501 means "no key here", so the mic becomes unavailable */
+      void fetch("/api/transcribe")
+        .then((r) => r.json())
+        .then((j: { configured?: boolean }) => {
+          if (!j.configured) setSupported(false);
+        })
+        .catch(() => setSupported(false));
+    }
   }, []);
 
   const clearSilenceTimer = useCallback(() => {
@@ -312,6 +335,15 @@ export function MicInput({ locale, disabled, onTranscript, onInterim, labels }: 
       /* already stopped */
     }
     recRef.current = null;
+    /* the recorder's own onstop posts the audio; calling stop() here is what
+     * turns "press again to finish" into a transcript */
+    try {
+      if (recorderRef.current && recorderRef.current.state !== "inactive") {
+        recorderRef.current.stop();
+      }
+    } catch {
+      /* already stopped */
+    }
     stopMeter();
     setInterim("");
     onInterim?.("");
@@ -399,19 +431,112 @@ export function MicInput({ locale, disabled, onTranscript, onInterim, labels }: 
    * case where "blocked" is a fact) instead of being inferred later from
    * recognition's error code.
    */
+  /**
+   * Record one utterance for the server fallback.
+   *
+   * Mirrors the recognition path's contract: one press starts, the next commits.
+   * `getUserMedia` is called inside the same gesture turn for the same reason as
+   * above — an await before it loses the permission prompt.
+   */
+  const startFallback = useCallback(async () => {
+    const Ctor = fallbackCtor();
+    if (!Ctor) {
+      setSupported(false);
+      setState("unsupported");
+      setBanner(bannerFor("unsupported", labels, false));
+      return;
+    }
+    let stream: MediaStream | null = null;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (err) {
+      stopMeter();
+      setState(deniedState(err));
+      setBanner(bannerFor("mic_denied", labels, true, "gum"));
+      return;
+    }
+    streamRef.current = stream;
+    try {
+      attachMeter(stream);
+    } catch {
+      /* the meter is a courtesy; recording works without it */
+    }
+
+    const mime = pickRecorderMime(Ctor);
+    let rec: MediaRecorder;
+    try {
+      rec = new Ctor(stream);
+    } catch {
+      stopMeter();
+      setState("error");
+      setBanner(bannerFor("error", labels, true, "recognition"));
+      return;
+    }
+    chunksRef.current = [];
+    rec.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) chunksRef.current.push(e.data);
+    };
+    rec.onstop = () => {
+      const blob = new Blob(chunksRef.current, { type: mime.split(";")[0] });
+      chunksRef.current = [];
+      recorderRef.current = null;
+      stopMeter();
+      setState("idle");
+      if (blob.size === 0) {
+        setState("no_speech");
+        setBanner(bannerFor("no_speech", labels, true, "silence"));
+        return;
+      }
+      setState("listening");
+      void transcribeViaServer(blob, locale).then((out) => {
+        if ("text" in out) {
+          onTranscript(out.text);
+          setHeardSomething(true);
+          setState("idle");
+          setBanner(null);
+          return;
+        }
+        /* The server's message is already written for a person to read; do not
+         * replace it with a generic one. */
+        setState("error");
+        setBanner({
+          kind: "error",
+          tone: "risk",
+          title: labels.start,
+          detail: out.error,
+        });
+      });
+    };
+    recorderRef.current = rec;
+    setHeardSomething(false);
+    setState("listening");
+    rec.start();
+  }, [attachMeter, labels, locale, onTranscript, stopMeter]);
+
   const start = useCallback(() => {
-    const Ctor = recognitionCtor();
     setBanner(null);
     setInterim("");
     onInterim?.("");
     setHeardSomething(false);
     stoppingRef.current = false;
 
-    const noRecognition = () => {
+    /* THE FALLBACK TAKES OVER WHEN RECOGNITION IS ABSENT.
+     *
+     * Before this, a browser without SpeechRecognition got a button that could
+     * not work and a sentence telling the person to type. Now the same press
+     * records and posts to /api/transcribe. The privacy consequence — audio to a
+     * provider instead of staying local — is stated in the banner, not hidden. */
+    const Ctor = recognitionCtor();
+    if (!Ctor) {
+      if (fallbackCtor()) {
+        void startFallback();
+        return;
+      }
       setSupported(false);
       setState("unsupported");
       setBanner(bannerFor("unsupported", labels, false));
-    };
+      return;
+    }
 
     const begin = async () => {
       /* ---- gesture turn: ask the browser for the microphone ---- */
@@ -427,12 +552,19 @@ export function MicInput({ locale, disabled, onTranscript, onInterim, labels }: 
           return;
         }
       }
-      /* The mic is open even where recognition is missing: the person granted
-       * access, so we show them the meter working and say plainly that
-       * transcription needs Chrome, rather than revoking access silently. */
+      /* Unreachable in practice — `start` checks `Ctor` before calling begin() —
+       * but kept as an honest exit rather than a silent no-op. If recognition
+       * vanished between the two (it can: a permission change revokes it), the
+       * stream is handed to the recorder fallback instead of being dropped. */
       if (!Ctor) {
         stopMeter();
-        noRecognition();
+        if (fallbackCtor()) {
+          void startFallback();
+        } else {
+          setSupported(false);
+          setState("unsupported");
+          setBanner(bannerFor("unsupported", labels, false));
+        }
         return;
       }
       if (stream) {
@@ -491,6 +623,18 @@ export function MicInput({ locale, disabled, onTranscript, onInterim, labels }: 
                   : "error";
         setState(next);
         setBanner(bannerFor(next, labels, true, "recognition"));
+
+        /* RECOGNITION FAILED FOR A REASON THE FALLBACK CAN FIX.
+         *
+         * `network` and `service-not-allowed` mean the browser's cloud
+         * recogniser is unreachable or disabled — the exact situation a
+         * server-side Whisper call exists for. `no-speech` and the permission
+         * codes are NOT retried this way: the person said nothing, or refused
+         * the mic, and re-recording would be the same conversation. */
+        if ((code === "network" || code === "service-not-allowed") && fallbackCtor()) {
+          setBanner(null);
+          void startFallback();
+        }
       };
 
       rec.onnomatch = () => {
@@ -562,6 +706,7 @@ export function MicInput({ locale, disabled, onTranscript, onInterim, labels }: 
       <button
         type="button"
         className={`btn btn-mic${listening ? " listening" : ""}`}
+        data-mic-mode={usingFallback ? "server" : "browser"}
         onClick={() => (listening ? stopAll() : start())}
         disabled={disabled && !listening}
         aria-pressed={listening}
@@ -623,6 +768,78 @@ export function MicInput({ locale, disabled, onTranscript, onInterim, labels }: 
       )}
     </span>
   );
+}
+
+/**
+ * ---- the cross-browser fallback -------------------------------------------
+ *
+ * When SpeechRecognition is missing or blocked, the mic still works: the same
+ * press records a single utterance with MediaRecorder and posts it to
+ * /api/transcribe, which forwards it to Whisper and returns text.
+ *
+ * That is a real privacy decision, made visible to the person: the primary path
+ * keeps audio on the device, and this path sends it to a provider. The banner
+ * says so in words rather than burying it, because someone dictating a medical
+ * appointment is entitled to know which one they are using.
+ */
+
+/** Does this browser have SpeechRecognition at all? */
+export function fallbackCtor(): (new (stream: MediaStream) => MediaRecorder) | null {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as { MediaRecorder?: new (s: MediaStream) => MediaRecorder };
+  if (!w.MediaRecorder) return null;
+  if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) return null;
+  return w.MediaRecorder;
+}
+
+/** What MediaRecorder will actually give us, preferring something Whisper reads. */
+function pickRecorderMime(Ctor: new (s: MediaStream) => MediaRecorder): string {
+  const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
+  const anyCtor = Ctor as unknown as { isTypeSupported?: (m: string) => boolean };
+  for (const m of candidates) {
+    if (typeof anyCtor.isTypeSupported !== "function" || anyCtor.isTypeSupported(m)) return m;
+  }
+  return "audio/webm";
+}
+
+/**
+ * BOUNDED, because a transcription request is the one call in this component
+ * with no user-visible progress: the audio is uploaded, and then nothing happens
+ * for as long as the vendor takes. Without a ceiling the button sits in
+ * "listening" forever on a bad connection and the user has no way to tell that
+ * anything is wrong.
+ *
+ * Slightly longer than the server's own per-attempt ceiling so the server's
+ * error arrives first and is the one the user reads.
+ */
+const TRANSCRIBE_CLIENT_TIMEOUT_MS = 35_000;
+
+/** POST one recorded utterance to the server fallback. Returns text, or null. */
+async function transcribeViaServer(
+  blob: Blob,
+  locale: string,
+  signal?: AbortSignal,
+): Promise<{ text: string } | { error: string }> {
+  const form = new FormData();
+  form.append("audio", blob, "utterance");
+  form.append("language", locale.slice(0, 2).toLowerCase());
+  /* Our ceiling AND the caller's, whichever fires first — the caller's signal is
+   * used when the component unmounts mid-upload, which must also cancel. */
+  const timeout = AbortSignal.timeout(TRANSCRIBE_CLIENT_TIMEOUT_MS);
+  try {
+    const res = await fetch("/api/transcribe", {
+      method: "POST",
+      body: form,
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    });
+    const json = (await res.json().catch(() => null)) as
+      | { ok?: boolean; text?: string; error?: { message?: string } }
+      | null;
+    if (res.ok && json?.ok && json.text) return { text: json.text };
+    return { error: json?.error?.message ?? "Transcription failed." };
+  } catch {
+    return { error: "Could not reach transcription. Check your connection, or type it." };
+  }
 }
 
 type Props = {

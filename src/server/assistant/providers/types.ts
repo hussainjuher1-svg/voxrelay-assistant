@@ -30,6 +30,36 @@ export type LLMRequest = {
     userTextRaw?: string;
     /** R4: the locale chosen in the header picker (en|bn|hi|ar|ur). */
     pickedLocale?: string;
+    /**
+     * THE RULES ENGINE'S ANSWER for this turn, computed by the orchestrator
+     * before any provider is chosen.
+     *
+     * A provider that synthesizes must never be the only thing standing between
+     * a user and a checked answer, so the checked answer travels with the
+     * request: on any synthesis failure the provider emits this verbatim.
+     */
+    deterministicReply?: string;
+    /**
+     * True when that answer is complete and must be used as-is (a Zone 1 lock, an
+     * emergency, a booking step, or "no model configured"). The provider then
+     * does not synthesize at all.
+     */
+    deterministicSettled?: boolean;
+    /** The 3-zone decision for this turn, when the caller already made it. */
+    zone?: 1 | 2 | 3;
+    /**
+     * BYPASS THE ZONE LAYER — use the raw completion.
+     *
+     * The synthesizer calls `provider.stream()` to get the model's answer, and
+     * that call arrives back here. Without this flag the provider would classify
+     * the turn, route to the synthesizer, which would call back in: infinite
+     * recursion, and a `Maximum call stack size exceeded` rather than an answer.
+     *
+     * Only the synthesizer sets it, and only for its own inner request — it has
+     * ALREADY applied the zone policy and the citation gate by then, so the
+     * second pass would be re-deciding something decided.
+     */
+    rawCompletion?: boolean;
   };
 };
 

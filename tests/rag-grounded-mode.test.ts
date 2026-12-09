@@ -62,8 +62,11 @@ describe("§3 — grounded mode is opt-in", () => {
       "src/server/assistant/providers/llm/openai-compatible.ts",
       "utf8",
     );
-    /* the flag is checked FIRST, before any usage reset or network call */
-    const groundedAt = src.indexOf("if (groundedMode())");
+    /* The guarded dispatch is checked FIRST, before any usage reset or network
+     * call. It is now `groundedMode() || zonesEnabled()`: bounded RAG synthesis
+     * stays opt-in behind LLM_RAG, but the 3-zone policy is always on for this
+     * provider, so both flags route through the same guarded path. */
+    const groundedAt = src.indexOf("if (groundedMode() || zonesEnabled())");
     const postAt = src.indexOf("await this.post(");
     expect(groundedAt).toBeGreaterThan(-1);
     expect(groundedAt).toBeLessThan(postAt);

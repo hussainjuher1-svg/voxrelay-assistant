@@ -135,6 +135,81 @@ export const assistantConfig = {
     maxOutputTokens: 1024,
   },
   /**
+   * $0 HYBRID FALLBACK CHAIN.
+   *
+   * Both providers are on free tiers, so the chain exists to survive the two
+   * things a free tier does: rate-limit you (HTTP 429) and rate-limit you at the
+   * worst moment. The order is Gemini Flash first because its free tier has the
+   * larger daily quota, Groq second because it is fast and independently
+   * quota'd, and the local rules engine last because it always answers.
+   *
+   * These are DEFAULTS, not pins: every one is overridable by env so a
+   * deployment can move to a paid model or a different free tier without a code
+   * change. Model ids are the ones the free tiers actually serve today.
+   */
+  fallback: {
+    /** per-attempt timeout for one provider; the turn budget is separate */
+    attemptTimeoutMs: 20_000,
+    /** attempts WITHIN one provider before escalating to the next */
+    attemptsPerProvider: 2,
+    chain: [
+      {
+        id: "gemini" as const,
+        baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+        model: "gemini-2.5-flash",
+        envKey: "GEMINI_API_KEY",
+        envModel: "GEMINI_MODEL",
+        envBaseUrl: "GEMINI_BASE_URL",
+      },
+      {
+        id: "groq" as const,
+        baseUrl: "https://api.groq.com/openai/v1",
+        model: "llama-3.3-70b-versatile",
+        envKey: "GROQ_API_KEY",
+        envModel: "GROQ_MODEL",
+        envBaseUrl: "GROQ_BASE_URL",
+      },
+    ],
+  },
+  /**
+   * /api/transcribe — server-side speech-to-text fallback.
+   *
+   * The browser's SpeechRecognition is the primary path (free, local, no audio
+   * leaves the device). This endpoint is what Dictate and /live-notes fall back
+   * to when that API is missing or blocked. Audio is streamed straight through
+   * to the provider and is never written to disk, the database, or a log.
+   */
+  transcribe: {
+    /** Groq serves whisper-large-v3-turbo on its free tier */
+    model: "whisper-large-v3-turbo",
+    baseUrl: "https://api.groq.com/openai/v1",
+    /**
+     * 8 MiB. Whisper accepts 25 MB, but a 25 MB upload on a free tier is a
+     * quota incident waiting to happen and this product records single
+     * utterances, not interviews. 8 MiB is ~8 minutes of 128 kbps mono.
+     */
+    maxBytes: 8 * 1024 * 1024,
+    /**
+     * The MIME types a browser actually produces for a MediaRecorder.
+     * Typed as string[] — deliberately: a readonly literal tuple turns every
+     * `includes(someString)` check into a type error for no safety benefit,
+     * since the value comes from a request header at runtime.
+     */
+    allowedMimeTypes: [
+      "audio/webm",
+      "audio/ogg",
+      "audio/mp4",
+      "audio/mpeg",
+      "audio/wav",
+      "audio/x-wav",
+      "audio/flac",
+    ] as string[],
+    /** per-attempt ceiling; also the AbortSignal timeout in the client */
+    attemptTimeoutMs: 30_000,
+    /** per-client request budget */
+    rateLimit: { windowMs: 60_000, max: 12 },
+  },
+  /**
    * Phase 3D booking flow hardening.
    * All [TODO] values need owner confirmation before launch.
    */

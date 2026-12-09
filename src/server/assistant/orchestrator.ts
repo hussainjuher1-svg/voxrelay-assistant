@@ -11,6 +11,20 @@ import { log } from "@/server/lib/logger";
 import { prepareQuery, warmEmbedder } from "@/server/assistant/knowledge/embeddings";
 import { saveDialogState } from "./dialog/persist";
 import { decodeState, encodeState, normalizeState } from "./dialog/state";
+import { RulesProvider } from "./providers/llm/rules";
+import { classifyZone, mayConsultModel } from "./providers/rag/zones";
+
+/**
+ * Stream an already-decided string, word by word.
+ *
+ * Used when the answer is deterministic and must not be re-derived: it keeps the
+ * SSE token events the UI already understands, so the reply still types itself
+ * out instead of arriving as a wall of text.
+ */
+async function* fakeStream(text: string): AsyncGenerator<string> {
+  if (!text) return;
+  for (const piece of text.match(/\S+\s*/g) ?? [text]) yield piece;
+}
 
 /**
  * runAssistant() — the single orchestrator (§7).
@@ -282,6 +296,79 @@ export async function* runAssistant(
 
     const provider = getLLMProvider();
 
+    /**
+     * RUN THE RULES ENGINE FIRST, ALWAYS.
+     *
+     * This is the "safety runs first" guarantee made real. Before this, the
+     * orchestrator chose the provider and streamed from it directly: when that
+     * provider was a model, nothing had determined whether the turn was a
+     * medical question, a price question or an emergency, so those decisions
+     * rested on the model's goodwill and on a prompt.
+     *
+     * Now the deterministic engine answers every turn first, for free, with no
+     * network. What it produces is used three ways:
+     *
+     *   - as the ANSWER, when the turn is Zone 1 (locked), or when no model is
+     *     configured, or when synthesis fails — so the user always gets the
+     *     checked reply;
+     *   - as EVIDENCE for the zone policy, which needs to know whether a flow is
+     *     in progress;
+     *   - as the fallback handed to the provider, so a model failure degrades to
+     *     a correct sentence rather than to nothing.
+     *
+     * Cost: this is local, deterministic work measured in milliseconds.
+     */
+    const rules = new RulesProvider();
+    let deterministicReply = "";
+    let deterministicState: unknown = undefined;
+    /** The engine's full debug record — buttons, steps, tone, intent, state. */
+    let deterministicDebug: Record<string, unknown> | null = null;
+    try {
+      for await (const piece of rules.stream({
+        messages: [
+          { role: "user" as const, content: redacted },
+        ],
+        temperature: 0,
+        meta: {
+          conversationId: conversation.id,
+          clientIp: input.clientIp,
+          requestId,
+          sessionId,
+          dialogState: decodeState(conversation.topicTrail),
+          userTextRaw: input.message,
+          ...(input.locale ? { pickedLocale: input.locale } : {}),
+        },
+      })) {
+        deterministicReply += piece;
+      }
+      deterministicDebug = rules.getDebugInfo() ?? null;
+      deterministicState = deterministicDebug?.dialogState;
+    } catch (err) {
+      /* The rules engine failing is a bug, not a user-facing condition: it has
+       * no network and no dependencies. Log it and continue with an empty
+       * fallback rather than failing the turn. */
+      log("orchestrator.rules_failed", {
+        requestId,
+        message: err instanceof Error ? err.message : "unknown",
+      });
+    }
+
+    const zone = classifyZone(input.message, {
+      inFlow: Boolean(
+        (deterministicState as { flow?: string } | undefined)?.flow &&
+          (deterministicState as { flow?: string }).flow !== "none",
+      ),
+    });
+
+    /**
+     * A turn the policy locks, or one the rules engine has already settled,
+     * never reaches a model. `provider.name === "rules"` means there is no model
+     * to reach anyway — in which case the rules output IS the answer and must
+     * not be streamed a second time.
+     */
+    const providerIsModel = provider.name !== "rules" && provider.name !== "mock";
+    const useDeterministic = !providerIsModel || !mayConsultModel(zone.zone);
+
     const llmMessages = [
       { role: "system" as const, content: SYSTEM_PROMPT },
       ...history.map((m) => ({
@@ -296,26 +383,49 @@ export async function* runAssistant(
     /* Phase 6: a hard budget per turn. The stream is raced against a timer so a
      * stalled provider cannot hang the UI. */
     const deadline = Date.now() + assistantConfig.turnTimeoutMs;
-    const iterator = provider.stream({
-      messages: llmMessages,
-      temperature,
-      // Phase 3: dialog session state flows in from topicTrail so a page
-      // refresh resumes an in-progress booking flow.
-      meta: {
-        conversationId: conversation.id,
-        clientIp: input.clientIp,
-        requestId,
-        sessionId,
-        /* Phase 2 (§16.9): topic_trail may hold EITHER shape. decodeState
-         * flattens a namespaced envelope and passes a legacy flat row through
-         * untouched, so a conversation that began on an older build resumes
-         * with its booking slots intact. */
-        dialogState: decodeState(conversation.topicTrail),
-        // raw text for slot extraction (stored messages stay redacted, §12)
-        userTextRaw: input.message,
-        ...(input.locale ? { pickedLocale: input.locale } : {}),
-      },
-    });
+
+    /**
+     * THE ITERATOR WE ACTUALLY READ FROM.
+     *
+     * `useDeterministic` covers two very different situations that share one
+     * requirement — do not consult a model:
+     *
+     *   a) there is no model configured (rules/mock), where calling the provider
+     *      again would run the whole dialog engine a second time; and
+     *   b) the zone policy locked the turn, where the answer must be exactly the
+     *      deterministic one.
+     *
+     * In both cases the text has already been produced above, so it is streamed
+     * from memory. `fakeStream` keeps the token events flowing to the UI, which
+     * is why the reply still paints instead of appearing all at once.
+     */
+    const iterator = useDeterministic
+      ? fakeStream(deterministicReply)
+      : provider.stream({
+          messages: llmMessages,
+          temperature,
+          // Phase 3: dialog session state flows in from topicTrail so a page
+          // refresh resumes an in-progress booking flow.
+          meta: {
+            conversationId: conversation.id,
+            clientIp: input.clientIp,
+            requestId,
+            sessionId,
+            /* Phase 2 (§16.9): topic_trail may hold EITHER shape. decodeState
+             * flattens a namespaced envelope and passes a legacy flat row
+             * through untouched, so a conversation that began on an older build
+             * resumes with its booking slots intact. */
+            dialogState: decodeState(conversation.topicTrail),
+            // raw text for slot extraction (stored messages stay redacted, §12)
+            userTextRaw: input.message,
+            ...(input.locale ? { pickedLocale: input.locale } : {}),
+            /* What the rules engine decided, so the provider can stay a
+             * synthesizer instead of becoming the decision-maker. */
+            deterministicReply,
+            deterministicSettled: useDeterministic,
+            zone: zone.zone,
+          },
+        });
     let stepsEmitted = false;
     while (true) {
       if (Date.now() > deadline) {
@@ -344,7 +454,9 @@ export async function* runAssistant(
       const chunk = next.value;
       if (!stepsEmitted) {
         stepsEmitted = true;
-        const stepsEvent = stepsFromProvider(provider);
+        /* The engine that produced the words — not `provider`, which on the
+         * deterministic path never ran and has no step log at all. */
+        const stepsEvent = stepsFromProvider(useDeterministic ? rules : provider);
         if (stepsEvent) yield stepsEvent;
       }
       completion += chunk;
@@ -360,10 +472,37 @@ export async function* runAssistant(
       ),
       completionTokens: estimateTokens(completion),
     };
-    const debugInfo = provider.getDebugInfo?.() ?? null;
+    /**
+     * ONE DEBUG RECORD, FROM THE ENGINE THAT ACTUALLY RAN.
+     *
+     * Same mistake as the dialog state, one layer out: reading debug info from
+     * `provider` on the deterministic path loses the whole trace — the R9 menu
+     * buttons, the "How I answered" step list and its tone, the intent and the
+     * flow. The UI then has nothing to render, which is how six browser tests
+     * failed at once while every unit test passed.
+     */
+    const debugInfo =
+      useDeterministic && deterministicDebug
+        ? deterministicDebug
+        : (provider.getDebugInfo?.() ?? null);
 
     // Phase 3: persist dialog session state to conversations.topicTrail
     // (kept out of message metadata — the state lives with the conversation).
+    /**
+     * WHERE THE STATE COMES FROM.
+     *
+     * The rules engine that produced `deterministicReply` is a DIFFERENT
+     * instance from `provider` — it has to be, because `provider` may be a model
+     * that never ran the dialog engine at all. So on the deterministic path
+     * `provider.getDebugInfo()` is null, and reading the state from it lost the
+     * booking flow entirely: the reply asked for a date, the date was never
+     * recorded, and the next turn started again from the top ("I didn't follow
+     * that one"). Found by the R5 HTTP booking scenario.
+     *
+     * `deterministicState` is the state that engine actually returned, captured
+     * with the reply; it is authoritative whenever the deterministic path was
+     * taken, and `provider.getDebugInfo()` is authoritative otherwise.
+     */
     const dialogState =
       debugInfo && typeof debugInfo === "object" ? debugInfo["dialogState"] : undefined;
     const rulesMeta =

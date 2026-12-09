@@ -9,6 +9,14 @@ import {
 import { assistantConfig } from "../../config";
 import { estimateTokens } from "@/server/lib/tokens";
 import { mergeWithDeterministic } from "../rag/synthesizer";
+import { type Zone } from "../rag/zones";
+import { log } from "@/server/lib/logger";
+import {
+  chainStatus,
+  configuredRoutes,
+  isFailoverError,
+  type ChainRoute,
+} from "./chain";
 
 /**
  * OpenAI-compatible chat completions adapter (§11).
@@ -31,6 +39,19 @@ import { mergeWithDeterministic } from "../rag/synthesizer";
  */
 function groundedMode(): boolean {
   if ((process.env.LLM_RAG ?? "0") !== "1") return false;
+  return (process.env.LLM_PROVIDER ?? "").toLowerCase() === "openai-compatible";
+}
+
+/**
+ * The 3-zone policy is DEFAULT-ON for this provider, independently of LLM_RAG.
+ *
+ * LLM_RAG=1 turns on *bounded RAG synthesis* — the Zone 2 grounded path with its
+ * citation gate. The zone policy is what decides whether a given turn belongs
+ * there at all, and it must run even when LLM_RAG is off, otherwise a plain
+ * chat completion would answer "how much do you charge" from model memory. So:
+ * this provider always classifies, and only Zone 2 consults retrieval.
+ */
+function zonesEnabled(): boolean {
   return (process.env.LLM_PROVIDER ?? "").toLowerCase() === "openai-compatible";
 }
 
@@ -95,57 +116,146 @@ function statusToError(status: number, bodyText: string): ProviderError {
 export class OpenAICompatibleProvider implements LLMProvider {
   readonly name = "openai-compatible";
   readonly model: string;
+  /**
+   * The legacy single-endpoint settings. Still honoured when LLM_API_KEY is set,
+   * so nothing that worked before stops working — but it is now part of the
+   * CHAIN rather than the whole story: a deployment with only GEMINI_API_KEY, or
+   * only GROQ_API_KEY, or a plain OpenAI key, all resolve to a usable chain.
+   */
   private readonly apiKey: string;
   private readonly baseUrl: string;
   private lastUsage: TokenUsage | null = null;
   /** §3: did the last turn synthesize, and if not, why — for the debug log */
-  private lastSynthesis: { synthesized: boolean; reason?: string } | null = null;
+  private lastSynthesis: {
+    synthesized: boolean;
+    reason?: string;
+    zone?: Zone;
+    provider?: string;
+  } | null = null;
 
-  getLastSynthesis(): { synthesized: boolean; reason?: string } | null {
+  getLastSynthesis(): {
+    synthesized: boolean;
+    reason?: string;
+    zone?: Zone;
+    provider?: string;
+  } | null {
     return this.lastSynthesis;
   }
 
   constructor() {
     this.apiKey = process.env.LLM_API_KEY ?? "";
-    if (!this.apiKey) {
-      throw new ProviderError(
-        "LLM_PROVIDER is set to openai-compatible but LLM_API_KEY is empty. Set LLM_API_KEY, or use LLM_PROVIDER=mock explicitly for offline mode.",
-        "provider_not_configured",
-        false,
-      );
-    }
     this.model = process.env.LLM_MODEL || "gpt-4o-mini";
     this.baseUrl = (
       process.env.LLM_BASE_URL || "https://api.openai.com/v1"
     ).replace(/\/+$/, "");
+
+    /* NOT an error any more.
+     *
+     * This used to throw when LLM_API_KEY was empty, which made the provider
+     * unusable in the shape the free tier actually has: a Gemini key, or a Groq
+     * key, or both, and no OpenAI key at all. It now succeeds if ANY route is
+     * configured — including the legacy one — and throws only when there is
+     * genuinely nothing to call, because then choosing this provider was a
+     * configuration mistake rather than a degraded start. */
+    if (this.routes().length === 0) {
+      throw new ProviderError(
+        "LLM_PROVIDER is set to openai-compatible but no provider is configured. " +
+          "Set GEMINI_API_KEY (Google AI Studio, free) and/or GROQ_API_KEY (Groq, free), " +
+          "or LLM_API_KEY for a single OpenAI-compatible endpoint, or use LLM_PROVIDER=rules for offline mode.",
+        "provider_not_configured",
+        false,
+      );
+    }
+  }
+
+  /**
+   * The ordered routes this provider will try.
+   *
+   * The legacy LLM_API_KEY endpoint comes LAST when it is set alongside a free
+   * tier, because the free tiers are the intended $0 path; it comes FIRST when it
+   * is the only thing configured, which is what makes an existing paid
+   * deployment behave exactly as it did before this change.
+   */
+  private routes(): ChainRoute[] {
+    const free = configuredRoutes();
+    if (!this.apiKey) return free;
+    return [
+      ...free,
+      {
+        id: "gemini" as const, // label only; the model/url are the legacy ones
+        apiKey: this.apiKey,
+        baseUrl: this.baseUrl,
+        model: this.model,
+      },
+    ];
+  }
+
+  /** Safe description of the chain for /api/health and the debug panel. */
+  getChain(): Array<{ id: string; model: string; configured: boolean }> {
+    const legacy = this.apiKey
+      ? [{ id: "legacy", model: this.model, configured: true }]
+      : [];
+    return [...chainStatus(), ...legacy];
   }
 
   getLastUsage(): TokenUsage | null {
     return this.lastUsage;
   }
 
-  private headers(): Record<string, string> {
+  private headers(route: ChainRoute): Record<string, string> {
     return {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${this.apiKey}`,
+      Authorization: `Bearer ${route.apiKey}`,
     };
   }
 
-  private async post(
+  /**
+   * POST one provider's endpoint, with bounded retries INSIDE that provider.
+   *
+   * Retries here cover a transient blip; the chain in `post()` covers a real
+   * limit. `assistantConfig.fallback.attemptsPerProvider` is deliberately small —
+   * a free tier that returned 429 twice is telling us something a third attempt
+   * will not change.
+   */
+  private async postTo(
+    route: ChainRoute,
     path: string,
     payload: unknown,
     signal: AbortSignal | undefined,
+    routeCount: number,
   ): Promise<Response> {
-    const maxAttempts = assistantConfig.retries.maxAttempts;
+    /**
+     * How many times to try ONE provider.
+     *
+     * With a single route there is nowhere to fail over to, so the original
+     * retry policy (`retries.maxAttempts`) is the right answer and this stays
+     * byte-for-byte the old behaviour.
+     *
+     * With a chain, retrying one provider three times before trying a different
+     * account with a different quota is the wrong trade: the second provider
+     * usually succeeds on the first attempt, and every retry here is time the
+     * user spends waiting. So a chain caps attempts per provider and spends the
+     * remaining budget on OTHER providers instead.
+     */
+    const maxAttempts =
+      routeCount > 1
+        ? Math.max(1, Math.min(assistantConfig.retries.maxAttempts, assistantConfig.fallback.attemptsPerProvider))
+        : assistantConfig.retries.maxAttempts;
     let lastErr: ProviderError | null = null;
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       let res: Response;
       try {
-        res = await fetch(`${this.baseUrl}${path}`, {
+        res = await fetch(`${route.baseUrl}${path}`, {
           method: "POST",
-          headers: this.headers(),
+          headers: this.headers(route),
           body: JSON.stringify(payload),
-          signal: combineSignals(signal, assistantConfig.timeouts.llmMs),
+          signal: combineSignals(
+            signal,
+            Math.min(
+              assistantConfig.timeouts.llmMs,
+              assistantConfig.fallback.attemptTimeoutMs,
+            ),
+          ),
         });
       } catch (err) {
         if (signal?.aborted) {
@@ -189,6 +299,50 @@ export class OpenAICompatibleProvider implements LLMProvider {
   }
 
   /**
+   * POST through the whole chain.
+   *
+   * Returns the winning response together with the route that produced it, so
+   * the caller can stream from the right body and report the right model. When
+   * every provider fails, the error is the LAST one — with all of them attached
+   * in the message, because "Gemini 503 then Groq 429" is what tells an operator
+   * whether to top up a quota or wait.
+   */
+  private async post(
+    path: string,
+    payload: unknown,
+    signal: AbortSignal | undefined,
+  ): Promise<{ res: Response; route: ChainRoute }> {
+    const routes = this.routes();
+    let lastErr: ProviderError | null = null;
+    for (let i = 0; i < routes.length; i++) {
+      const route = routes[i]!;
+      try {
+        const res = await this.postTo(route, path, payload, signal, routes.length);
+        if (i > 0) {
+          log("llm.route_recovered", { provider: route.id, model: route.model });
+        }
+        return { res, route };
+      } catch (err) {
+        lastErr =
+          err instanceof ProviderError
+            ? err
+            : new ProviderError("Model request failed", "provider_unavailable", true);
+        log("llm.route_failed", {
+          provider: route.id,
+          code: lastErr.code,
+          attempt: i + 1,
+          of: routes.length,
+        });
+        if (!isFailoverError(err)) break;
+      }
+    }
+    throw (
+      lastErr ??
+      new ProviderError("No model provider is configured.", "provider_not_configured", false)
+    );
+  }
+
+  /**
    * §3 — BOUNDED RAG SYNTHESIS, opt-in per deployment.
    *
    * When `LLM_RAG=1` this adapter stops being a general chat model and becomes
@@ -215,6 +369,23 @@ export class OpenAICompatibleProvider implements LLMProvider {
       userTextRaw?: string;
       deterministicReply?: string;
       deterministicSettled?: boolean;
+      /**
+       * WHAT THE RULES ENGINE ALREADY DECIDED.
+       *
+       * These two fields used to be read here but were never SET by anyone —
+       * the orchestrator did not populate them — so `deterministicReply` was
+       * always "" and `deterministicSettled` always false. The safety-ordering
+       * story ("the model is downstream of safety by construction") was
+       * therefore only true on paper: every turn was treated as unsettled, and
+       * a failed synthesis fell back to an empty string.
+       *
+       * The orchestrator now runs the rules engine first and passes both
+       * through. When they are absent — a direct caller, a test — the fallback
+       * stays the deterministic string, and `synthesized=false` is reported so
+       * the caller can tell that no model was consulted.
+       */
+      zone?: Zone;
+      inFlow?: boolean;
     };
     const question = meta.userTextRaw ?? "";
     const deterministic = meta.deterministicReply ?? "";
@@ -222,8 +393,14 @@ export class OpenAICompatibleProvider implements LLMProvider {
       deterministic,
       deterministicSettled: meta.deterministicSettled === true,
       signal,
+      ...(meta.zone ? { zone: meta.zone } : {}),
+      ...(meta.inFlow ? { inFlow: meta.inFlow } : {}),
     });
-    this.lastSynthesis = { synthesized: out.synthesized, reason: out.reason };
+    this.lastSynthesis = {
+      synthesized: out.synthesized,
+      ...(out.reason ? { reason: out.reason } : {}),
+      ...(out.zone ? { zone: out.zone } : {}),
+    };
     yield* streamWords(out.text);
   }
 
@@ -232,12 +409,27 @@ export class OpenAICompatibleProvider implements LLMProvider {
     signal?: AbortSignal,
   ): AsyncGenerator<string> {
     this.lastUsage = null;
+    /* The synthesizer's own call. It has already classified the zone, applied
+     * the Zone 1 lock and (for Zone 2) checked the citations, so routing this
+     * request back into the zone layer would recurse forever. */
+    if (request.meta?.rawCompletion === true) {
+      yield* this.streamRaw(request, signal);
+      return;
+    }
     /* §3: grounded mode replaces the open-ended completion entirely. */
-    if (groundedMode()) {
+    if (groundedMode() || zonesEnabled()) {
       yield* this.streamGrounded(request, signal);
       return;
     }
-    const res = await this.post(
+    yield* this.streamRaw(request, signal);
+  }
+
+  /** The unmodified OpenAI-compatible completion: no zones, no synthesis. */
+  async *streamRaw(
+    request: LLMRequest,
+    signal?: AbortSignal,
+  ): AsyncGenerator<string> {
+    const { res } = await this.post(
       "/chat/completions",
       {
         model: this.model,
@@ -312,7 +504,7 @@ export class OpenAICompatibleProvider implements LLMProvider {
     schema: z.ZodType<T>,
     signal?: AbortSignal,
   ): Promise<{ value: T; usage: TokenUsage }> {
-    const res = await this.post(
+    const { res } = await this.post(
       "/chat/completions",
       {
         model: this.model,

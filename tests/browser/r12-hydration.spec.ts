@@ -90,7 +90,13 @@ test.describe("R12 — the page is interactive, and the workspaces are reachable
     /* UI-4 moved the header's "Talk to a human" button to the hero entry point
        (and to the composer's escalation, and the palette). The hero's is the
        one a first-time visitor sees, so that is the one this hydrates. */
-    const button = page.getByRole("button", { name: /talk to a human/i });
+    /* Scoped to the hero entry point, which is the control this test is about.
+     * A bare /talk to a human/i matches it AND the "Talk to a human" suggestion
+     * card beside it — two legitimate controls with the same words, which is a
+     * strict-mode violation, not a product or an accessibility problem. */
+    const button = page
+      .locator(".hero-entries")
+      .getByRole("button", { name: /talk to a human/i });
     await expect(button).toBeVisible();
     await button.click();
 

@@ -15,6 +15,15 @@ const ENV_KEYS = [
   "LLM_MODEL",
   "LLM_BASE_URL",
   "LLM_RETRY_BASE_MS",
+  /* The fallback chain reads these. Without clearing them, a developer's real
+   * .env would join the chain and the "how many calls did we make" assertions
+   * below would count requests to a provider that is not the one under test. */
+  "GEMINI_API_KEY",
+  "GEMINI_MODEL",
+  "GEMINI_BASE_URL",
+  "GROQ_API_KEY",
+  "GROQ_MODEL",
+  "GROQ_BASE_URL",
 ] as const;
 const saved: Record<string, string | undefined> = {};
 
@@ -30,7 +39,11 @@ function setEnv(values: Record<string, string | undefined>) {
 
 beforeEach(() => {
   resetProviderCache();
-  setEnv({ LLM_RETRY_BASE_MS: "1" });
+  setEnv({
+    LLM_RETRY_BASE_MS: "1",
+    GEMINI_API_KEY: undefined,
+    GROQ_API_KEY: undefined,
+  });
 });
 
 afterEach(() => {
