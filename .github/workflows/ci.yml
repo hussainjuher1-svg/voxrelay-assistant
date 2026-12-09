@@ -157,6 +157,11 @@ jobs:
           # 2/3 reach the model, human escalation/booking/dose do not, and
           # /api/health reports GEMINI_MODEL rather than the legacy default.
           npm run test:hub
+          # R20: a CRLF checkout (what Windows git writes) must serve answers
+          # rather than throw "missing front matter" from inside /api/chat, and
+          # an unreadable file must degrade the turn, not end it. It rewrites the
+          # knowledge files for the duration and restores them in afterAll.
+          npm run test:kb-crlf
           npx vitest run tests/r12-workspaces-http.test.ts tests/r7-log-004-http.test.ts
           # R1-UI: starts the built app to check its CSS/font URLs actually
           # resolve. It spawns `next start`, so it belongs HERE, after the

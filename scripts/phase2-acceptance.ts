@@ -10,7 +10,7 @@ import { writeFileSync, readFileSync, rmSync, existsSync } from "node:fs";
 import path from "node:path";
 import { knowledgeReply } from "../src/server/assistant/knowledge/answer";
 import { retrieve } from "../src/server/assistant/knowledge/retriever";
-import { getKnowledge, resetKnowledgeCache } from "../src/server/assistant/knowledge/loader";
+import { getKnowledgeOrThrow, resetKnowledgeCache } from "../src/server/assistant/knowledge/loader";
 import { RulesProvider } from "../src/server/assistant/providers/llm/rules";
 
 const lines: string[] = [];
@@ -180,21 +180,21 @@ async function main(): Promise<void> {
   out("[11] auto re-index when files change");
   {
     const tmp = path.join(process.cwd(), "knowledge", "zz-temp-entry.md");
-    const before = getKnowledge().entries.length;
+    const before = getKnowledgeOrThrow().entries.length;
     try {
       rmSync(tmp, { force: true });
       writeFileSync(
         tmp,
         `---\nid: zz-temp-entry\ntitle: Temp Entry\ntags: [temp]\nkeywords: [temp, zzzmarker]\nlast_reviewed: 2026-12-05\n---\n\n## Zzz marker entry\n\nThis is a temporary marker entry used by the acceptance script (SAMPLE).\n\n- keywords: zzzmarker, temporary\n- sample questions: what is the zzz marker, zzzmarker\n`,
       );
-      const withTmp = getKnowledge();
+      const withTmp = getKnowledgeOrThrow();
       check(withTmp.entries.length === before + 1, "new file picked up without restart");
       const hit = retrieve("zzzmarker");
       check(hit.top?.entryId === "zz-temp-entry#zzz-marker-entry", "new entry searchable immediately");
     } finally {
       rmSync(tmp, { force: true });
       resetKnowledgeCache();
-      const after = getKnowledge();
+      const after = getKnowledgeOrThrow();
       check(!existsSync(tmp) && after.entries.length === before, "removed file dropped from index");
     }
   }
@@ -202,7 +202,7 @@ async function main(): Promise<void> {
   out("");
   out("[12] [TODO: confirm with owner] inventory in knowledge/");
   {
-    const files = getKnowledge().files;
+    const files = getKnowledgeOrThrow().files;
     let total = 0;
     for (const f of files) {
       const raw = readFileSync(path.join(process.cwd(), "knowledge", f), "utf8");

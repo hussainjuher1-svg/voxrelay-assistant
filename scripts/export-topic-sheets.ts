@@ -24,7 +24,7 @@
 import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { topicsWithoutContent, type Topic } from "../src/server/assistant/topics/registry";
-import { getKnowledge } from "../src/server/assistant/knowledge/loader";
+import { getKnowledgeOrThrow } from "../src/server/assistant/knowledge/loader";
 
 const OUT_DIR = () => path.join(process.cwd(), "knowledge", "review-sheets", "r9");
 
@@ -122,7 +122,7 @@ function repoTextFor(topic: Topic): ExistingText[] {
     .filter((w) => w.length > 4 && !GENERIC.has(w));
   const hits: ExistingText[] = [];
 
-  for (const entry of getKnowledge().entries) {
+  for (const entry of getKnowledgeOrThrow().entries) {
     const text = `${entry.answer}`;
     const lower = text.toLowerCase();
     const labelHit = labelWords.length > 0 && labelWords.every((w) => lower.includes(w));

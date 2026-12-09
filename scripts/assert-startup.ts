@@ -14,6 +14,7 @@
 import "dotenv/config";
 import { closeDb, getSql } from "../src/db";
 import { assertStartupConfigDeep, configProblems } from "../src/server/startup";
+import { getKnowledgeOrThrow } from "../src/server/assistant/knowledge/loader";
 
 // `npm start` runs this from prestart, where npm does NOT set NODE_ENV (Next
 // sets it only for its own process). --production makes the gate strict for a
@@ -52,6 +53,41 @@ async function main() {
   }
 
   await assertStartupConfigDeep(countAdmins);
+
+  /* THE KNOWLEDGE BASE HAS TO BE READABLE BEFORE THE FIRST QUESTION, NOT DURING IT.
+   *
+   * This parser used to run only when a knowledge question arrived, so a checkout
+   * it could not read (CRLF line endings, a bad front matter, a missing file)
+   * produced a server that started cleanly, answered "hi", and then threw from
+   * inside `/api/chat` on the first real question. Parsing it here turns that
+   * into a start-up failure that names the file and the reason — the same shape
+   * as every other required-setting check — while the runtime itself degrades to
+   * an honest "I don't know" (see getKnowledge in knowledge/loader.ts).
+   *
+   * Production stays strict; development only warns, like the settings above,
+   * because a laptop mid-edit should still be able to run the app. */
+  try {
+    const kb = getKnowledgeOrThrow();
+    console.log(
+      `Knowledge index OK (${kb.entries.length} servable entries, ${kb.files.length} files).`,
+    );
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (production) {
+      console.error("");
+      console.error(`VoxRelay cannot start — the knowledge base is unreadable:`);
+      console.error(`  - ${message}`);
+      console.error("");
+      console.error(
+        "Knowledge files must open with a '---' front-matter block and use '## ' for entries. " +
+          "On Windows this is usually CRLF line endings; the parser handles those, so check the file itself.",
+      );
+      process.exitCode = 1;
+      return;
+    }
+    console.warn(`WARN  knowledge: unreadable in development — ${message}`);
+  }
+
   console.log("Startup configuration OK (required settings present).");
 }
 

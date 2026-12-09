@@ -26,7 +26,7 @@ import {
   type DialogDeps,
 } from "../src/server/assistant/dialog/machine";
 import { MemoryBookingStore } from "../src/server/assistant/dialog/store";
-import { getKnowledge } from "../src/server/assistant/knowledge/loader";
+import { getKnowledgeOrThrow } from "../src/server/assistant/knowledge/loader";
 import { heldoutLine, scoreHeldout } from "./lib/heldout";
 import { verifyFrozen } from "./lib/frozen";
 
@@ -91,7 +91,7 @@ const INVENTED_PRICE_SOURCE = "knowledge";
 /** Every price figure the knowledge base actually contains. */
 function knownPrices(): Set<string> {
   const out = new Set<string>();
-  for (const e of getKnowledge().entries) {
+  for (const e of getKnowledgeOrThrow().entries) {
     for (const m of e.answer.matchAll(/(?:USD|\$|€|£)\s?(\d+(?:\.\d+)?)/g)) {
       out.add(m[1]!);
     }

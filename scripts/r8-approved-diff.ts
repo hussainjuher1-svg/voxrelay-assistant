@@ -1,7 +1,7 @@
 /** R8: per-row dump of the approved-topic slice, for before/after comparison. */
 import "dotenv/config";
 import { writeFileSync } from "node:fs";
-import { getKnowledge } from "../src/server/assistant/knowledge/loader";
+import { getKnowledgeOrThrow } from "../src/server/assistant/knowledge/loader";
 import { runBank } from "./question-bank";
 import { parseCsv, coveringEntry } from "./topics-build";
 import { readFileSync } from "node:fs";
@@ -12,7 +12,7 @@ async function main() {
   const rows = parseCsv(
     readFileSync("evals/question_bank/voxrelay_box_assistant_question_bank.csv", "utf8"),
   );
-  const approved = getKnowledge().entries;
+  const approved = getKnowledgeOrThrow().entries;
   const topicRows = parseCsv(readFileSync(path.join(process.cwd(), "knowledge", "topics.csv"), "utf8"));
   const approvedTopics = new Set(
     topicRows

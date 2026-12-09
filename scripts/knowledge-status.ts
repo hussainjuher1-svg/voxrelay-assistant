@@ -8,10 +8,10 @@
  * deployment can be checked without a browser.
  */
 import "dotenv/config";
-import { getKnowledge, reviewStatus } from "../src/server/assistant/knowledge/loader";
+import { getKnowledgeOrThrow, reviewStatus } from "../src/server/assistant/knowledge/loader";
 
 function main() {
-  const kb = getKnowledge();
+  const kb = getKnowledgeOrThrow();
   const review = reviewStatus();
   const boot = kb.all.filter((e) => (e.reviewer ?? "").startsWith("bootstrap:"));
 

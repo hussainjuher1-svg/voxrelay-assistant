@@ -350,12 +350,28 @@ export async function* runAssistant(
       turnKind = rules.getLastTurnKind() ?? UNSETTLED_TURN;
     } catch (err) {
       /* The rules engine failing is a bug, not a user-facing condition: it has
-       * no network and no dependencies. Log it and continue with an empty
-       * fallback rather than failing the turn. */
+       * no network and no dependencies. Log it rather than failing the turn —
+       * but do NOT carry on with an empty reply.
+       *
+       * "Continue with an empty fallback" was the old reading, and it was wrong
+       * in the one case that actually happened: when the deterministic build
+       * (`rules`/`auto`, no model to fall back to) lost its knowledge index, the
+       * reply was `""`, so the user got a turn that said nothing at all. A failed
+       * turn must always say something a person can act on.
+       *
+       * The reply below is the same honest sentence the engine's own failure
+       * path uses (see `evidence()` in dialog/machine.ts), so a bug in the engine
+       * reads to the user as the product admitting it does not know — which is
+       * true — rather than as silence. */
       log("orchestrator.rules_failed", {
         requestId,
         message: err instanceof Error ? err.message : "unknown",
       });
+      if (!deterministicReply.trim()) {
+        deterministicReply =
+          "Sorry — something went wrong on my side, and I don't want to guess. " +
+          "Please try that again, or use Talk to a human and I'll pass it to the team.";
+      }
     }
 
     /**
