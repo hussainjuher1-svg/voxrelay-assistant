@@ -65,7 +65,15 @@ describe("the deterministic path still streams", () => {
   });
 
   it("never consults a model for a locked zone", () => {
-    expect(CODE).toMatch(/mayConsultModel\(zone\.zone\)/);
+    /* The gate used to be "is the zone lockable?" — `mayConsultModel(zone.zone)`
+     * — and that question was wrong in both directions: it withheld a greeting
+     * from the model, and it treated an open booking as a database lock, so a
+     * question asked mid-booking could not reach the model either. The question
+     * is now "has the deterministic engine already said the last word?", asked
+     * of the engine's own report (providers/rag/gating.ts). Zone 1 locks are
+     * still honoured there, under `zone-1:*`. */
+    expect(CODE).toMatch(/shouldSettleModel\(\{\s*zone,\s*turn:\s*turnKind\s*\}\)/);
+    expect(CODE).not.toMatch(/mayConsultModel\(zone\.zone\)/);
   });
 
   it("tells the provider the turn is settled, so it does not re-decide", () => {

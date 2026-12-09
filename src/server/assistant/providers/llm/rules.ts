@@ -8,7 +8,12 @@ import {
 import { assistantConfig } from "../../config";
 import { classify } from "../../rules/classify";
 import { estimateTokens } from "@/server/lib/tokens";
-import { runDialog, normalizeState, type DialogOutcome } from "../../dialog/machine";
+import {
+  runDialog,
+  normalizeState,
+  type DialogOutcome,
+  type DialogTurnKind,
+} from "../../dialog/machine";
 import { defaultDialogDeps } from "../../dialog/deps";
 import type { KnowledgeAnswer } from "../../knowledge/answer";
 import type { StepLog } from "../../dialog/state";
@@ -44,6 +49,13 @@ export type RulesDebugInfo = {
   buttons?: string[];
   /** R9 §3: a topic the user asked for that has no content yet */
   topicRequest?: { id: string; status: string; label: string };
+  /**
+   * What the rules-first gate decided for this turn, and why — `rules-first:zone-1:pricing`,
+   * `rules-first:model`, `rules-first:linked-answer`. Written by the orchestrator
+   * after it has asked providers/rag/gating.ts, so the decision is visible in the
+   * same record as the intent and the step log instead of only in the server log.
+   */
+  rulesFirst?: string;
   /** full session state to persist into conversations.topicTrail */
   dialogState?: DialogOutcome["state"];
 };
@@ -57,6 +69,17 @@ export class RulesProvider implements LLMProvider {
   readonly name = "rules";
   readonly model = "rules-v1";
   private debug: RulesDebugInfo | null = null;
+  /**
+   * What KIND of turn the engine just decided this was — a booking write, a
+   * slot answer, an interruption, a linked answer, or none of those.
+   *
+   * The orchestrator needs it to answer one question honestly: has the
+   * deterministic engine already said the last word? For a year the answer was
+   * inferred from the zone and the flow, and the inference was wrong in both
+   * directions — a greeting was withheld from the model, and a question asked
+   * mid-booking was locked as a database operation. Only the engine knows.
+   */
+  private lastTurnKind: DialogTurnKind | null = null;
 
   getLastUsage(): TokenUsage | null {
     return null; // orchestrator falls back to estimates
@@ -65,6 +88,15 @@ export class RulesProvider implements LLMProvider {
   /** Phase 1 task 8: provider/intent/confidence for debugging. */
   getDebugInfo(): RulesDebugInfo | null {
     return this.debug;
+  }
+
+  /**
+   * The kind of the LAST turn this provider ran, or null when it has not run.
+   * See providers/rag/gating.ts — this is the fact the rules-first gate uses to
+   * decide whether a model may answer instead of the deterministic reply.
+   */
+  getLastTurnKind(): DialogTurnKind | null {
+    return this.lastTurnKind;
   }
 
   async *stream(
@@ -103,6 +135,8 @@ export class RulesProvider implements LLMProvider {
       },
       defaultDialogDeps(),
     );
+
+    this.lastTurnKind = outcome.turnKind;
 
     this.debug = {
       provider: "rules",

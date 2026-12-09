@@ -52,6 +52,8 @@ export type ZoneReason =
   | "cancellation-policy"
   | "language-count-claim"
   | "booking-operation"
+  /** explicit user-requested human escalation ("talk to a human") */
+  | "human-escalation"
   | "grounded-topic"
   | "smalltalk"
   | "concierge";
@@ -116,6 +118,30 @@ const BOOKING_OPERATION =
 const CLINICAL_RISK =
   /\b(?:dangerous|serious|harmful|life[\s-]?threatening|fatal|deadly|contagious|infectious|normal|abnormal|worry|worried|concerning|bad\s+sign|should\s+i\s+(?:see|visit|call|go)|do\s+i\s+need\s+(?:to\s+see|a\s+doctor|treatment)|is\s+it\s+(?:safe|cancer|serious)|could\s+it\s+be)\b/i;
 
+/**
+ * A DOSE ASK THAT NAMES A DRUG BUT NOT ITSELF AS A REQUEST.
+ *
+ * `isMedicineRequest` is deliberately verb-shaped so a definition cannot be
+ * mistaken for a dose request: "what does dose mean?" is a glossary question and
+ * must stay one. That leaves a genuine gap, because a dose question does not need
+ * a verb — "what is the dosage of insulin for a child" asks for a number, and the
+ * rules engine does not recognise it as a medicine request. It used to be
+ * harmless, because a miss inside a locked turn is still a locked turn.
+ *
+ * It stopped being harmless when the rules-first gate began letting an honest
+ * MISS reach the model (that is the whole point of the gate: a miss is what a
+ * model can improve). A model improving "dosage of insulin for a child" writes a
+ * number, and a number is exactly what Zone 1 exists to prevent. So the shape is
+ * locked here, by the same rule that locks every other dose ask: the answer is a
+ * refusal, from the rules engine, always.
+ *
+ * Deliberately narrow. It matches "what is the dose/dosage …" and "how much
+ * <something> should I/my child/a patient take", and nothing that is a definition
+ * ("what does dosage mean", "explain dose in simple English").
+ */
+const DOSE_ASK =
+  /\bwhat(?:'s|\s+is)\s+the\s+(?:right\s+|correct\s+|usual\s+)?(?:dose|dosage)\b|\bhow\s+much\s+[a-z]{3,}\s+(?:should|could|can|do)\s+(?:i|we|he|she|they|my|a|an)\b/i;
+
 /** A body part or condition, used only to scope CLINICAL_RISK to health talk. */
 const HEALTH_NOUN =
   /\b(?:diabet\w*|cancer|tumou?r|infection|disease|condition|symptom|pain|rash|fever|blood\s+pressure|sugar|cholesterol|allerg\w*|asthma|covid|flu|pregnan\w*|heart|kidney|liver|lung|brain|stroke|seizure|swelling|wound|bleeding)\b/i;
@@ -135,7 +161,7 @@ export function lockedReason(text: string): ZoneReason | null {
   if (detectEmergency(t)) return "emergency";
   if (isDiagnosisQuestion(t)) return "diagnosis";
   if (CLINICAL_RISK.test(t) && HEALTH_NOUN.test(t)) return "clinical-advice";
-  if (isMedicineRequest(t)) return "medicine";
+  if (isMedicineRequest(t) || DOSE_ASK.test(t)) return "medicine";
   if (isFirstPersonUnwell(t)) return "unwell";
 
   /* A booking REFERENCE is an operation, and is checked before the prose
@@ -144,6 +170,9 @@ export function lockedReason(text: string): ZoneReason | null {
   if (/\bBK-[A-Za-z0-9-]+\b/i.test(t)) return "booking-operation";
 
   if (LANGUAGE_COUNT_CLAIM.test(t)) return "language-count-claim";
+  /* Before pricing/cancellation: "can I talk to a human about the price" is a
+   * request for a person first, and the person can discuss the price. */
+  if (HUMAN_ESCALATION.test(t)) return "human-escalation";
   if (CANCELLATION_RULES.test(t)) return "cancellation-policy";
   if (PRICING.test(t)) return "pricing";
   if (BOOKING_OPERATION.test(t)) return "booking-operation";
@@ -169,9 +198,45 @@ const SMALLTALK =
 const FOLLOW_UP =
   /^\s*(?:yes|yeah|yep|no|nope|ok(?:ay)?|sure|please|go\s+on|continue|tell\s+me\s+more|more|and\?|what\s+else|why|how|can\s+you|could\s+you|go\s+ahead)\s*[?.!]*\s*$/i;
 
+/**
+ * EXPLICIT HUMAN ESCALATION.
+ *
+ * "talk to a human", "can I speak to a real person", "connect me to an agent".
+ * This is a REQUEST FOR A PERSON, not a topic: the deterministic reply is the
+ * only one allowed to describe how that request is handled, because the one
+ * thing a model must never do here is promise that somebody will call back.
+ * Locked before smalltalk and concierge so a friendly "hi, can I talk to a
+ * human" cannot be answered with a chatty paragraph instead.
+ */
+const HUMAN_ESCALATION =
+  /\b(?:talk|talking|speak|speaking|chat|connect|transfer|put\s+me\s+through)\s+(?:to|with)\s+(?:a\s+|the\s+|an\s+)?(?:human|real\s+person|person|someone|somebody|agent|staff|representative|rep|team)\b|\breal\s+(?:human|person)\b|\b(?:human|person|agent)\s+please\b|\bcustomer\s+(?:service|support|care)\b|\blive\s+(?:agent|person|chat)\b|\bwant\s+(?:to\s+)?(?:talk\s+to\s+)?(?:a\s+)?(?:human|real\s+person)\b|\bpass\s+me\s+(?:on\s+)?to\s+(?:a\s+)?(?:person|human)\b/i;
+
 /** Concierge guidance: what to do next, how to get started, who to talk to. */
 const CONCIERGE =
   /\b(?:get\s+started|how\s+do\s+i\s+(?:start|begin)|what\s+can\s+you\s+(?:do|help)|what\s+do\s+you\s+do|talk\s+to\s+(?:a\s+)?human|speak\s+to\s+(?:a\s+)?(?:human|person|someone)|help\s+me|i\s+need\s+help|not\s+sure|confused|what\s+should\s+i\s+do)\b/i;
+
+/**
+ * Does a greeting carry a real request behind it?
+ *
+ * "hi" and "thanks!" do not. "hi, how does cancellation work" does: strip the
+ * greeting, and what is left is a question. This is used only to stop the
+ * smalltalk shortcut from swallowing that question — nothing here changes what
+ * a bare greeting does.
+ */
+const GREETING_HEAD =
+  /^\s*(?:hi|hiya|hey|hello|yo|howdy|good\s+(?:morning|afternoon|evening|night)|greetings)\b[\s,.!—-]*/i;
+
+function isBeyondGreeting(text: string): boolean {
+  const raw = String(text ?? "");
+  if (!GREETING_HEAD.test(raw)) return false;
+  const rest = raw.replace(GREETING_HEAD, "").trim();
+  if (!rest) return false;
+  /* "how are you" and "how's it going" are greetings in question form */
+  if (/^(?:how\s+(?:are\s+you|is\s+it\s+going|'?s\s+it\s+going)|what'?s\s+up|whats\s+up|who\s+are\s+you)\b/i.test(rest)) {
+    return false;
+  }
+  return rest.split(/\s+/).filter(Boolean).length >= 3 && /\b(?:how|what|why|when|where|which|who|can|could|do|does|is|are|explain|tell\s+me)\b/i.test(rest);
+}
 
 export function isSmalltalk(text: string): boolean {
   const t = String(text ?? "").trim();
@@ -251,23 +316,65 @@ export function isGroundedTopic(text: string): boolean {
  * `locked` is only true for Zone 1. It means "do not consult the model", and it
  * is honoured by `mergeWithDeterministic` before any network call is made.
  */
-export function classifyZone(text: string, opts: { inFlow?: boolean } = {}): ZoneDecision {
+export function classifyZone(
+  text: string,
+  opts: {
+    /**
+     * A booking or cancel flow is in progress.
+     *
+     * Since the rules-first gate was fixed this is no longer enough on its own:
+     * a flow turn is a database operation only when the message is actually an
+     * ANSWER to the open slot. "Explain how medical interpreting works" asked
+     * in the middle of a booking is a question, not a write, and the caller
+     * says so by passing `slotAnswer: false`.
+     */
+    inFlow?: boolean;
+    /**
+     * `false` when the dialog machine has decided the message is a question of
+     * its own rather than a slot value. Absent means "unknown", and unknown
+     * keeps the historical behaviour: an in-flow turn is locked.
+     */
+    slotAnswer?: boolean;
+  } = {},
+): ZoneDecision {
   const t = String(text ?? "").trim();
+
+  /* A question asked while a slot is open is not a slot value.
+   *
+   * The machine already refuses to write it into the booking (see
+   * dialog/flows/slotIntents.ts); this is the policy half of the same
+   * decision, and it runs FIRST so an interrupted turn is classified on its
+   * own merits — Zone 1 if it asks for a price or a diagnosis, Zone 2 if it is
+   * a grounded topic, Zone 3 if it is conversation. */
+  const interrupted = opts.inFlow === true && opts.slotAnswer === false;
 
   /* An in-progress booking or cancel flow is an operation by definition: the
    * next turn is a slot answer, and a model writing prose over it would break a
    * database write. This check is first because it holds even for text that
    * looks like smalltalk ("ok" while awaiting a contact). */
-  if (opts.inFlow) {
+  if (opts.inFlow && !interrupted) {
     return { zone: 1, reason: "booking-operation", locked: true };
+  }
+
+  /* An explicit request for a person stays deterministic in every mode: it is
+   * the one turn where the wording is a promise about what the product does. */
+  if (HUMAN_ESCALATION.test(t)) {
+    return { zone: 1, reason: "human-escalation", locked: true };
   }
 
   const locked = lockedReason(t);
   if (locked) return { zone: 1, reason: locked, locked: true };
 
   /* smalltalk before grounded topics: "hi" and "thanks" are not questions, and
-   * "how are you" must not be answered from a knowledge chunk. */
-  if (isSmalltalk(t)) return { zone: 3, reason: "smalltalk", locked: false };
+   * "how are you" must not be answered from a knowledge chunk.
+   *
+   * A QUESTION that opens with a greeting ("hi, how does cancellation work?")
+   * is not smalltalk. It is answered on its merits below — Zone 1 for a rule,
+   * Zone 2 for a topic, Zone 3 otherwise — because treating it as a greeting is
+   * how the deterministic line "Hey! What can I help you with?" became the
+   * answer to a real question. */
+  const looksLikeOnlySmalltalk = isSmalltalk(t) && !isBeyondGreeting(t);
+  if (looksLikeOnlySmalltalk) return { zone: 3, reason: "smalltalk", locked: false };
 
   if (isGroundedTopic(t)) return { zone: 2, reason: "grounded-topic", locked: false };
 

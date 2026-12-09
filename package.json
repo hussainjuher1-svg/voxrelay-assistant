@@ -46,6 +46,7 @@
     "eval:romanized": "tsx scripts/eval-romanized.ts",
     "shots:i18n": "node scripts/dev/i18n-shots.mjs",
     "test:e2e": "vitest run tests/r5-e2e-http.test.ts",
+    "test:hub": "vitest run tests/r19-rules-first-http.test.ts",
     "eval:http": "tsx scripts/eval-http.ts",
     "goldens:check": "tsx scripts/golden-run.ts --check",
     "goldens:update": "tsx scripts/golden-run.ts --write",

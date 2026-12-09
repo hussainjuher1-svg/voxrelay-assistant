@@ -12,7 +12,9 @@ import { prepareQuery, warmEmbedder } from "@/server/assistant/knowledge/embeddi
 import { saveDialogState } from "./dialog/persist";
 import { decodeState, encodeState, normalizeState } from "./dialog/state";
 import { RulesProvider } from "./providers/llm/rules";
-import { classifyZone, mayConsultModel } from "./providers/rag/zones";
+import { classifyZone } from "./providers/rag/zones";
+import { shouldSettleModel, UNSETTLED_TURN } from "./providers/rag/gating";
+import type { DialogTurnKind } from "./dialog/machine";
 
 /**
  * Stream an already-decided string, word by word.
@@ -323,6 +325,8 @@ export async function* runAssistant(
     let deterministicState: unknown = undefined;
     /** The engine's full debug record — buttons, steps, tone, intent, state. */
     let deterministicDebug: Record<string, unknown> | null = null;
+    /** What kind of turn the engine decided this was — see shouldSettleModel. */
+    let turnKind: DialogTurnKind = UNSETTLED_TURN;
     try {
       for await (const piece of rules.stream({
         messages: [
@@ -343,6 +347,7 @@ export async function* runAssistant(
       }
       deterministicDebug = rules.getDebugInfo() ?? null;
       deterministicState = deterministicDebug?.dialogState;
+      turnKind = rules.getLastTurnKind() ?? UNSETTLED_TURN;
     } catch (err) {
       /* The rules engine failing is a bug, not a user-facing condition: it has
        * no network and no dependencies. Log it and continue with an empty
@@ -353,21 +358,54 @@ export async function* runAssistant(
       });
     }
 
+    /**
+     * THE ZONE DECISION, WITH BOTH FACTS THE POLICY NEEDS.
+     *
+     * `inFlow` alone used to be enough, and that was the bug: any turn with a
+     * booking open was classified as a database operation and locked, so a
+     * question asked mid-booking ("explain how medical interpreting works")
+     * never reached the model — and the engine had already answered it by
+     * misreading a word as a language name. The engine now reports whether the
+     * message was a slot answer or an interruption, and the classifier uses it.
+     */
+    const inFlow = Boolean(
+      (deterministicState as { flow?: string } | undefined)?.flow &&
+        (deterministicState as { flow?: string }).flow !== "none",
+    );
     const zone = classifyZone(input.message, {
-      inFlow: Boolean(
-        (deterministicState as { flow?: string } | undefined)?.flow &&
-          (deterministicState as { flow?: string }).flow !== "none",
-      ),
+      inFlow,
+      /* only an interruption is reported as "not a slot answer"; every other
+       * path keeps the historical lock */
+      ...(inFlow && turnKind.slotInterrupted ? { slotAnswer: false } : {}),
     });
 
     /**
-     * A turn the policy locks, or one the rules engine has already settled,
-     * never reaches a model. `provider.name === "rules"` means there is no model
-     * to reach anyway — in which case the rules output IS the answer and must
-     * not be streamed a second time.
+     * WHO ANSWERS THIS TURN.
+     *
+     * `provider.name === "rules"` (or "mock") means there is no model to reach
+     * at all: the rules output IS the answer, and streaming it from the
+     * provider would run the whole dialog engine a second time. That is the
+     * `LLM_PROVIDER=auto`/`rules` path, and it is unchanged — every
+     * deterministic gate runs there.
+     *
+     * With a model configured the question is narrower, and it is NOT "is this
+     * Zone 1?". It is "has the deterministic engine already said the last
+     * word?" — a booking write, a slot answer, a safety refusal, a linked
+     * knowledge answer, or a Zone 1 lock. A greeting, smalltalk, an open-ended
+     * prompt and an honest miss are none of those, so they reach the model.
      */
     const providerIsModel = provider.name !== "rules" && provider.name !== "mock";
-    const useDeterministic = !providerIsModel || !mayConsultModel(zone.zone);
+    const verdict = shouldSettleModel({ zone, turn: turnKind });
+    const useDeterministic = !providerIsModel || verdict.settled;
+    /* Recorded, not just used: the reason a turn was answered by the rules and
+     * not the model is the first question anyone asks about a bad reply, and it
+     * used to require reading the source. It rides along with the rest of the
+     * engine's record (see RulesDebugInfo.rulesFirst). */
+    if (deterministicDebug) {
+      deterministicDebug["rulesFirst"] = providerIsModel
+        ? `rules-first:${verdict.reason}`
+        : "rules-first:no-model";
+    }
 
     const llmMessages = [
       { role: "system" as const, content: SYSTEM_PROMPT },

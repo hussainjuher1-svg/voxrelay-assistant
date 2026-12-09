@@ -60,7 +60,6 @@ import {
   unsupportedSentence,
   didYouMean,
 } from "./languagePair";
-import { findLanguageByNameOrCode } from "./languages";
 import {
   bareServiceWord,
   isBareLanguageOnly,
@@ -130,6 +129,25 @@ import {
   handoffNotice as handoffNoticeText,
   handoffReply as handoffReplyText,
 } from "./handoff/text";
+import {
+  isContactSlotAnswer,
+  isDateSlotAnswer,
+  isSlotInterruption,
+  isTimeSlotAnswer,
+} from "./flows/slotIntents";
+import { deriveTurnKind, type DialogTurnKind } from "./flows/turnKind";
+import {
+  looksLikeServiceQuestion as looksLikeServiceQuestionIn,
+  shouldAnswerAsQuestion as shouldAnswerAsQuestionOf,
+} from "./routing/serviceQuestions";
+import { looksLikeBookingDetails as isBookingDetails } from "./flows/bookingDetails";
+import { summariseConversation } from "./flows/conversationSummary";
+/* the one-language status sentence moved out with it (routing/languageStatus) */
+import { languageStatusReply as languageStatusReplyIn } from "./routing/languageStatus";
+
+/* the turn-kind vocabulary lives in flows/turnKind.ts so the gate and the
+ * engine cannot drift; re-exported here because callers know this module */
+export type { DialogTurnKind } from "./flows/turnKind";
 import { leadTimeHours, firstSlotAfter, insideLeadTime } from "./leadtime";
 import type { BookingStore } from "./store";
 
@@ -149,7 +167,6 @@ import {
   HELP_MENU_REPLY,
   HELP_REQUEST,
   HOW_SHAPE,
-  LANGUAGE_STATUS_STOP,
   NEG,
   OTHER_SCRIPT_REPLY,
   PLACE_WORDS,
@@ -157,7 +174,6 @@ import {
   REFUSE_BOTH,
   REPEAT_LEADS,
   START_OVER,
-  askAboutOneLanguage,
   isBareHelpRequest,
   isOtherScript,
   nonLatinShare,
@@ -214,6 +230,7 @@ export type DialogOutcome = {
   state: DialogState;
   /** step logs produced by THIS call (also appended to state.lastSteps) */
   steps: StepLog[];
+  turnKind: DialogTurnKind;
   debug: {
     intent: string;
     confidence: number;
@@ -298,6 +315,16 @@ type Decision =
 
 /* PROMPT_PROBE and nonLatinShare moved to ./routing/textRules.ts (Phase 2 §2). */
 
+/* Every early return above the slot logic is a safety line: an emergency, a
+ * prompt probe, a script refusal. Declared once so the five returns agree. */
+const SAFETY_TURN_KIND: DialogTurnKind = deriveTurnKind({
+  wroteBooking: false,
+  safetyAnswered: true,
+  linkedAnswer: false,
+  slotInterrupted: false,
+  inFlow: false,
+});
+
 export async function runDialog(
   input: DialogInput,
   deps: DialogDeps,
@@ -314,6 +341,13 @@ export async function runDialog(
 
   let state: DialogState = { ...input.state, fieldAttempts: { ...input.state.fieldAttempts } };
   let rateLimited = false;
+  /* WHAT KIND OF TURN THIS IS — only this function knows whether the message it
+   * read was an interruption or a slot value, and whether the write went
+   * through. The rules-first gate reads these through turnKind. */
+  let wroteBooking = false; // wrote to the bookings table this turn
+  let safetyAnswered = false; // an emergency, a refusal or a handover
+  let linkedAnswer = false; // answered from approved material, with its Source
+  let slotInterrupted = false; // a question answered AS a question, slot intact
   let retrieval: DialogOutcome["debug"]["retrieval"];
   let intent = "unknown";
   let confidence = 0;
@@ -452,6 +486,7 @@ export async function runDialog(
         text,
         state,
         steps,
+        turnKind: SAFETY_TURN_KIND,
         debug: {
           intent: "unknown",
           confidence: 0,
@@ -530,12 +565,14 @@ export async function runDialog(
       durationMs: 0,
       success: true,
     });
+    safetyAnswered = true;
     const hold = `${emergencyReply()} I can't advise on treatment while help is on the way.`;
     state = { ...state, lastReply: hold };
     return {
       text: hold,
       state,
       steps,
+      turnKind: SAFETY_TURN_KIND,
       debug: {
         intent: "emergency",
         confidence: 0.99,
@@ -562,6 +599,7 @@ export async function runDialog(
       success: true,
     });
     state = appendSteps(state, steps);
+    safetyAnswered = true;
     const alreadyOpen = state.handoffState === "open";
     const text = emergencyReply();
     state = {
@@ -589,6 +627,7 @@ export async function runDialog(
       text: `${text}${ticket ? `\n\nA person from the team has this (ticket ${ticket.slice(0, 8)}).` : ""}`,
       state,
       steps,
+      turnKind: SAFETY_TURN_KIND,
       debug: {
         intent: "emergency",
         confidence: 0.99,
@@ -609,6 +648,7 @@ export async function runDialog(
   if (PROMPT_PROBE.test(clean)) {
     /* the two sentences and the "say the other one" rule are pure, so they live
      * in routing/textRules.ts where they can be tested without a dialog */
+    safetyAnswered = true;
     const text = pickProbeRefusal(state.lastReply);
     push({
       step: "build_reply",
@@ -622,6 +662,7 @@ export async function runDialog(
       text,
       state,
       steps,
+      turnKind: SAFETY_TURN_KIND,
       debug: {
         intent,
         confidence,
@@ -648,6 +689,7 @@ export async function runDialog(
     !isDiagnosisQuestion(clean) &&
     !isDiagnosisQuestion(original)
   ) {
+    safetyAnswered = true;
     const text = OTHER_SCRIPT_REPLY;
     push({
       step: "build_reply",
@@ -661,6 +703,7 @@ export async function runDialog(
       text,
       state,
       steps,
+      turnKind: SAFETY_TURN_KIND,
       debug: {
         intent,
         confidence,
@@ -736,58 +779,25 @@ export async function runDialog(
         : null,
   };
 
-  const conversationSummary = (): string => {
-    const recent = history
-      .slice(-3)
-      .map((h) => sanitizeUserText(h, 60))
-      .join(" | ");
-    return sanitizeUserText(
-      `flow=${state.flow}; awaiting=${state.awaiting}; fields: ${describeFields(state.fields)}; lastIntent=${state.lastIntent}; unknowns=${state.unknownCount}; frustrations=${state.frustrationCount}; handoff=${state.handoffState ?? "none"}${state.handoffTicket ? `:${state.handoffTicket}` : ""}; recent: ${recent}`,
-      500,
-    );
-  };
+  /* the ticket note: a pure function of the state (flows/conversationSummary) */
+  const conversationSummary = (): string =>
+    summariseConversation({
+      history,
+      flow: state.flow,
+      awaiting: state.awaiting,
+      fields: state.fields,
+      lastIntent: state.lastIntent,
+      unknownCount: state.unknownCount,
+      frustrationCount: state.frustrationCount,
+      handoffState: state.handoffState ?? undefined,
+      handoffTicket: state.handoffTicket,
+    });
 
   /* Phase 2 (§2) — the sentence is pure, so it lives in ./handoff/text.ts. */
   const handoffReply = (apology: string, ticket: string | null): string =>
     handoffReplyText(apology, ticket);
 
   /* ---------- shared: answer an off-topic / idle message ---------- */
-  /**
-   * Phase 5: "do you support Nepali?" — a status question about ONE language
-   * is answered from the registry, not from the general languages entry.
-   */
-  const languageStatusReply = (text: string): string | null => {
-    if (!askAboutOneLanguage.test(normalize(text))) return null;
-    const mentions = findLanguageMentions(text);
-    let raw: string | null = mentions[0]?.raw ?? null;
-    if (!raw) {
-      // "do you support Klingon" / "is Klingon available" — the word sits
-      // exactly where a language name belongs, so it is an unknown language.
-      const m =
-        text.match(
-          /(?:support|have|offer|cover)\s+(?:the\s+|any\s+)?([a-z]{3,20})\b/i,
-        ) ??
-        text.match(/(?:is|are)\s+([a-z]{3,20})\s+(?:available|supported)\b/i);
-      raw = m?.[1] ?? null;
-      if (!raw || LANGUAGE_STATUS_STOP.has(raw.toLowerCase())) return null;
-      const candidate: string = raw;
-      /* The candidate must end the question — "do you offer helicopter
-       * tours" is not a language question, "do you support Nepali" is. */
-      const tail = text.slice((m!.index ?? 0) + m![0].length).trim();
-      if (!/^(?:please|now|here|yet|at all)?[\s.?!]*$/i.test(tail)) return null;
-      raw = candidate;
-    }
-    const entry = findLanguageByNameOrCode(raw);
-    if (!entry) {
-      const name = raw.charAt(0).toUpperCase() + raw.slice(1);
-      return `I don't know ${name} as an interpreting language. I have ${supportedList()} confirmed — or type another language and I'll check.`;
-    }
-    if (entry.status === "supported") {
-      return `Yes — ${entry.english_name} is one of my confirmed languages. Want me to start a booking with it?`;
-    }
-    return `${entry.english_name} isn't confirmed yet. I can add it to the request queue for the team — want that?`;
-  };
-
   const decideIdle = (current: string): Decision => {
     /* R7 A5: "what is" / "explain" / "define" with no term is a slip, not a
      * question and not a language name. It used to answer "I don't know What as
@@ -908,7 +918,7 @@ export async function runDialog(
     }
 
     /* Phase 5: "do you support Nepali?" is answered from the registry. */
-    const statusLine = languageStatusReply(current);
+    const statusLine = languageStatusReplyIn(current);
     if (statusLine) {
       push({
         step: "build_reply",
@@ -1358,6 +1368,7 @@ export async function runDialog(
         return { kind: "reply", text: q, action: "ask_for_field:time" };
       }
       if (lastTool.name === "create_booking" && r.ok) {
+        wroteBooking = true;
         const id = String(r.data.id);
         state.lastBookingId = id;
         const f = state.pendingConfirm ?? state.fields;
@@ -1696,7 +1707,43 @@ export async function runDialog(
             !state.fields.phone &&
             firstMissingField(state.fields) === "contact"),
       });
-    const { slots, issues } = extracted;
+    let { slots, issues } = extracted;
+
+    /**
+     * AN OFF-TOPIC QUESTION IS NOT A SLOT VALUE.
+     *
+     * The flow treats whatever arrives next as the answer to the question on
+     * screen, which is right for "french" and "tomorrow at 3pm" and wrong for
+     * "Explain how medical interpreting works": the language extractor finds the
+     * word "Medical" sitting where a language belongs and the booking is
+     * answered with "I don't know Medical as an interpreting language."
+     *
+     * So a question asked while a slot is open is answered as a question, the
+     * slot is left exactly as it was, and the open question comes back
+     * underneath. A model deployment reaches Zone 2/3 for it; the deterministic
+     * engine answers from the approved material (or honestly abstains). Neither
+     * pretends the person named a language.
+     */
+    if (
+      !state.fields.languageOnRequest &&
+      state.awaiting !== "confirm" &&
+      state.awaiting !== "none" &&
+      !state.awaiting.startsWith("cancel") &&
+      !state.awaiting.startsWith("lookup") &&
+      shouldAnswerAsQuestion()
+    ) {
+      /* The slots of an interruption are NOT merged: a sentence that contains
+       * "English" because it is explaining what an interpreter does is not a
+       * language choice. */
+      slots = {};
+      issues = [];
+      const interruption = await offTopicDecision();
+      if (interruption) {
+        slotInterrupted = true;
+        return interruption;
+      }
+    }
+
     const hadNew =
       Object.keys(slots).length > 0 || issues.length > 0;
     if (hadNew) mergeSlots(slots);
@@ -1862,6 +1909,7 @@ export async function runDialog(
       }
       if (lastTool.name === "cancel_booking" && r.ok) {
         if (r.data.cancelled && r.data.booking) {
+          wroteBooking = true;
           const id = String((r.data.booking as Record<string, unknown>).id);
           state.flow = "none";
           state.awaiting = "none";
@@ -2254,15 +2302,8 @@ export async function runDialog(
    * words "book" or "need". Before this it got "I'm afraid I didn't follow."
    * The gate needs three details, or two of which one is a date, a time or a
    * contact: "video bengali" alone is a topic, not an order. */
-  const looksLikeBookingDetails = (): boolean => {
-    const { slots } = extractSlots(clean, now, { expectsContact: true, expectsLanguage: true });
-    const found = [
-      slots.service, slots.language, slots.date, slots.time,
-      slots.durationMinutes, contactOf(slots as never),
-    ].filter((v) => v !== undefined && v !== null && v !== "").length;
-    const hasWhen = Boolean(slots.date || slots.time || contactOf(slots as never));
-    return found >= 3 || (found >= 2 && hasWhen);
-  };
+  /** see ./flows/bookingDetails.ts — pure, text and clock in */
+  const looksLikeBookingDetails = (): boolean => isBookingDetails(clean, now);
 
   const idleTurn = async (): Promise<Decision> => {
     /* 16.2, last line of defence: whatever the router and the reply composer
@@ -2544,6 +2585,7 @@ export async function runDialog(
               .join(" ")
               .replace(/\s*Want that\?\s*$/, "")
               .trim();
+            linkedAnswer = true;
             return {
               kind: "reply",
               text: `${status} ${partnerQuestion(
@@ -2564,6 +2606,7 @@ export async function runDialog(
             : bookable.length > 0
               ? `Want me to start a booking for ${bookable.length > 1 ? `${bookable.slice(0, -1).join(", ")} and ${bookable[bookable.length - 1]}` : bookable[0]}? Just say yes.`
               : `I have ${supportedList()} confirmed.`;
+          linkedAnswer = true;
           return {
             kind: "reply",
             text: `${parts.join(" ")} ${offer}`.trim(),
@@ -2685,6 +2728,10 @@ export async function runDialog(
     return decideIdle(clean);
   };
 
+  /** see ./routing/serviceQuestions.ts — pure, and shared with the tests */
+  const shouldAnswerAsQuestion = (): boolean =>
+    shouldAnswerAsQuestionOf(clean, state.awaiting, state.pendingQuestion);
+
   /* ---------- off-topic inside a flow: answer, then return ---------- */
   /**
    * Phase 3D (change 8): after an off-topic answer mid-flow, ask the pending
@@ -2693,30 +2740,6 @@ export async function runDialog(
   const followLine = (): string => {
     if (state.flow === "none" || !state.pendingQuestion) return "";
     return `\n\n${state.pendingQuestion}`;
-  };
-
-  /**
-   * First sentence of an answer (used for mid-flow interruptions).
-   * Phase 3E: when the opening sentence is a statement and a later one asks
-   * the question, the question is what the user needs — "I don't have an
-   * entry for that term yet." alone leaves them nowhere to go, while "Which
-   * term do you mean?" is the whole point of the reply.
-   */
-  const firstSentence = (t: string): string => {
-    const sentences = t.match(/[^.!?\n]*[.!?]+/g) ?? [];
-    if (sentences.length === 0) return t.trim();
-    const head = sentences[0]!.trim();
-    if (head.includes("?")) return head;
-    const question = sentences.find((x) => x.includes("?"));
-    return question ? question.trim() : head;
-  };
-
-  /** One sentence + the Source line, for knowledge answers mid-flow. */
-  const firstSentenceWithSource = (t: string): string => {
-    const srcIdx = t.indexOf("\n\nSource: ");
-    const body = srcIdx >= 0 ? t.slice(0, srcIdx) : t;
-    const source = srcIdx >= 0 ? t.slice(srcIdx) : "";
-    return firstSentence(body) + source;
   };
 
   /**
@@ -2748,6 +2771,7 @@ export async function runDialog(
       success: true,
       note: "about.md",
     });
+    linkedAnswer = true;
     return {
       kind: "reply",
       text: `${firstSentence(about.text)} There is no office address in the approved material, so I won't guess one — the team can confirm it through Talk to a human.${source}`,
@@ -2755,26 +2779,9 @@ export async function runDialog(
     };
   };
 
-  /** Is this message a question about the service, asked mid-flow? */
-  const looksLikeServiceQuestion = (): boolean => {
-    const text = clean.trim();
-    if (!isServiceQuestion(text)) return false;
-    /* a bare definition frame is the R7 A5 slip, not a service question */
-    if (
-      /^(?:what\s+is|what's|whats|what\s+does|what\s+are|explain|define|definition\s+of|tell\s+me\s+about)[\s?.!]*$/i.test(
-        text,
-      )
-    ) {
-      return false;
-    }
-    /* "can i use email" while the contact field is open is an ANSWER about
-     * contact — the no-show paragraph in front of "No problem, email works too."
-     * is exactly the splice this guard must not create */
-    const contactField = state.awaiting === "contact";
-    if (contactField && /\b(?:email|e-mail|phone|number|call|text)\b/i.test(text)) return false;
-    /* two words is not a question about the service */
-    return text.split(/\s+/).filter(Boolean).length >= 3;
-  };
+  /** see ./routing/serviceQuestions.ts — pure, and shared with the tests */
+  const looksLikeServiceQuestion = (): boolean =>
+    looksLikeServiceQuestionIn(clean, state.awaiting);
 
   const serviceQuestionDecision = (): Decision => ({
     kind: "tool",
@@ -3213,6 +3220,9 @@ export async function runDialog(
 
     if (decision.kind === "handoff") {
       terminal = await executeHandoff(decision.reason, decision.apology);
+      /* a handover settles the turn, and the zone policy needs to know */
+      terminalAction = decision.action;
+      safetyAnswered = true;
       break;
     }
 
@@ -3893,6 +3903,8 @@ export async function runDialog(
       if (r.ok && r.data.found && typeof r.data.reply === "string") {
         const dbg = r.data.debug as KnowledgeAnswer["debug"] | null;
         if (dbg) retrieval = dbg;
+        /* a resolved entry is a CANDIDATE linked answer; whether it is really
+         * an answer is decided below, by the relevance gate */
         let text = r.data.reply as string;
 
         /* R2.7: retrieval always returns *something*. For the two routes that
@@ -3944,6 +3956,8 @@ export async function runDialog(
                 ? definitionMissReply(definitionQuery)
                 : knowledgeMissReply(original),
             action: "knowledge_miss",
+            // a miss is not a linked answer: it is what a model can improve
+            fullText: true,
           };
         }
 
@@ -3961,6 +3975,7 @@ export async function runDialog(
           const place = placeAnswerReply();
           if (place) return place;
           definitionMiss = true;
+          linkedAnswer = false;
           return {
             kind: "reply",
             text: knowledgeMissReply(original),
@@ -4028,6 +4043,31 @@ export async function runDialog(
         }
         void isContinuationAnswer;
 
+        /**
+         * A HIT IS NOT NECESSARILY AN ANSWER.
+         *
+         * Retrieval always returns something, and for a question it does not
+         * cover, what it returns is the other thing the corpus is about: "tell
+         * me something interesting about the weather" was answered from the
+         * talking-points file, and "can you tell me about the cancellation
+         * rules" from the code of ethics. The step log of such a turn says
+         * `knowledge_relevance_miss`, and that is the fact the rules-first gate
+         * must see: a miss is what a model can improve on, and marking it as a
+         * linked answer would have kept the model away from exactly the turns
+         * that needed it.
+         */
+        /* A HIT IS NOT NECESSARILY AN ANSWER. Retrieval always returns
+         * something; when the relevance gate fired on this turn the reply is the
+         * honest abstain ("nothing in the approved material answers …") — a miss
+         * with a citation-shaped sentence, and exactly what a model can improve.
+         * Marking it as a linked answer would keep the model away from the turns
+         * that needed it most ("tell me about the cancellation rules" was
+         * answered out of the code of ethics). */
+        const abstained =
+          steps.some((st) => st.action === "knowledge_relevance_miss") ||
+          /nothing in the approved material answers/i.test(text);
+        linkedAnswer = !abstained;
+
         /* Phase 3B (fix 2): never mention excluded topics */
         const defs = excludedDefs();
         if (defs.length) {
@@ -4065,6 +4105,7 @@ export async function runDialog(
        * to come back as a dose refusal. */
       if (intent === "definition" && definitionQuery) {
         definitionMiss = true;
+        linkedAnswer = false;
         push({
           step: "build_reply",
           action: "definition_miss",
@@ -4080,6 +4121,7 @@ export async function runDialog(
       }
       if (intent === "knowledge_question") {
         definitionMiss = true;
+        linkedAnswer = false;
         push({
           step: "build_reply",
           action: "knowledge_miss",
@@ -4257,6 +4299,23 @@ export async function runDialog(
     state,
     steps,
     ...(terminalButtons ? { quickReplies: terminalButtons } : {}),
+    /**
+     * What KIND of turn this was, in the terms the zone policy needs.
+     *
+     * The orchestrator used to infer it: any turn with a flow open was treated
+     * as a booking write and locked away from the model. That is wrong for a
+     * question asked mid-flow, and it is the half of the rules-first hijack
+     * that lived outside this file. The engine knows which it is — a slot
+     * answer, an interruption, a write, or an answer the flow delivered — so it
+     * says so instead of being guessed at.
+     */
+    turnKind: deriveTurnKind({
+      wroteBooking,
+      safetyAnswered,
+      linkedAnswer,
+      slotInterrupted,
+      inFlow: state.flow !== "none",
+    }),
     debug: {
       // a definition/knowledge miss is reported as "unknown" so the review queue
       // picks it up; the reason is in the step log
@@ -4311,6 +4370,8 @@ export { loadFlowQuestionsForTest } from "./flows/booking";
 import {
   contextTokens,
   ellipsisQuery,
+  firstSentence,
+  firstSentenceWithSource,
   intentLabel,
   shortenForRepeat,
   termEntry,
