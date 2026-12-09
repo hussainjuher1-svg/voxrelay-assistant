@@ -471,8 +471,27 @@ export async function* runAssistant(
 
     // Phase 3: persist dialog session state to conversations.topicTrail
     // (kept out of message metadata — the state lives with the conversation).
+    /**
+     * WHERE THE STATE COMES FROM.
+     *
+     * The rules engine that produced `deterministicReply` is a DIFFERENT
+     * instance from `provider` — it has to be, because `provider` may be a model
+     * that never ran the dialog engine at all. So on the deterministic path
+     * `provider.getDebugInfo()` is null, and reading the state from it lost the
+     * booking flow entirely: the reply asked for a date, the date was never
+     * recorded, and the next turn started again from the top ("I didn't follow
+     * that one"). Found by the R5 HTTP booking scenario.
+     *
+     * `deterministicState` is the state that engine actually returned, captured
+     * with the reply; it is authoritative whenever the deterministic path was
+     * taken, and `provider.getDebugInfo()` is authoritative otherwise.
+     */
     const dialogState =
-      debugInfo && typeof debugInfo === "object" ? debugInfo["dialogState"] : undefined;
+      useDeterministic && deterministicState && typeof deterministicState === "object"
+        ? deterministicState
+        : debugInfo && typeof debugInfo === "object"
+          ? debugInfo["dialogState"]
+          : undefined;
     const rulesMeta =
       debugInfo && typeof debugInfo === "object"
         ? Object.fromEntries(
