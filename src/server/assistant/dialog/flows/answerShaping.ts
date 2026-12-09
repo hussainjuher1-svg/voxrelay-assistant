@@ -156,3 +156,29 @@ export function shortenForRepeat(text: string): string {
   }
   return body; // already short — resend as-is
 }
+
+/**
+ * First sentence of an answer, for a mid-flow interruption.
+ *
+ * Phase 3E: when the opening sentence is a statement and a later one asks the
+ * question, the question is what the user needs — "I don't have an entry for
+ * that term yet." alone leaves them nowhere to go, while "Which term do you
+ * mean?" is the whole point of the reply.
+ */
+export function firstSentence(text: string): string {
+  const sentences = String(text ?? "").match(/[^.!?\n]*[.!?]+/g) ?? [];
+  if (sentences.length === 0) return String(text ?? "").trim();
+  const head = sentences[0]!.trim();
+  if (head.includes("?")) return head;
+  const question = sentences.find((x) => x.includes("?"));
+  return question ? question.trim() : head;
+}
+
+/** One sentence + the `Source:` line, for knowledge answers mid-flow. */
+export function firstSentenceWithSource(text: string): string {
+  const t = String(text ?? "");
+  const srcIdx = t.indexOf("\n\nSource: ");
+  const body = srcIdx >= 0 ? t.slice(0, srcIdx) : t;
+  const source = srcIdx >= 0 ? t.slice(srcIdx) : "";
+  return firstSentence(body) + source;
+}

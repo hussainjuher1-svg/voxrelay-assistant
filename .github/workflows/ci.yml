@@ -153,6 +153,10 @@ jobs:
           npm run build
           npm run test:http
           npm run test:e2e
+          # R19: the rules-first gate over real HTTP against a real chain — Zone
+          # 2/3 reach the model, human escalation/booking/dose do not, and
+          # /api/health reports GEMINI_MODEL rather than the legacy default.
+          npm run test:hub
           npx vitest run tests/r12-workspaces-http.test.ts tests/r7-log-004-http.test.ts
           # R1-UI: starts the built app to check its CSS/font URLs actually
           # resolve. It spawns `next start`, so it belongs HERE, after the

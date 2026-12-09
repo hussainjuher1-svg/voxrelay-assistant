@@ -17,6 +17,7 @@ import {
   isFailoverError,
   type ChainRoute,
 } from "./chain";
+import { configuredModel } from "./modelName";
 
 /**
  * OpenAI-compatible chat completions adapter (§11).
@@ -113,6 +114,9 @@ function statusToError(status: number, bodyText: string): ProviderError {
   );
 }
 
+/** The endpoint default this adapter has always sent when nothing else is set. */
+const DEFAULT_MODEL = "gpt-4o-mini";
+
 export class OpenAICompatibleProvider implements LLMProvider {
   readonly name = "openai-compatible";
   readonly model: string;
@@ -144,10 +148,12 @@ export class OpenAICompatibleProvider implements LLMProvider {
 
   constructor() {
     this.apiKey = process.env.LLM_API_KEY ?? "";
-    this.model = process.env.LLM_MODEL || "gpt-4o-mini";
     this.baseUrl = (
       process.env.LLM_BASE_URL || "https://api.openai.com/v1"
     ).replace(/\/+$/, "");
+    /* the model to REPORT is the model we will call: LLM_MODEL, else the first
+     * configured route's, else this adapter's default (llm/modelName.ts) */
+    this.model = configuredModel(process.env, configuredRoutes(), DEFAULT_MODEL);
 
     /* NOT an error any more.
      *
