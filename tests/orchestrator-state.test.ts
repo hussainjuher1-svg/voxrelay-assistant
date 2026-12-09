@@ -19,35 +19,40 @@ import { describe, expect, it } from "vitest";
 const SRC = readFileSync("src/server/assistant/orchestrator.ts", "utf8");
 const CODE = SRC.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
-describe("dialog state is persisted from the engine that produced the reply", () => {
-  it("captures the state alongside the deterministic reply", () => {
-    expect(CODE).toContain("let deterministicState");
-    expect(CODE).toMatch(/deterministicState\s*=\s*rules\.getDebugInfo\(\)/);
+describe("the engine that produced the reply is the one that is read back", () => {
+  it("captures the engine's debug record with the reply", () => {
+    expect(CODE).toContain("let deterministicDebug");
+    expect(CODE).toMatch(/deterministicDebug\s*=\s*rules\.getDebugInfo\(\)\s*\?\?\s*null/);
+    expect(CODE).toMatch(/deterministicState\s*=\s*deterministicDebug\?\.dialogState/);
   });
 
-  it("prefers that captured state over the provider's own debug info", () => {
-    const at = CODE.indexOf("const dialogState =");
+  it("prefers that record over the provider's own debug info", () => {
+    /* The bug was reading from `provider`, which on the deterministic path never
+     * ran. The invariant is that the left-hand of the choice is the captured
+     * record, so a null from the idle provider cannot win. */
+    const at = CODE.indexOf("const debugInfo =");
     expect(at).toBeGreaterThan(-1);
-    const decl = CODE.slice(at, at + 400);
-    expect(decl).toContain("deterministicState");
-    expect(decl).toContain("debugInfo");
-    /* the captured one must be the left-hand of the conditional chain, or the
-     * provider's null wins and the flow is lost again */
-    expect(decl.indexOf("deterministicState")).toBeLessThan(decl.indexOf("debugInfo"));
+    const decl = CODE.slice(at, at + 300);
+    expect(decl).toContain("useDeterministic && deterministicDebug");
+    expect(decl.indexOf("deterministicDebug")).toBeLessThan(decl.indexOf("provider.getDebugInfo"));
+  });
+
+  it("takes the dialog state out of that same record", () => {
+    expect(CODE).toMatch(/const dialogState =\s*debugInfo && typeof debugInfo === "object" \? debugInfo\["dialogState"\] : undefined;/);
+  });
+
+  it("takes the step log from the same engine", () => {
+    /* the R9 buttons and the "How I answered" panel both live in that record */
+    expect(CODE).toContain("stepsFromProvider(useDeterministic ? rules : provider)");
   });
 
   it("still saves that state with the optimistic-lock version", () => {
-    /* the fix must not bypass the P0 guard that stops a stale turn erasing a
-     * newer turn's slots */
     expect(CODE).toContain("saveDialogState(");
     expect(CODE).toContain("conversation.stateVersion");
   });
 
-  it("does not read the state from a provider that never ran", () => {
-    /* the exact shape of the bug */
-    expect(CODE).not.toMatch(
-      /const dialogState =\s*debugInfo && typeof debugInfo === "object" \? debugInfo\["dialogState"\] : undefined;/,
-    );
+  it("never reads the state from a provider that did not run", () => {
+    expect(CODE).not.toMatch(/useDeterministic && deterministicState && typeof deterministicState/);
   });
 });
 

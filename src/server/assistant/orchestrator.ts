@@ -321,6 +321,8 @@ export async function* runAssistant(
     const rules = new RulesProvider();
     let deterministicReply = "";
     let deterministicState: unknown = undefined;
+    /** The engine's full debug record — buttons, steps, tone, intent, state. */
+    let deterministicDebug: Record<string, unknown> | null = null;
     try {
       for await (const piece of rules.stream({
         messages: [
@@ -339,7 +341,8 @@ export async function* runAssistant(
       })) {
         deterministicReply += piece;
       }
-      deterministicState = rules.getDebugInfo()?.dialogState;
+      deterministicDebug = rules.getDebugInfo() ?? null;
+      deterministicState = deterministicDebug?.dialogState;
     } catch (err) {
       /* The rules engine failing is a bug, not a user-facing condition: it has
        * no network and no dependencies. Log it and continue with an empty
@@ -451,7 +454,9 @@ export async function* runAssistant(
       const chunk = next.value;
       if (!stepsEmitted) {
         stepsEmitted = true;
-        const stepsEvent = stepsFromProvider(provider);
+        /* The engine that produced the words — not `provider`, which on the
+         * deterministic path never ran and has no step log at all. */
+        const stepsEvent = stepsFromProvider(useDeterministic ? rules : provider);
         if (stepsEvent) yield stepsEvent;
       }
       completion += chunk;
@@ -467,7 +472,19 @@ export async function* runAssistant(
       ),
       completionTokens: estimateTokens(completion),
     };
-    const debugInfo = provider.getDebugInfo?.() ?? null;
+    /**
+     * ONE DEBUG RECORD, FROM THE ENGINE THAT ACTUALLY RAN.
+     *
+     * Same mistake as the dialog state, one layer out: reading debug info from
+     * `provider` on the deterministic path loses the whole trace — the R9 menu
+     * buttons, the "How I answered" step list and its tone, the intent and the
+     * flow. The UI then has nothing to render, which is how six browser tests
+     * failed at once while every unit test passed.
+     */
+    const debugInfo =
+      useDeterministic && deterministicDebug
+        ? deterministicDebug
+        : (provider.getDebugInfo?.() ?? null);
 
     // Phase 3: persist dialog session state to conversations.topicTrail
     // (kept out of message metadata — the state lives with the conversation).
@@ -487,11 +504,7 @@ export async function* runAssistant(
      * taken, and `provider.getDebugInfo()` is authoritative otherwise.
      */
     const dialogState =
-      useDeterministic && deterministicState && typeof deterministicState === "object"
-        ? deterministicState
-        : debugInfo && typeof debugInfo === "object"
-          ? debugInfo["dialogState"]
-          : undefined;
+      debugInfo && typeof debugInfo === "object" ? debugInfo["dialogState"] : undefined;
     const rulesMeta =
       debugInfo && typeof debugInfo === "object"
         ? Object.fromEntries(
