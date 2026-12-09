@@ -60,10 +60,56 @@ function sseChunk(delta, usage) {
   return `data: ${JSON.stringify(payload)}\n\n`;
 }
 
+/**
+ * FAILOVER CONTROL.
+ *
+ * `/chat/completions` on a path starting with `/fail429` answers 429 forever, so
+ * a test can drive "the primary is rate limited, the fallback answers". The
+ * whole routing decision is in the URL, which means one process can BE two
+ * providers: point GEMINI_BASE_URL at .../fail429 and GROQ_BASE_URL at the plain
+ * root, and the chain has a genuinely failing primary and a genuinely working
+ * fallback without any mocking of fetch.
+ */
 const server = http.createServer((req, res) => {
+  /* --- /audio/transcriptions: the Whisper stand-in ------------------------ */
+  if (req.method === "POST" && req.url.endsWith("/audio/transcriptions")) {
+    const auth = req.headers.authorization ?? "";
+    if (auth !== `Bearer ${EXPECTED_KEY}`) {
+      res.writeHead(401, { "content-type": "application/json" });
+      res.end(JSON.stringify({ error: { message: "Invalid API key" } }));
+      return;
+    }
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", () => {
+      /* The real endpoint receives multipart audio. We do not decode it: the
+       * test's job is to prove the route forwards a recording and returns text,
+       * not that whisper works. What IS checked is that a body arrived at all. */
+      if (body.length < 10) {
+        res.writeHead(400, { "content-type": "application/json" });
+        res.end(JSON.stringify({ error: { message: "empty audio" } }));
+        return;
+      }
+      console.log(`[fake-llm] 200 /audio/transcriptions bytes=${body.length}`);
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(
+        JSON.stringify({ text: "the patient reports chest pain since tuesday", language: "en", duration: 2.5 }),
+      );
+    });
+    return;
+  }
+
   if (req.method !== "POST" || !req.url.endsWith("/chat/completions")) {
     res.writeHead(404, { "content-type": "application/json" });
     res.end(JSON.stringify({ error: { message: "not found" } }));
+    return;
+  }
+
+  /* --- the always-429 provider, for failover tests ----------------------- */
+  if (req.url.startsWith("/fail429")) {
+    console.log("[fake-llm] 429 (forced, failover test)");
+    res.writeHead(429, { "content-type": "application/json", "retry-after": "0" });
+    res.end(JSON.stringify({ error: { message: "Rate limit reached" } }));
     return;
   }
   const auth = req.headers.authorization ?? "";

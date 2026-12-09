@@ -64,8 +64,19 @@ describe("R12 — the microphone actually prompts", () => {
   });
 
   it("the meter no longer swallows a getUserMedia error", () => {
-    /* the old startMeter called getUserMedia and caught everything silently */
-    const meter = MIC.slice(MIC.indexOf("const attachMeter"), MIC.indexOf("const start = useCallback"));
+    /* The old startMeter called getUserMedia and caught everything silently.
+     * Scope the assertion to attachMeter ITSELF: the slice used to run all the
+     * way to `const start`, which now also contains startFallback — and the
+     * recorder fallback legitimately calls getUserMedia, because recording an
+     * utterance is exactly what needs the mic. The claim is about the METER. */
+    /* attachMeter is declared AFTER stopMeter, so the bound has to be the NEXT
+     * declaration, not stopMeter — that slice was empty, and an empty string
+     * "not containing getUserMedia" is a test that asserts nothing. */
+    const meter = MIC.slice(
+      MIC.indexOf("const attachMeter"),
+      MIC.indexOf("const startFallback"),
+    );
+    expect(meter.length).toBeGreaterThan(100);
     expect(meter).not.toContain("getUserMedia");
     expect(meter).toContain("createMediaStreamSource");
   });

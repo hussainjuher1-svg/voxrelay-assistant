@@ -164,7 +164,7 @@ export default function LiveNotesPage() {
 
   const unsupportedNote =
     typeof window !== "undefined" && recognitionCtor() === null
-      ? "This browser cannot dictate — type or paste the lines on the left."
+      ? "This browser has no built-in dictation, so Dictate records a short utterance and sends it to a transcription service. Type or paste instead if that is not appropriate here."
       : null;
 
   return (
@@ -184,7 +184,9 @@ export default function LiveNotesPage() {
         <p>
           Speak or type as the session runs. Medication names with their dose, numbers and dates,
           allergies and negations, and anything the extractor is unsure about appear on the right as
-          you go — each list copies in one click. Audio never leaves this machine; nothing is saved.
+          you go — each list copies in one click. Nothing is saved. Where your browser can dictate
+          on its own, the audio never leaves this machine; where it cannot, Dictate records a single
+          utterance and sends it to a transcription service, and the mic says so on screen.
         </p>
       </header>
 
