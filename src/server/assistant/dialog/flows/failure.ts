@@ -53,3 +53,21 @@ export function engineFailureDecision(
 export function errText(err: unknown, max = 240): string {
   return (err instanceof Error ? err.message : String(err)).slice(0, max);
 }
+
+/**
+ * Tools that only READ.
+ *
+ * `search_knowledge` is the only member today. `check_availability` and
+ * `get_booking` are reads in the literal sense, but they are only ever called
+ * from inside a booking flow, where the flow has to stop and a person has to
+ * pick it up — so they keep the ticket behaviour deliberately.
+ *
+ * The run loop asks this to decide whether a failure is the user's problem (a
+ * write that may or may not have landed) or ours (a lookup that returned
+ * nothing). See the block above for why that distinction decides a ticket.
+ */
+const READ_TOOLS = new Set(["search_knowledge"]);
+
+export function isReadTool(tool: string): boolean {
+  return READ_TOOLS.has(tool);
+}

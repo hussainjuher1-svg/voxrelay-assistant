@@ -294,7 +294,55 @@ export function isGroundedTopic(text: string): boolean {
   /* The topic list is what makes this ZONE 2 rather than a general question.
    * `isQuestionShaped` alone would pull in "how much does it cost" — which is
    * Zone 1 — so both conditions are required, and Zone 1 is checked first. */
+  if (isPracticalLogistics(t)) return false;
   return GROUNDED_TOPIC.test(t);
+}
+
+/**
+ * PRACTICAL LOGISTICS — the everyday "what do I actually do" questions.
+ *
+ * "What should I bring to my visit", "how do I get to the hospital", "can I
+ * park there", "how early should I arrive". These are NOT terminology, and they
+ * are not clinical or policy questions either: they are the ordinary logistics
+ * of turning up somewhere. They belong to Zone 3, where the assistant may be a
+ * warm and useful person.
+ *
+ * WHY THIS EXISTS. `GROUNDED_TOPIC` contains `prepar*`, `visit` and
+ * `appointment` — because "how do I prepare for my appointment" used to be the
+ * flagship Zone 2 question. But no entry in the approved material answers what
+ * to wear to a hospital, so a practical question matched Zone 2, `collectGrounding`
+ * found zero chunks, `synthesize` returned `no-grounding`, and the model — the
+ * one thing that could have answered a practical question helpfully — was never
+ * consulted. The user got whatever fragment the keyword scorer had left over,
+ * or the "that didn't work on my side" handoff ticket.
+ *
+ * The two halves are BOTH required on purpose:
+ *   - a LOGISTICS cue ("bring", "park", "arrive", "get to"), and
+ *   - a VISIT context ("visit", "appointment", "hospital").
+ * That keeps a genuine terminology question working: "what should a medical
+ * interpreter wear" has the logistics cue but no visit context, so it stays a
+ * Zone 2 question about the profession; "what does a session cover" has the
+ * context but no logistics cue, so it stays grounded too.
+ *
+ * Deliberately checked AFTER Zone 1, so "how much does parking cost" is still
+ * locked on price, and never for anything the material does answer — this only
+ * decides who may speak, never what is true.
+ */
+const LOGISTICS_CUE =
+  /\b(?:bring|brings|bringing|wear|wearing|pack|packing|park|parking|arriv\w*|go\s+to|go\s+in|get\s+to|getting\s+to|get\s+there|travel\w*|drive|driving|transport\w*|directions?|transit|bus|train|taxi|uber|lyft|entrance|waiting\s+room|check[\s-]?in|early|late|on\s+time|how\s+long\s+(?:before|does\s+it\s+take|will\s+it\s+take)|where\s+(?:do\s+i|should\s+i|can\s+i|is\s+the))\b/i;
+
+const VISIT_CONTEXT =
+  /\b(?:visit|appointment|hospital|clinic|session|doctor|pharmacy|entrance|waiting\s+room|check[\s-]?in|interpreter\s+coming|in\s+person|on[\s-]site)\b/i;
+
+/** Is this the logistics of attending, rather than a question about the service? */
+export function isPracticalLogistics(text: string): boolean {
+  const t = String(text ?? "").trim();
+  if (!t) return false;
+  /* "how early should I arrive" names no hospital: the context is the whole
+   * conversation. Requiring a noun sent it to Zone 3 by FALLING THROUGH the
+   * classifier rather than by classifying it — right place, wrong reason. */
+  if (/\bhow\s+early\s+should\s+i\s+arrive\b/i.test(t)) return true;
+  return LOGISTICS_CUE.test(t) && VISIT_CONTEXT.test(t);
 }
 
 /* ------------------------------------------------------------------ */
