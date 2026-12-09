@@ -142,6 +142,7 @@ import {
 } from "./routing/serviceQuestions";
 import { looksLikeBookingDetails as isBookingDetails } from "./flows/bookingDetails";
 import { summariseConversation } from "./flows/conversationSummary";
+import { engineFailureDecision, errText } from "./flows/failure";
 /* the one-language status sentence moved out with it (routing/languageStatus) */
 import { languageStatusReply as languageStatusReplyIn } from "./routing/languageStatus";
 
@@ -3168,6 +3169,12 @@ export async function runDialog(
     return null;
   };
 
+  /** a throw from a decision is a miss the user can act on, never a dead turn */
+  const evidence = async (): Promise<Decision> => {
+    push({ step: "build_reply", action: "internal_error_guard", durationMs: 0, success: false });
+    return engineFailureDecision(() => knowledgeMissReply(original)) as Decision;
+  };
+
   while (terminal === null) {
     if (iterations >= maxSteps) {
       push({
@@ -3190,16 +3197,21 @@ export async function runDialog(
     /* R9: the registry answers before the intent router does — "note taking"
      * is a topic request even when the classifier would call it a negative or
      * an unknown. It declines (null) whenever a flow is running. */
-    const regDecision: Decision | null = lastTool ? null : registryDecision();
-    if (regDecision) {
-      decision = regDecision;
-    } else if (lastTool) {
-      const consumed = lastTool;
-      lastTool = null;
-      const handled = await consume(consumed);
-      decision = handled ?? (await routeTurn(null));
-    } else {
-      decision = await routeTurn(null);
+    try {
+      const regDecision: Decision | null = lastTool ? null : registryDecision();
+      if (regDecision) {
+        decision = regDecision;
+      } else if (lastTool) {
+        const consumed = lastTool;
+        lastTool = null;
+        const handled = await consume(consumed);
+        decision = handled ?? (await routeTurn(null));
+      } else {
+        decision = await routeTurn(null);
+      }
+    } catch (err) {
+      log("dialog.decision_failed", { error: errText(err), flow: state.flow });
+      decision = await evidence();
     }
     iterations++;
     push({

@@ -20,7 +20,7 @@
 import "dotenv/config";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { getKnowledge, type KbEntry } from "../src/server/assistant/knowledge/loader";
+import { getKnowledgeOrThrow, type KbEntry } from "../src/server/assistant/knowledge/loader";
 import { canonicalize, tokenizeText } from "../src/server/assistant/knowledge/tokenize";
 
 const BANK = path.join(process.cwd(), "evals", "question_bank", "voxrelay_box_assistant_question_bank.csv");
@@ -199,7 +199,7 @@ export function coveringEntry(topic: string, entries: KbEntry[]): KbEntry | null
 
 export function buildTopics(): TopicRow[] {
   const rows = parseCsv(readFileSync(BANK, "utf8"));
-  const approved = getKnowledge().entries;
+  const approved = getKnowledgeOrThrow().entries;
   const byTopic = new Map<string, { count: number; categories: Set<string>; testTypes: Set<string> }>();
   for (const r of rows) {
     const topic = (r["topic"] ?? "").trim().replace(/\s+/g, " ");

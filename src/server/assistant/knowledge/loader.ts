@@ -21,6 +21,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { parse } from "yaml";
+import { log } from "@/server/lib/logger";
 import { onRequestCount, supportedLanguageNames } from "../dialog/languages";
 import { canonicalize, tokenizeText } from "./tokenize";
 
@@ -279,10 +280,46 @@ function fillRegistryTokens(text: string): string {
     .replace(/\{\{\s*on_request_count\s*\}\}/g, String(onRequestCount()));
 }
 
+/**
+ * ONE LINE ENDING, ONCE, AT THE DOOR.
+ *
+ * These files are authored and reviewed on several machines, and a Windows
+ * checkout writes them with CRLF (git's `core.autocrlf=true`, or `core.eol=crlf`,
+ * or `git config core.autocrlf` left at its default on a Windows install). Every
+ * parser below is written against `\n`: the front-matter delimiter, the `## `
+ * section split, the per-line `- keywords:` fields. A CRLF file therefore fails
+ * at the very first test — `/^---\n/` does not match `---\r\n` — and the whole
+ * knowledge base is unreadable on that machine.
+ *
+ * The failure mode is the bad part. This parser runs lazily, on the first
+ * knowledge question, not at boot; so a CRLF checkout starts up perfectly and
+ * then throws `knowledge: missing front matter in knowledge\about.md` from
+ * inside a chat turn. Normalising here means every consumer downstream — the
+ * entry splitter, the answer text, the BM25 index, the reply sent to a patient —
+ * sees exactly the bytes it was written to expect, and no CR can reach a reply.
+ *
+ * `\r\n` and a lone `\r` (old Mac) both become `\n`. Nothing else changes, so
+ * the LF files this repo ships parse byte-identically.
+ */
+export function normalizeLineEndings(text: string): string {
+  return text.replace(/\r\n?/g, "\n");
+}
+
 export function parseKnowledgeFile(filePath: string): ParsedFile {
-  const raw = readFileSync(filePath, "utf8");
+  const raw = normalizeLineEndings(readFileSync(filePath, "utf8"));
   const fmMatch = raw.match(/^---\n([\s\S]*?)\n---\n?/);
-  if (!fmMatch) throw new Error(`knowledge: missing front matter in ${filePath}`);
+  if (!fmMatch) {
+    /* Name the file, the first line, and what was expected: the original
+     * message said only "missing front matter", which is true of a CRLF file and
+     * of a file that genuinely has no front matter, and those need different
+     * fixes. The first line is enough to tell them apart without dumping a file
+     * into a log. */
+    const firstLine = (raw.split("\n")[0] ?? "").slice(0, 60);
+    throw new Error(
+      `knowledge: missing front matter in ${filePath} (expected the file to open with "---"; ` +
+        `the first line is ${JSON.stringify(firstLine)})`,
+    );
+  }
   const front = parse(fmMatch[1]!) as FrontMatter;
   if (!front?.id || !front.title) {
     throw new Error(`knowledge: front matter needs id and title in ${filePath}`);
@@ -527,8 +564,94 @@ function repeat(tokens: string[], times: number): string[] {
   return out;
 }
 
-/** Load (or re-index if files changed on disk). */
+/**
+ * WHAT A DEPLOYMENT THAT CANNOT READ ITS OWN KNOWLEDGE BASE SERVES.
+ *
+ * Not a crash: `null` answers. Every consumer already treats "no entries" as
+ * "there is nothing here", so the chat degrades into the honest abstain and the
+ * human offer instead of a dead turn — and the reason reaches the server log,
+ * which is where an operator will look for it.
+ *
+ * This is deliberately the EMPTY index and not a thrown error: the knowledge
+ * base failing to load is a content/checkout problem, and the assistant's job
+ * during one is to say it does not know rather than to stop answering
+ * altogether. The gates still fail loudly, because `strict: true` re-throws
+ * (see `getKnowledgeOrThrow`), and every CLI entry point uses that one.
+ */
+function emptyIndex(signature: string, files: string[]): KnowledgeData {
+  return {
+    entries: [],
+    all: [],
+    counts: { draft: 0, reviewed: 0, approved: 0 },
+    rawVocab: new Set<string>(),
+    rawDf: new Map<string, number>(),
+    avgdl: 1,
+    signature,
+    files,
+  };
+}
+
+/**
+ * The last failure that was logged, so a broken knowledge base logs ONCE per
+ * distinct problem rather than once per knowledge access.
+ *
+ * A deployment whose files cannot be parsed answers every question through this
+ * path, and each answer touches the index several times. Logging the same
+ * sentence fifteen times a turn buries the one line that matters. Recovery is
+ * still immediate: a different failure logs again, and a successful build clears
+ * the record.
+ */
+let lastFailure: { signature: string; message: string } | null = null;
+
+function loadKnowledge(): KnowledgeData {
+  const dir = knowledgeDir();
+  const { signature, files } = directorySignature(dir);
+  if (cache && cache.signature === signature) return cache.data;
+  try {
+    const data = buildIndex();
+    cache = { signature, data };
+    lastFailure = null;
+    return data;
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (!lastFailure || lastFailure.signature !== signature || lastFailure.message !== message) {
+      lastFailure = { signature, message };
+      log("knowledge.index_failed", {
+        dir,
+        /* the same 300-character bound the rest of the log uses */
+        error: message.slice(0, 300),
+      });
+    }
+    /* NOT cached: the next turn retries, so fixing the file (or the checkout)
+     * is enough to recover without a restart. The signature changes when a file
+     * does, but a transient read error would otherwise stick until reload. */
+    return emptyIndex(signature, files);
+  }
+}
+
+/**
+ * The index for a live turn. NEVER throws.
+ *
+ * A knowledge-base problem — an unreadable file, a bad front matter, a CRLF
+ * checkout from before the parser was fixed — must cost the user an answer, not
+ * their conversation. `search_knowledge` already catches a tool failure, but
+ * `getKnowledge()` is also reached from outside any tool guard (the definition
+ * path, the topic menu, the index version in `/api/health`), which is how a
+ * parse error escaped `/api/chat` and killed the turn.
+ */
 export function getKnowledge(): KnowledgeData {
+  return loadKnowledge();
+}
+
+/**
+ * The index for a GATE. Throws when it cannot be built.
+ *
+ * Eval, the goldens, the question bank, the topic sheets and the review tooling
+ * must fail loudly: a CI run that silently scored an empty knowledge base would
+ * pass every threshold by answering nothing. They call this one; the runtime
+ * calls `getKnowledge()`.
+ */
+export function getKnowledgeOrThrow(): KnowledgeData {
   const dir = knowledgeDir();
   const { signature } = directorySignature(dir);
   if (cache && cache.signature === signature) return cache.data;

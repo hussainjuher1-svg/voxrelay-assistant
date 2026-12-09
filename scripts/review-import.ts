@@ -24,7 +24,11 @@
 import "dotenv/config";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { resetKnowledgeCache, getKnowledge } from "../src/server/assistant/knowledge/loader";
+import {
+  getKnowledgeOrThrow,
+  normalizeLineEndings,
+  resetKnowledgeCache,
+} from "../src/server/assistant/knowledge/loader";
 import { buildDrafts, NEEDS_EXPERT, type TopicDraft } from "./topics-draft";
 import { parseCsv } from "./topics-build";
 
@@ -81,7 +85,10 @@ type EntryBlock = {
 };
 
 /** Split terminology.md into ## blocks so a re-review replaces, never duplicates. */
-export function splitBlocks(markdown: string): { front: string; blocks: EntryBlock[] } {
+export function splitBlocks(raw: string): { front: string; blocks: EntryBlock[] } {
+  /* A Windows checkout hands this CRLF text. Normalise first, so the delimiter
+   * match and the `## ` split below see the endings they were written for. */
+  const markdown = normalizeLineEndings(raw);
   const match = markdown.match(/^---\n[\s\S]*?\n---\n/);
   const front = match?.[0] ?? "";
   const rest = markdown.slice(front.length);
@@ -282,7 +289,7 @@ function main() {
     );
   }
   resetKnowledgeCache();
-  const kb = getKnowledge();
+  const kb = getKnowledgeOrThrow();
   console.log(
     `\nknowledge/terminology.md: ${markdown.size} entries · served total ${kb.entries.length} approved of ${kb.all.length} parsed`,
   );

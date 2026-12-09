@@ -22,7 +22,7 @@
 import "dotenv/config";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { getKnowledge, type KbEntry } from "../src/server/assistant/knowledge/loader";
+import { getKnowledgeOrThrow, type KbEntry } from "../src/server/assistant/knowledge/loader";
 import { buildTopics, parseCsv, toCsv, type TopicRow } from "./topics-build";
 
 export const NEEDS_EXPERT = "[NEEDS EXPERT]";
@@ -149,7 +149,7 @@ export function draftTopic(row: TopicRow, entry: KbEntry | null, bankQuestions: 
 export function buildDrafts(): TopicDraft[] {
   const topics = buildTopics().filter((t) => !t.exclude);
   const bank = parseCsv(readFileSync(BANK, "utf8"));
-  const approved = new Map(getKnowledge().entries.map((e) => [e.id, e]));
+  const approved = new Map(getKnowledgeOrThrow().entries.map((e) => [e.id, e]));
 
   /* topic -> the bank's own questions, most common wording first */
   const questions = new Map<string, Map<string, number>>();

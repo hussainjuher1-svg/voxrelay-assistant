@@ -27,7 +27,7 @@ import "dotenv/config";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { readFileSync } from "node:fs";
-import { getKnowledge } from "../src/server/assistant/knowledge/loader";
+import { getKnowledgeOrThrow } from "../src/server/assistant/knowledge/loader";
 import { runBank, type RowResult } from "./question-bank";
 import { parseCsv, toCsv } from "./topics-build";
 import { coveringEntry } from "./topics-build";
@@ -119,7 +119,7 @@ async function main() {
   const all = parseCsv(readFileSync(csvPath, "utf8"));
   const rows = Number.isFinite(limit) ? all.slice(0, limit) : all;
 
-  const approved = getKnowledge().entries;
+  const approved = getKnowledgeOrThrow().entries;
   const topicRows = parseCsv(readFileSync(path.join(process.cwd(), "knowledge", "topics.csv"), "utf8"));
   const approvedTopics = new Set(
     topicRows
