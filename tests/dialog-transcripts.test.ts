@@ -195,13 +195,17 @@ describe("acceptance transcripts (end-to-end, actual replies)", () => {
     expect(c.handoffs).toHaveLength(0);
   });
 
-  it("9. tool throws -> retry once, then apology and handoff, no raw error", async () => {
+  it("9. a failed knowledge READ degrades to an honest miss, with no ticket", async () => {
+    /* CHANGED DELIBERATELY (Zone 2/3 openness). A failed `search_knowledge` is
+     * a read: it used to file a real `tool_failed` ticket and answer "I've
+     * passed this to the team". A question nobody escalated should not create
+     * work for a human, and the honest abstain is what a model can improve on. */
     const c = convo({ toolFailures: { search_knowledge: "always" } });
     const r = await c.send("what is interpreting");
-    expect(c.handoffs).toHaveLength(1);
-    expect(c.handoffs[0]?.reason).toBe("tool_failed");
-    expect(c.handoffs[0]?.summary).toContain("flow=");
-    expect(r.bot).toMatch(/didn't work|passed this to the team/i);
+    expect(c.handoffs, "a failed read must not file a ticket").toHaveLength(0);
+    expect(r.bot).toMatch(/don't have|approved material|isn't in/i);
+    expect(r.bot).not.toMatch(/passed this to the team/i);
+    /* still no raw error leaking into a reply */
     expect(r.bot).not.toContain("simulated failure");
     expect(r.bot).not.toContain("TypeError");
     expect(r.bot).not.toContain("undefined");

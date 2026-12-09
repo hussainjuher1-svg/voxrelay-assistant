@@ -142,7 +142,9 @@ describe("what is configured", () => {
   it("uses the documented model defaults, and lets env override them", () => {
     setEnv({ GEMINI_API_KEY: "g", GROQ_API_KEY: "q" });
     expect(configuredRoutes().map((r) => r.model)).toEqual([
-      "gemini-2.5-flash",
+      /* gemini-2.5-flash was retired on 2026-12-01; 3.5-flash-lite is what
+       * Google routes that id to, and naming it explicitly is the point. */
+      "gemini-3.5-flash-lite",
       "llama-3.3-70b-versatile",
     ]);
     setEnv({ GEMINI_MODEL: "gemini-2.5-flash-lite", GROQ_MODEL: "llama-3.1-8b-instant" });
@@ -158,7 +160,7 @@ describe("what is configured", () => {
     expect(json).not.toContain("super-secret-value");
     expect(chainStatus()[0]).toEqual({
       id: "gemini",
-      model: "gemini-2.5-flash",
+      model: "gemini-3.5-flash-lite",
       configured: true,
     });
   });

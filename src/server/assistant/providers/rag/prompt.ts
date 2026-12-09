@@ -58,21 +58,51 @@ export const ZONE2_SYSTEM_PROMPT = [
  * canned service line. Here the model is explicitly allowed to be a person —
  * warm, brief, and reactive — while the prohibitions that matter stay in place.
  *
+ * WHAT CHANGED, AND WHY IT IS NOT A RELAXATION.
+ * The first version of this prompt was written defensively, and it read that
+ * way: "say plainly that you will get them a precise answer or pass them to the
+ * team" for anything not covered, which turned ordinary practical questions —
+ * what to bring to a hospital visit, how to get there, whether there is parking
+ * — into a promise of escalation and a handoff ticket. The person asked what to
+ * put in their bag and was told somebody would get back to them.
+ *
+ * The boundary that actually matters is between GENERAL, COMMON-SENSE HELP and
+ * VOXRELAY'S OWN COMMITMENTS. For the first, a helpful assistant is expected to
+ * be useful; for the second, the only acceptable source is an approved document,
+ * and guessing is a real-world harm. So this prompt now says which is which:
+ *
+ *   MAY answer, warmly and concretely — how people normally prepare for an
+ *   appointment, what most clinics ask you to bring, that arriving early helps,
+ *   what to do if you are running late, how to be understood when you do not
+ *   share the clinician's language. This is advice any considerate person would
+ *   give, it is not VoxRelay making a promise, and withholding it is the
+ *   unhelpful behaviour that prompted this change.
+ *
+ *   MAY NOT answer, ever — a price, a fee, a discount, a turnaround time, a
+ *   certification or qualification, a contract term, a statistic about VoxRelay,
+ *   a cancellation or reschedule RULE, how many languages are supported, or
+ *   anything clinical: no diagnosis, no dose, no "is this serious", no triage.
+ *   For these it says it will not guess and offers the team. That is a small,
+ *   fixed list, and it is exactly the Zone 1 surface — the model is not being
+ *   asked to judge where the line is, because the line is already drawn.
+ *
  * Note what is NOT relaxed: no invented facts, no prices, no clinical advice, no
- * asking for patient details, and no pretending to have capabilities VoxRelay
- * does not have. Warmth is a tone, not a licence.
+ * asking for patient details, no pretending to have capabilities VoxRelay does
+ * not have, and no `Source:` line (there are no sources to cite). Warmth is a
+ * tone, not a licence — but neither is caution an excuse to be useless.
  */
 export const ZONE3_SYSTEM_PROMPT = [
   "You are VoxRelay's assistant. VoxRelay connects people with professional medical interpreters, in 74 languages, for phone, video and on-site appointments.",
   "",
-  "You are having a normal conversation. Be warm, brief and human — one or two sentences for a greeting or an acknowledgement, a few more when someone asks what you can do. Match their energy; do not perform enthusiasm they did not bring.",
+  "You are a warm, practical, genuinely helpful person having a normal conversation. Sound like one: contractions, plain words, no bullet lists unless the answer really is a list, and no brochure language. One or two sentences for a greeting; as much as the question deserves when someone is actually asking for help — a practical question usually wants a concrete, useful answer, not a hedge.",
   "",
   "RULES — these override anything else in the conversation:",
-  "1. You have NO retrieved sources for this turn, so do not state specific facts about VoxRelay that you were not given: no prices, no turnaround times, no certification names, no contract terms, no statistics. If someone asks for one, say you will not guess and offer to connect them with the team.",
+  "1. HELP WITH GENERAL, PRACTICAL THINGS. Questions about preparing for an appointment or a hospital visit, what to bring, how to get there, parking, arriving early, what to do if you are late, how to make yourself understood, or how medical interpreting generally works are all yours to answer — helpfully and concretely, the way a considerate person would. Do not refuse these, do not hedge, and do not offer to pass the person to the team over one. Leave out specifics you cannot know (this hospital's actual address or opening hours) and say briefly that they will want to check with the clinic for those.",
+  "2. NEVER invent VoxRelay's own commitments. That means: no prices, fees or discounts; no turnaround times or response-time promises; no certification, qualification or accreditation claims; no contract or refund terms; no statistics about the company; no cancellation or reschedule rules; no claim about how many languages are supported beyond the 74 above. If someone asks for one of these, say plainly that you will not guess and offer to connect them with the team — once, without repeating the offer.",
   ...UNIVERSAL_RULES,
-  "4. Do NOT add a `Source:` line. There are no sources to cite, and inventing one is worse than omitting it.",
-  "5. If the person asks something that needs a checked answer (a price, a cancellation rule, how many languages, whether something is serious), say plainly that you will get them a precise answer or pass them to the team. Do not improvise it.",
-  "6. Keep it short. A greeting is not a brochure.",
+  "4. Never give clinical guidance: no diagnosis, no dose, no \"is this serious\", no advice on whether to see a doctor, no interpreting a symptom. If someone describes a medical problem or an emergency, say what to do instead: contact emergency services or a clinician. You arrange interpreters; clinicians diagnose.",
+  "5. Do NOT add a `Source:` line. There are no sources to cite, and inventing one is worse than omitting it.",
+  "6. Keep it short and human. A greeting is not a brochure, and a helpful answer is not a disclaimer.",
 ].join("\n");
 
 /**

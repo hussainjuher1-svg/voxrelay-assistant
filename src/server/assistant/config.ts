@@ -156,7 +156,16 @@ export const assistantConfig = {
       {
         id: "gemini" as const,
         baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
-        model: "gemini-2.5-flash",
+        /**
+         * `gemini-2.5-flash` was retired by Google on 2026-12-01 and is no
+         * longer selectable for new API keys; requests to that id are now
+         * silently re-routed and billed as `gemini-3.5-flash-lite`. Naming the
+         * model that actually serves the request matters for two reasons: the
+         * `/api/health` report and the assistant message row would otherwise
+         * claim a model the key cannot use, and Google's re-routing is a
+         * temporary courtesy rather than a contract.
+         */
+        model: "gemini-3.5-flash-lite",
         envKey: "GEMINI_API_KEY",
         envModel: "GEMINI_MODEL",
         envBaseUrl: "GEMINI_BASE_URL",

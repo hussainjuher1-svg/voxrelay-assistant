@@ -769,19 +769,40 @@ describe("step cap + tool failures (tasks 1/9)", () => {
     expect(capStep).toBeTruthy();
   });
 
-  it("tool throws -> retry once, then apology + handoff, no raw error", async () => {
+  it("search_knowledge throws -> retry once, then an honest miss and NO ticket", async () => {
+    /* CHANGED DELIBERATELY (Zone 2/3 openness). This used to assert one
+     * `tool_failed` handoff. But `search_knowledge` is a READ: when it fails,
+     * nothing is at risk and nobody needs to reconcile anything — yet the old
+     * branch filed a real ticket and told the user "I've passed this to the
+     * team" for a question no human had been asked to answer. A failed read now
+     * degrades to the same honest abstain a miss gets, which the model may then
+     * improve on. The retry ONCE behaviour is unchanged and still asserted. */
     const h = harness(new MemoryBookingStore(), {
       toolFailures: { search_knowledge: "always" },
     });
     const r = await h.send("what is interpreting");
-    expect(h.handoffs).toHaveLength(1);
-    expect(h.handoffs[0]?.reason).toBe("tool_failed");
-    expect(r.text).toMatch(/didn't work|sorry/i);
+    expect(h.handoffs, "a failed read must not file a ticket").toHaveLength(0);
+    expect(r.text).toMatch(/don't have|approved material|isn't in/i);
     expect(r.text).not.toContain("simulated failure");
     expect(r.text).not.toContain("Error");
-    // both attempts were logged
+    expect(r.text).not.toMatch(/passed this to the team/i);
+    // both attempts were logged before it gave up
     const execs = r.steps.filter((s) => s.step === "execute" && s.tool === "search_knowledge");
     expect(execs.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("a Zone 1 tool that fails STILL files a ticket (the write is at risk)", async () => {
+    /* The other half of the rule: an appointment that may or may not have been
+     * written is exactly what the team is for, and staying quiet would leave
+     * someone believing they are booked. */
+    const h = harness(new MemoryBookingStore(), {
+      toolFailures: { create_booking: "always" },
+    });
+    for (const t of ["book an interpreter", "Spanish", "tomorrow at 2pm", "video", "yes", "Rahim", "01712345678", "yes", "yes", "yes", "yes", "yes"]) {
+      await h.send(t);
+    }
+    expect(h.handoffs.length, "a failed write must reach a human").toBeGreaterThanOrEqual(1);
+    expect(h.handoffs[0]?.reason).toBe("tool_failed");
   });
 
   it("a tool that fails once succeeds on retry (retry-once)", async () => {

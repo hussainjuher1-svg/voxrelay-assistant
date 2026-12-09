@@ -142,7 +142,7 @@ import {
 } from "./routing/serviceQuestions";
 import { looksLikeBookingDetails as isBookingDetails } from "./flows/bookingDetails";
 import { summariseConversation } from "./flows/conversationSummary";
-import { engineFailureDecision, errText } from "./flows/failure";
+import { engineFailureDecision, errText, isReadTool } from "./flows/failure";
 /* the one-language status sentence moved out with it (routing/languageStatus) */
 import { languageStatusReply as languageStatusReplyIn } from "./routing/languageStatus";
 
@@ -3278,15 +3278,18 @@ export async function runDialog(
     }
 
     if (!result.ok) {
-      push({
-        step: "check_result",
-        tool: decision.tool,
-        durationMs: 0,
-        success: false,
-      });
-      /* R1-FIX: say what actually happened. A booking that could not be
-       * written must never read as "booked" — and the rest of the chat keeps
-       * working, because only this turn ended. */
+      /* only a ZONE 1 op earns a ticket; a failed READ is our bug (flows/failure) */
+      const readOnly = isReadTool(decision.tool);
+      const note = readOnly ? { note: "knowledge_read_failed_degrades" } : {};
+      push({ step: "check_result", tool: decision.tool, durationMs: 0, success: false, ...note });
+      if (readOnly) {
+        /* an honest abstain, which the gate lets the model improve */
+        terminal = knowledgeMissReply(original);
+        terminalAction = "knowledge_miss";
+        definitionMiss = true;
+        linkedAnswer = false;
+        break;
+      }
       terminal = await executeHandoff(
         "tool_failed",
         decision.tool === "create_booking"
