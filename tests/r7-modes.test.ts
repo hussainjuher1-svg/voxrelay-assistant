@@ -110,6 +110,15 @@ describe("R7 A1 — one entry per mode", () => {
     expect(entry("what is site translation")).toBe(SIGHT);
   });
 
+  it("answer-layer homophone routing fixes the user-facing miss without changing retrieval", () => {
+    const raw = retrieve("what is site translation", null);
+    expect(raw.top?.entryId).not.toBe(SIGHT);
+    const answer = knowledgeReply("what is site translation", null)!;
+    expect(answer.debug.entryId).toBe(SIGHT);
+    expect(answer.text).toMatch(/sight translation/i);
+    expect(answer.text).toMatch(/Source: Services/);
+  });
+
   it("remote and on-site: 15 variants", () => {
     const qs = [
       "what is remote interpreting",

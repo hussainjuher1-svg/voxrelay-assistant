@@ -261,9 +261,9 @@ groups:
         label: Certification and career
         keywords: [certification, certified, qualification, training, career, CPD]
         synonyms: [certification and career, how interpreters qualify]
-        status: none
+        status: draft_only
         entry_ids: []
-        draft_rows: []
+        draft_rows: [Certification and career]
 
   - id: voxrelay
     label: VoxRelay

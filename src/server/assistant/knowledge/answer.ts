@@ -21,6 +21,7 @@ import {
   repairQuery,
   searchCorpus,
 } from "./corpus";
+import { applyKnowledgeHomophones } from "./homophones";
 import { log } from "../../lib/logger";
 
 export type KnowledgeAnswer = {
@@ -555,22 +556,33 @@ export function knowledgeReply(
   previousUserText?: string | null,
   opts?: { excludeFileIds?: Set<string>; coverageText?: string },
 ): KnowledgeAnswer | null {
+  /* A signed-off homophone is an answer-layer alias, not a corpus rewrite. The
+   * retriever still exposes its measured `site` behaviour; only the user-facing
+   * knowledge path receives the narrow interpreting-domain correction. */
+  const routedQuery = applyKnowledgeHomophones(query);
+  const routedOpts =
+    opts?.coverageText !== undefined
+      ? { ...opts, coverageText: applyKnowledgeHomophones(opts.coverageText) }
+      : opts;
   // Phase 3E (F.2): a difference question is answered from both entries
-  const contrast = distinctionReply(query, opts);
+  const contrast = distinctionReply(routedQuery, routedOpts);
   if (contrast) return contrast;
-  const approved = buildKnowledgeReply(retrieve(query, previousUserText, opts), query);
+  const approved = buildKnowledgeReply(
+    retrieve(routedQuery, previousUserText, routedOpts),
+    query,
+  );
   /* R7 B5 — precedence: an expert-approved entry wins; a source_quoted entry is
    * used only when the approved material does not answer. The quoted text is
    * served verbatim with its label and link, and a repaired spelling is echoed
    * so the person can see what was matched. */
   if (approved && !isAbstain(approved.text)) return approved;
-  const quoted = quotedAnswer(query);
+  const quoted = quotedAnswer(routedQuery);
   if (quoted) return quoted;
   /* R8: the unified corpus gets a second chance before the abstain leaves the
    * building. It indexes both levels with field weights and answers with a
    * contiguous span of the source — see knowledge/corpus.ts. It never overrides
    * an approved answer above, only fills the hole where there was none. */
-  const fromCorpus = corpusSecondChance(query, opts);
+  const fromCorpus = corpusSecondChance(routedQuery, routedOpts);
   if (fromCorpus) return fromCorpus;
   return approved;
 }
