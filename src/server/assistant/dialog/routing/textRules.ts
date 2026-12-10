@@ -30,7 +30,7 @@ export const PLACE_WORDS =
 export const BACK = /^(back|go back|previous|prev)(!|\.)?$/;
 export const START_OVER = /\b(start over|start again|restart|from scratch)\b/;
 export const BARE_CANCEL =
-  /^(cancel|abort|stop|never mind|nevermind|forget it)( the| my)?( booking| appointment)?(!|\.)?$/;
+  /^(?:(cancel|abort|stop|never mind|nevermind|forget it)( the| my)?( booking| appointment)?|no bro)(!|\.)?$/;
 export const CONTINUE =
   /^(continue|resume|keep going|go on|pick up where we left off)(!|\.)?$/;
 

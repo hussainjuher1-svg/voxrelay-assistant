@@ -54,9 +54,11 @@ describe("§2 — affirmations and refusals", () => {
   });
 
   it("a bare cancel is a cancel, and \"cancel my booking\" is not the same regex", () => {
-    expect(BARE_CANCEL.test("cancel")).toBe(true);
-    expect(BARE_CANCEL.test("never mind")).toBe(true);
+    for (const cancel of ["cancel", "never mind", "no bro"]) {
+      expect(BARE_CANCEL.test(cancel), cancel).toBe(true);
+    }
     expect(BARE_CANCEL.test("cancel it because of the weather")).toBe(false);
+    expect(BARE_CANCEL.test("no bro, book it anyway")).toBe(false);
     expect(NEG.test("no")).toBe(true);
   });
 
@@ -154,8 +156,11 @@ describe("§2 — handoff sentences", () => {
     }
   });
 
-  it("the repeat notice carries the FULL id, because it is the reference", () => {
-    expect(handoffNotice("tkt_0123456789abcdef")).toContain("tkt_0123456789abcdef");
+  it("the repeat notice carries only a ticket prefix, not the full id", () => {
+    const full = "tkt_0123456789abcdef";
+    const text = handoffNotice(full);
+    expect(text).toContain("tkt_0123");
+    expect(text).not.toContain(full);
     expect(handoffNotice(null)).not.toMatch(/ticket/);
   });
 });

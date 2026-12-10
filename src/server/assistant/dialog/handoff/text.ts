@@ -4,9 +4,9 @@
  * A handoff is the one moment the assistant admits it is not enough, so the
  * wording carries obligations that are easy to get wrong and worth testing:
  *
- *   1. `slice(0, 8)` on the ticket. The full id goes in the notice; the FIRST
- *      message shows a prefix, because a person reads it back over the phone and
- *      eight characters is what fits in a sentence. Both forms exist on purpose.
+ *   1. `slice(0, 8)` on the ticket. User-facing copy shows only a prefix,
+ *      because a ticket id is an internal reference and eight characters is
+ *      enough to recognise it without exposing the whole id.
  *   2. "You can keep typing here" is not decoration. It is what stops someone
  *      from abandoning the conversation because they assume the bot is finished.
  *
@@ -34,7 +34,7 @@ export function handoffReply(apology: string, ticket: string | null): string {
  */
 export function handoffNotice(ticket: string | null): string {
   return ticket
-    ? `A person has your chat (ticket ${ticket}). You can keep asking me things here meanwhile.`
+    ? `A person has your chat (ticket ${ticket.slice(0, 8)}). You can keep asking me things here meanwhile.`
     : "A person has your chat. You can keep asking me things here meanwhile.";
 }
 

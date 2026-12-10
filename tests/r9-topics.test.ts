@@ -110,9 +110,10 @@ describe("R9 §1 — the registry", () => {
   it("counts by status, and reports the empty topics honestly", () => {
     const c = statusCounts();
     expect(c.has_content).toBe(16);
-    expect(c.draft_only).toBe(14);
-    expect(c.none).toBe(6);
+    expect(c.draft_only).toBe(15);
+    expect(c.none).toBe(5);
     expect(c.has_content + c.draft_only + c.none).toBe(c.total);
+    expect(matchTopic("certification and career")?.topic.status).toBe("draft_only");
   });
 
   it("does not claim a topic the bot cannot answer from an entry", () => {
